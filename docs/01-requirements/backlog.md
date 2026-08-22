@@ -1,0 +1,34 @@
+# Backlog
+
+Backlog รวมรายการความต้องการเชิงฟังก์ชัน (FR) และไม่ใช่เชิงฟังก์ชัน (NFR) จากเอกสารทั้งหมดใน [[20260822-01-ncd-visit-history-complication-risk-hosxp|01-spec]] จัดกลุ่มตามระดับความสำคัญ (สูง = ต้องมีใน MVP)
+
+หมายเหตุ: นี่คือ backlog ฉบับแรกของโปรเจกต์ ยังไม่เคยมีการตั้งโครงสร้างมาก่อน และยังไม่มีเอกสาร spec อื่นนอกจากฉบับนี้ จึงนำเข้ารายการ FR/NFR ทั้งหมดจากเอกสาร spec ที่มีอยู่จริง (ฉบับเดียว) มาไว้ครบตั้งแต่เริ่มต้น
+
+## ระดับความสำคัญ: สูง (MVP)
+
+| รหัส   | หัวข้อ                                                                       | เอกสารอ้างอิง                                                                                                                    | สถานะ   |
+| ------ | ---------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- | ------- |
+| FR-01  | รับค่า HN จาก HOSXP                                                          | [[20260822-01-ncd-visit-history-complication-risk-hosxp#ความต้องการเชิงฟังก์ชัน (Functional Requirements)\|FR-01]]               | Backlog |
+| FR-02  | เชื่อมต่อฐานข้อมูล HOSXP แบบ read-only                                       | [[20260822-01-ncd-visit-history-complication-risk-hosxp#ความต้องการเชิงฟังก์ชัน (Functional Requirements)\|FR-02]]               | Backlog |
+| FR-03  | ดึงประวัติ visit ของผู้ป่วยตาม HN                                            | [[20260822-01-ncd-visit-history-complication-risk-hosxp#ความต้องการเชิงฟังก์ชัน (Functional Requirements)\|FR-03]]               | Backlog |
+| FR-04  | กรอง visit ที่มีผล lab แนบอยู่                                               | [[20260822-01-ncd-visit-history-complication-risk-hosxp#ความต้องการเชิงฟังก์ชัน (Functional Requirements)\|FR-04]]               | Backlog |
+| FR-05  | แสดง 3 visit ล่าสุดที่มีผล lab                                               | [[20260822-01-ncd-visit-history-complication-risk-hosxp#ความต้องการเชิงฟังก์ชัน (Functional Requirements)\|FR-05]]               | Backlog |
+| FR-06  | แสดงรายละเอียดผล lab ของแต่ละ visit                                          | [[20260822-01-ncd-visit-history-complication-risk-hosxp#ความต้องการเชิงฟังก์ชัน (Functional Requirements)\|FR-06]]               | Backlog |
+| FR-07  | กำหนดกลุ่มโรค NCDs (6 กลุ่ม พร้อมรหัส ICD-10) และเกณฑ์ค่า lab สำหรับตรวจจับความเสี่ยงโรคแทรกซ้อน | [[20260822-01-ncd-visit-history-complication-risk-hosxp#ความต้องการเชิงฟังก์ชัน (Functional Requirements)\|FR-07]] / [[20260822-01-ncd-visit-history-complication-risk-hosxp#กลุ่มโรค NCDs และรหัส ICD-10 (รายละเอียดประกอบ FR-07)\|ตาราง ICD-10]] | Backlog |
+| FR-08  | วิเคราะห์ความเสี่ยงโรคแทรกซ้อนแบบ rule-based                                 | [[20260822-01-ncd-visit-history-complication-risk-hosxp#ความต้องการเชิงฟังก์ชัน (Functional Requirements)\|FR-08]]               | Backlog |
+| FR-09  | แสดงผลการแจ้งเตือน/flag ความเสี่ยงโรคแทรกซ้อน                                | [[20260822-01-ncd-visit-history-complication-risk-hosxp#ความต้องการเชิงฟังก์ชัน (Functional Requirements)\|FR-09]]               | Backlog |
+| NFR-01 | Security: เชื่อมต่อ HOSXP แบบ read-only เท่านั้น                             | [[20260822-01-ncd-visit-history-complication-risk-hosxp#ความต้องการที่ไม่ใช่เชิงฟังก์ชัน (Non-Functional Requirements)\|NFR-01]] | Backlog |
+| NFR-02 | Security/Privacy: จำกัดสิทธิ์การเข้าถึงข้อมูลผู้ป่วย                         | [[20260822-01-ncd-visit-history-complication-risk-hosxp#ความต้องการที่ไม่ใช่เชิงฟังก์ชัน (Non-Functional Requirements)\|NFR-02]] | Backlog |
+| NFR-03 | Performance: แสดงผลรวดเร็วเพียงพอต่อ workflow ตรวจผู้ป่วย                    | [[20260822-01-ncd-visit-history-complication-risk-hosxp#ความต้องการที่ไม่ใช่เชิงฟังก์ชัน (Non-Functional Requirements)\|NFR-03]] | Backlog |
+| NFR-04 | Reliability/Data Accuracy: เกณฑ์คลินิกต้องผ่านการรับรองจากบุคลากรทางการแพทย์ | [[20260822-01-ncd-visit-history-complication-risk-hosxp#ความต้องการที่ไม่ใช่เชิงฟังก์ชัน (Non-Functional Requirements)\|NFR-04]] | Backlog |
+| NFR-05 | Auditability: บันทึก log การเข้าถึงข้อมูลผู้ป่วย                             | [[20260822-01-ncd-visit-history-complication-risk-hosxp#ความต้องการที่ไม่ใช่เชิงฟังก์ชัน (Non-Functional Requirements)\|NFR-05]] | Backlog |
+
+## ระดับความสำคัญ: กลาง
+
+| รหัส | หัวข้อ | เอกสารอ้างอิง | สถานะ |
+|---|---|---|---|
+| FR-10 | แสดงข้อมูลพื้นฐานของผู้ป่วยประกอบการแสดงผล | [[20260822-01-ncd-visit-history-complication-risk-hosxp#ความต้องการเชิงฟังก์ชัน (Functional Requirements)\|FR-10]] | Backlog |
+
+## ระดับความสำคัญ: ต่ำ
+
+_ยังไม่มีรายการ_
