@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>รายชื่อผู้ป่วย NCDs — ระบบ NCDs</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="proto-bar">
+  <strong>Prototype v1</strong>
+  <a href="index.html">← สารบัญทุกหน้าจอ</a>
+  <span>หน้านี้: Dashboard/รายชื่อผู้ป่วย (Journey 1 — จุดเริ่มต้น)</span>
+  <span class="proto-covers">ครอบคลุม: FR-01, FR-10 (บางส่วน)</span>
+</div>
+
+<div class="container">
+
+  <div class="card" style="margin-bottom: var(--sp-6);">
+    <div class="eyebrow">NCDS CLINIC · HOSXP INTEGRATION DEMO</div>
+    <h1 class="text-display" style="margin-top:6px;">🏥 ระบบแสดงประวัติการรักษา &amp; วิเคราะห์โรคแทรกซ้อน NCDs</h1>
+    <p class="section-desc" style="margin-top:6px;">ดูประวัติผู้ป่วย 3 visit รวมล่าสุด พร้อมผลแล็บ และวิเคราะห์ความเสี่ยงโรคแทรกซ้อน (Retinopathy, Nephropathy, Neuropathy, CVD, Stroke, Foot Ulcer) อัตโนมัติจากข้อมูล HosXP</p>
+
+    <div class="grid-3" style="margin-top: var(--sp-5);">
+      <div class="stat-tile tone-primary">
+        <span class="num">3</span>
+        <span class="label">ผู้ป่วย NCDs</span>
+      </div>
+      <div class="stat-tile tone-critical">
+        <span class="num">2</span>
+        <span class="label">เสี่ยงสูง/สูงมาก</span>
+      </div>
+      <div class="stat-tile tone-purple">
+        <span class="num">2</span>
+        <span class="label">CKD ≥ Stage 3</span>
+      </div>
+    </div>
+  </div>
+
+  <h2 class="text-h1">รายชื่อผู้ป่วยในระบบ</h2>
+  <div class="grid-3" style="margin-bottom: var(--sp-6);">
+
+    <div class="card patient-card">
+      <div class="row-top">
+        <span class="hn">HN HN-6500789</span>
+        <span class="badge badge-risk-safe">เสี่ยงต่ำ</span>
+      </div>
+      <p class="name">วิภาวดี รักษ์ดี</p>
+      <p class="meta">หญิง · อายุ 45 ปี</p>
+      <div class="patient-tags" style="margin-top:0;">
+        <span class="badge badge-disease">เบาหวาน (DM)</span>
+        <span class="badge badge-disease">CKD stage 1</span>
+      </div>
+      <div class="mini-stats">
+        <div class="mini-stat safe"><span class="v">6.2%</span><span class="k">HbA1c</span></div>
+        <div class="mini-stat safe"><span class="v">105</span><span class="k">FBS</span></div>
+        <div class="mini-stat safe"><span class="v">118/74</span><span class="k">BP</span></div>
+      </div>
+      <div class="footer-row">
+        <span class="text-muted">visit ล่าสุด: 2025-12-15</span>
+        <a href="patient-detail-normal.html">ดูประวัติ →</a>
+      </div>
+      <div class="actions">
+        <button type="button" class="btn btn-secondary btn-sm" onclick="alert('เปิดแท็บใหม่ (จำลอง): patient-detail-normal.html')">🗗 เปิดแท็บใหม่</button>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="alert('Sync to HosXP (จำลอง — read-only เท่านั้น, NFR-01)')">🔄 Sync to HosXP</button>
+      </div>
+    </div>
+
+    <div class="card patient-card">
+      <div class="row-top">
+        <span class="hn">HN HN-6500456</span>
+        <span class="badge badge-risk-warning">เสี่ยงสูง</span>
+      </div>
+      <p class="name">ประนอม สุขสันต์</p>
+      <p class="meta">หญิง · อายุ 71 ปี</p>
+      <div class="patient-tags" style="margin-top:0;">
+        <span class="badge badge-disease">ไตเรื้อรัง (CKD)</span>
+        <span class="badge badge-disease">CKD stage 4</span>
+      </div>
+      <div class="mini-stats">
+        <div class="mini-stat safe"><span class="v">6.5%</span><span class="k">HbA1c</span></div>
+        <div class="mini-stat safe"><span class="v">124</span><span class="k">FBS</span></div>
+        <div class="mini-stat critical"><span class="v">148/88</span><span class="k">BP</span></div>
+      </div>
+      <div class="footer-row">
+        <span class="text-muted">visit ล่าสุด: 2025-11-15</span>
+        <a href="patient-detail-risk.html">ดูประวัติ →</a>
+      </div>
+      <div class="actions">
+        <button type="button" class="btn btn-secondary btn-sm" onclick="alert('เปิดแท็บใหม่ (จำลอง): patient-detail-risk.html')">🗗 เปิดแท็บใหม่</button>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="alert('Sync to HosXP (จำลอง — read-only เท่านั้น, NFR-01)')">🔄 Sync to HosXP</button>
+      </div>
+    </div>
+
+    <div class="card patient-card">
+      <div class="row-top">
+        <span class="hn">HN HN-6500123</span>
+        <span class="badge badge-risk-warning">เสี่ยงสูง</span>
+      </div>
+      <p class="name">สมชาย ใจดี</p>
+      <p class="meta">ชาย · อายุ 66 ปี</p>
+      <div class="patient-tags" style="margin-top:0;">
+        <span class="badge badge-disease">เบาหวาน+ความดัน</span>
+        <span class="badge badge-disease">CKD stage 3</span>
+      </div>
+      <div class="mini-stats">
+        <div class="mini-stat critical"><span class="v">8.0%</span><span class="k">HbA1c</span></div>
+        <div class="mini-stat critical"><span class="v">156</span><span class="k">FBS</span></div>
+        <div class="mini-stat critical"><span class="v">148/90</span><span class="k">BP</span></div>
+      </div>
+      <div class="footer-row">
+        <span class="text-muted">visit ล่าสุด: 2025-10-25</span>
+        <a href="patient-detail-risk.html">ดูประวัติ →</a>
+      </div>
+      <div class="actions">
+        <button type="button" class="btn btn-secondary btn-sm" onclick="alert('เปิดแท็บใหม่ (จำลอง): patient-detail-risk.html')">🗗 เปิดแท็บใหม่</button>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="alert('Sync to HosXP (จำลอง — read-only เท่านั้น, NFR-01)')">🔄 Sync to HosXP</button>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title-row">
+        <h2 class="text-h2">🔗 รับ HN จาก HosXP</h2>
+        <span class="help-icon" title="กรอก HN ของผู้ป่วยที่เปิดอยู่ใน HosXP แล้วกดเปิดประวัติ">?</span>
+      </div>
+      <p class="section-desc">กรอก HN หรือเลือกผู้ป่วยใน HosXP</p>
+      <div class="lookup-row">
+        <input class="input" type="text" value="HN-6500123" placeholder="เช่น HN-6500123">
+        <button type="button" class="btn btn-primary" onclick="window.location.href='patient-detail-risk.html'">เปิดประวัติ</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 class="text-h2">📋 วิธีเปิดจาก HosXP</h2>
+      <ol style="font-size: var(--text-label); color: var(--text-secondary); padding-left: var(--sp-5); margin: 0;">
+        <li>ในหน้าจอผู้ป่วย HosXP กดปุ่ม "เปิด NCDs Viewer" (ตั้งค่าใน HosXP ให้เรียก URL ด้านล่าง)</li>
+        <li>URL หลัก: <code>{BASE}/lookup</code></li>
+        <li>URL ตรง: <code>{BASE}/lookup?hn={HN}</code></li>
+        <li>หรือเรียก <code>{BASE}/patient/{HN}</code> โดยตรง</li>
+      </ol>
+      <p class="text-muted" style="margin-top: var(--sp-3);">หากฝัง iframe ใน HosXP สามารถส่ง HN ผ่าน localStorage หรือ postMessage ได้เช่นกัน</p>
+    </div>
+  </div>
+
+</div>
+
+<div class="footer-disclaimer">This is a non-commercial demo prototype — ยังไม่ใช่ระบบที่ใช้งานจริง</div>
+
+</body>
+</html>

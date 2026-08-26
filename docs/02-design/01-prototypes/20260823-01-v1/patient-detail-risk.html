@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>สมชาย ใจดี — ระบบ NCDs</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="proto-bar">
+  <strong>Prototype v1</strong>
+  <a href="index.html">← สารบัญทุกหน้าจอ</a>
+  <span>หน้านี้: รายละเอียดผู้ป่วย — พบความเสี่ยง (Journey 1, branch L)</span>
+  <span class="proto-covers">ครอบคลุม: FR-02–FR-09, FR-10, NFR-01, NFR-03, NFR-05</span>
+</div>
+
+<div class="container">
+
+  <a class="back-link" href="patient-list.html">← กลับหน้ารายชื่อ</a>
+
+  <div class="patient-header-top">
+    <div>
+      <h1 class="text-display">สมชาย ใจดี</h1>
+      <div class="patient-actions">
+        <button type="button" class="btn btn-secondary btn-sm" onclick="alert('Copy link (จำลอง): คัดลอก URL หน้านี้ — ไม่ฝังข้อมูลลับใน query string')">🔗 Copy link</button>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="alert('Sync to HosXP (จำลอง — read-only เท่านั้น, NFR-01)')">🔄 Sync to HosXP</button>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="window.location.href='patient-list.html'">🔎 เปิดผ่าน Lookup</button>
+      </div>
+      <p class="patient-meta">HN HN-6500123 · เลขบัตร 1100700234567 · ชาย · อายุ 66 ปี</p>
+      <p class="patient-meta">โทร: 081-234-5678 · 12/3 ถ.สุขุมวิท อ.เมือง จ.ชลบุรี</p>
+      <div class="patient-tags">
+        <span class="badge badge-disease">เบาหวาน+ความดัน</span>
+        <span class="badge badge-disease">+ ไขมันสูง (DLP)</span>
+        <span class="text-muted">ประวัติครอบครัว: บิดาเป็นเบาหวาน มารดาเป็นความดัน</span>
+      </div>
+    </div>
+
+    <div class="risk-summary-card level-critical">
+      <div class="rsc-eyebrow eyebrow">Risk Assessment (visit ล่าสุด)</div>
+      <div class="rsc-level">ความเสี่ยงสูง</div>
+      <div class="rsc-line">Overall Score: <b>58/100</b></div>
+      <div class="rsc-line">CKD Stage: <b>3</b></div>
+    </div>
+  </div>
+
+  <div class="grid-2" style="margin-top: var(--sp-6);">
+    <div class="card">
+      <div class="card-title-row">
+        <h2 class="text-h2" style="margin:0;">🔗 จับ HN จาก HosXP</h2>
+        <span class="help-icon" title="กรอก HN แล้วกดเปิดประวัติเพื่อดูผู้ป่วยรายอื่น">?</span>
+      </div>
+      <div class="lookup-row">
+        <input class="input" type="text" value="HN-6500123">
+        <button type="button" class="btn btn-primary" onclick="window.location.href='patient-list.html'">เปิดประวัติ</button>
+      </div>
+    </div>
+    <div class="callout callout-info">
+      <h3>💡 ใช้งานกับ HosXP</h3>
+      <p>เมื่อเปิดผ่าน /lookup?hn=... ระบบจะดึงเก็บใน localStorage ให้อัตโนมัติจาก HosXP แล้วสลับผู้ป่วยได้ทันที</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2 class="text-h1">ความเสี่ยงโรคแทรกซ้อน (visit ล่าสุด)</h2>
+    <p class="section-desc">วิเคราะห์จากผลแล็บ + สัญญาณชีพ + ประวัติการรักษา 3 visit รวม (rule-based เทียบเกณฑ์ที่รับรองแล้ว — ดู <a href="criteria-review.html">เกณฑ์ทางคลินิก</a>)</p>
+
+    <div class="grid-2">
+      <div>
+        <div class="risk-meter">
+          <div class="rm-head"><span class="name">จอประสาทตาเสื่อม (Retinopathy)</span><span class="pct warning">65%</span></div>
+          <div class="rm-track"><div class="rm-fill warning" style="width:65%"></div></div>
+        </div>
+        <div class="risk-meter">
+          <div class="rm-head"><span class="name">ปลายประสาทเสื่อม (Neuropathy)</span><span class="pct caution">38%</span></div>
+          <div class="rm-track"><div class="rm-fill caution" style="width:38%"></div></div>
+        </div>
+        <div class="risk-meter">
+          <div class="rm-head"><span class="name">อัมพฤกษ์/อัมพาต (Stroke)</span><span class="pct warning">48%</span></div>
+          <div class="rm-track"><div class="rm-fill warning" style="width:48%"></div></div>
+        </div>
+      </div>
+      <div>
+        <div class="risk-meter">
+          <div class="rm-head"><span class="name">ไตเสื่อม (Nephropathy)</span><span class="pct critical">78%</span></div>
+          <div class="rm-track"><div class="rm-fill critical" style="width:78%"></div></div>
+        </div>
+        <div class="risk-meter">
+          <div class="rm-head"><span class="name">โรคหัวใจและหลอดเลือด (CVD)</span><span class="pct critical">60%</span></div>
+          <div class="rm-track"><div class="rm-fill critical" style="width:60%"></div></div>
+        </div>
+        <div class="risk-meter">
+          <div class="rm-head"><span class="name">แผลเบาหวานที่เท้า (Foot Ulcer)</span><span class="pct safe">23%</span></div>
+          <div class="rm-track"><div class="rm-fill safe" style="width:23%"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-2" style="margin-top: var(--sp-5);">
+      <div class="callout callout-risk">
+        <h3>ปัจจัยเสี่ยงที่พบ</h3>
+        <ul>
+          <li>ไตเสื่อม: eGFR 50, ACR 120 mg/g</li>
+          <li>โฟแทสเซียมสูง (เสี่ยงหัวใจเต้นผิดจังหวะ)</li>
+          <li>HbA1c สูงต่อเนื่อง เสี่ยงปลายประสาทเสื่อม</li>
+          <li>ความเสี่ยงโรคหัวใจและหลอดเลือดสูง</li>
+        </ul>
+      </div>
+      <div class="callout callout-recommend">
+        <h3>คำแนะนำเชิงระบบ</h3>
+        <ul>
+          <li>ตรวจ eGFR + UACR ทุก 3–6 เดือน</li>
+          <li>พิจารณาส่งต่อจักษุแพทย์ตรวจจอตา</li>
+          <li>ตรวจ K+ ซ้ำ ระวังยา ACEI/ARB + Spironolactone</li>
+          <li>ตรวจ Monofilament test ทุก visit</li>
+          <li>ควบคุม LDL &lt; 70 mg/dL เริ่ม Statin ถ้ายังไม่ได้</li>
+          <li>ปรับยาเบาหวาน ตั้งเป้า HbA1c &lt; 7%</li>
+          <li>ควบคุมความดัน &lt; 130/80 mmHg</li>
+          <li>ควบคุมไขมัน LDL &lt; 100 mg/dL (ถ้ามี CVD &lt; 70)</li>
+          <li>ลดน้ำหนัก 5–10% ควบคุมอาหาร ออกกำลังกายสม่ำเสมอ</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2 class="text-h1">แนวโน้ม 3 visit ล่าสุด</h2>
+    <p class="section-desc">เปรียบเทียบค่าสำคัญระหว่าง visit เพื่อดูการเปลี่ยนแปลง (FR-06)</p>
+    <div class="table-scroll">
+    <table class="trend-table">
+      <thead>
+        <tr>
+          <th>พารามิเตอร์</th>
+          <th>VISIT 1<span class="visit-date">2025-04-15</span></th>
+          <th>VISIT 2<span class="visit-date">2025-07-20</span></th>
+          <th>VISIT 3<span class="visit-date">2025-10-25</span></th>
+          <th>แนวโน้ม</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td class="param-name">น้ำหนัก (kg)</td><td class="val safe">82.50</td><td class="val safe">80.80</td><td class="val safe">79.20</td><td class="trend">↓</td></tr>
+        <tr><td class="param-name">BMI</td><td class="val safe">28.55</td><td class="val safe">27.96</td><td class="val safe">27.40</td><td class="trend">↓</td></tr>
+        <tr><td class="param-name">รอบเอว (cm)</td><td class="val safe">98.00</td><td class="val safe">96.00</td><td class="val safe">94.00</td><td class="trend">↓</td></tr>
+        <tr><td class="param-name">SBP (mmHg)</td><td class="val critical">158</td><td class="val critical">152</td><td class="val caution">148</td><td class="trend">↓</td></tr>
+        <tr><td class="param-name">DBP (mmHg)</td><td class="val critical">96</td><td class="val caution">92</td><td class="val caution">90</td><td class="trend">↓</td></tr>
+        <tr><td class="param-name">FBS (mg/dL)</td><td class="val critical">198.0</td><td class="val critical">172.0</td><td class="val caution">156.0</td><td class="trend">↓</td></tr>
+        <tr><td class="param-name">HbA1c (%)</td><td class="val critical">9.50</td><td class="val critical">8.70</td><td class="val critical">8.00</td><td class="trend">↓</td></tr>
+        <tr><td class="param-name">Creatinine (mg/dL)</td><td class="val caution">1.40</td><td class="val caution">1.50</td><td class="val critical">1.60</td><td class="trend">↑</td></tr>
+        <tr><td class="param-name">eGFR</td><td class="val caution">58.00</td><td class="val critical">54.00</td><td class="val critical">50.00</td><td class="trend">↑</td></tr>
+        <tr><td class="param-name">ACR (mg/g)</td><td class="val critical">78.00</td><td class="val critical">95.00</td><td class="val critical">120.00</td><td class="trend">↑</td></tr>
+        <tr><td class="param-name">LDL (mg/dL)</td><td class="val critical">165.0</td><td class="val critical">152.0</td><td class="val caution">140.0</td><td class="trend">↓</td></tr>
+        <tr><td class="param-name">HDL (mg/dL)</td><td class="val caution">38.0</td><td class="val caution">40.0</td><td class="val safe">42.0</td><td class="trend">↓</td></tr>
+        <tr><td class="param-name">TG (mg/dL)</td><td class="val critical">220.0</td><td class="val caution">198.0</td><td class="val caution">182.0</td><td class="trend">↓</td></tr>
+        <tr><td class="param-name">Cholesterol (mg/dL)</td><td class="val critical">248.0</td><td class="val caution">232.0</td><td class="val caution">218.0</td><td class="trend">↓</td></tr>
+        <tr><td class="param-name">K+ (mEq/L)</td><td class="val safe">4.50</td><td class="val safe">4.80</td><td class="val caution">5.00</td><td class="trend">↓</td></tr>
+        <tr><td class="param-name">Hb (g/dL)</td><td class="val safe">13.8</td><td class="val safe">13.5</td><td class="val caution">13.2</td><td class="trend">↑</td></tr>
+      </tbody>
+    </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2 class="text-h1">รายละเอียดการตรวจแต่ละ visit</h2>
+    <div class="visit-tabs">
+      <button type="button" class="visit-tab" onclick="showVisit(1)"><span class="vt-title">visit 1</span><span class="vt-date">2025-04-15</span></button>
+      <button type="button" class="visit-tab" onclick="showVisit(2)"><span class="vt-title">visit 2</span><span class="vt-date">2025-07-20</span></button>
+      <button type="button" class="visit-tab active" onclick="showVisit(3)"><span class="vt-title">visit 3</span><span class="vt-date">2025-10-25</span></button>
+    </div>
+
+    <div class="visit-panel active" id="visit-3">
+      <div class="visit-detail-grid">
+        <div>
+          <h3 class="text-h2">ข้อมูลคลินิก (visit 3)</h3>
+          <div class="kv-row"><span class="text-secondary">VN</span><span>HN-6500123-03</span></div>
+          <div class="kv-row"><span class="text-secondary">วันที่</span><span>2025-10-25</span></div>
+          <div class="kv-row"><span class="text-secondary">คลินิก</span><span>NCD</span></div>
+          <div class="kv-row"><span class="text-secondary">น้ำหนัก/ส่วนสูง</span><span>79.20 kg / 170.00 cm</span></div>
+          <div class="kv-row"><span class="text-secondary">BMI</span><span>27.40</span></div>
+          <div class="kv-row"><span class="text-secondary">รอบเอว</span><span>94.00 cm</span></div>
+          <div class="kv-row"><span class="text-secondary">BP</span><span>148/90 mmHg</span></div>
+          <div class="kv-row"><span class="text-secondary">Pulse</span><span>82 /min</span></div>
+          <div class="kv-row"><span class="text-secondary">SpO2</span><span>98%</span></div>
+          <div class="kv-row"><span class="text-secondary">นัดถัดไป</span><span>2026-01-23</span></div>
+
+          <div class="callout callout-note" style="margin-top: var(--sp-4);">
+            <h3>บันทึกแพทย์</h3>
+            <p>HbA1c ลดลง แต่ eGFR ลดลงเล็กน้อย ติดตามใกล้ชิด</p>
+          </div>
+          <div class="callout callout-note" style="margin-top: var(--sp-3);">
+            <h3>อาการ</h3>
+            <p>อาการดีขึ้น มีปวดกล้ามเนื้อขาบ้าง 1–2 ครั้ง</p>
+          </div>
+        </div>
+
+        <div>
+          <h3 class="text-h2">ผลแล็บ</h3>
+          <div class="lab-grid">
+            <div class="lab-chip critical"><span class="lv">156.0</span><span class="lk">FBS mg/dL</span></div>
+            <div class="lab-chip critical"><span class="lv">8.0</span><span class="lk">HbA1c %</span></div>
+            <div class="lab-chip caution"><span class="lv">1.60</span><span class="lk">Creatinine mg/dL</span></div>
+            <div class="lab-chip critical"><span class="lv">50.00</span><span class="lk">eGFR</span></div>
+            <div class="lab-chip caution"><span class="lv">26.00</span><span class="lk">BUN mg/dL</span></div>
+            <div class="lab-chip caution"><span class="lv">218.0</span><span class="lk">Chol mg/dL</span></div>
+            <div class="lab-chip caution"><span class="lv">182.0</span><span class="lk">TG mg/dL</span></div>
+            <div class="lab-chip safe"><span class="lv">42.0</span><span class="lk">HDL mg/dL</span></div>
+            <div class="lab-chip caution"><span class="lv">140.0</span><span class="lk">LDL mg/dL</span></div>
+            <div class="lab-chip caution"><span class="lv">5.00</span><span class="lk">K+ mEq/L</span></div>
+            <div class="lab-chip safe"><span class="lv">141.0</span><span class="lk">Na+ mEq/L</span></div>
+            <div class="lab-chip caution"><span class="lv">7.50</span><span class="lk">Uric mg/dL</span></div>
+            <div class="lab-chip critical"><span class="lv">120.0</span><span class="lk">ACR mg/g</span></div>
+            <div class="lab-chip safe"><span class="lv">40.0</span><span class="lk">Hct %</span></div>
+            <div class="lab-chip caution"><span class="lv">13.2</span><span class="lk">Hb g/dL</span></div>
+            <div class="lab-chip safe"><span class="lv">28</span><span class="lk">AST U/L</span></div>
+            <div class="lab-chip safe"><span class="lv">34</span><span class="lk">ALT U/L</span></div>
+          </div>
+        </div>
+
+        <div>
+          <h3 class="text-h2">การวินิจฉัย (ICD-10)</h3>
+          <div class="dx-row"><span><span class="icd-chip">E11.9</span>Type 2 DM</span></div>
+          <div class="dx-row"><span><span class="icd-chip">I10</span>Hypertension</span></div>
+          <div class="dx-row"><span><span class="icd-chip">N18.3</span>CKD stage 3</span><span class="badge badge-complication">Complication</span></div>
+          <div class="dx-row"><span><span class="icd-chip">E78.5</span>Hyperlipidemia</span></div>
+          <div class="dx-row"><span><span class="icd-chip">H36.0</span>Diabetic retinopathy (suspect)</span><span class="badge badge-complication">Complication</span></div>
+
+          <h3 class="text-h2" style="margin-top: var(--sp-5);">ยาที่ได้รับ</h3>
+          <div class="med-item"><span class="med-name">Metformin</span><span class="med-dose">850 mg · 1x2 pc · จำนวน 60</span></div>
+          <div class="med-item"><span class="med-name">Glipizide</span><span class="med-dose">5 mg · 1x1 ac · จำนวน 30</span></div>
+          <div class="med-item"><span class="med-name">Amlodipine</span><span class="med-dose">10 mg · 1x1 pc · จำนวน 30</span></div>
+          <div class="med-item"><span class="med-name">Enalapril</span><span class="med-dose">10 mg · 1x1 pc · จำนวน 30</span></div>
+          <div class="med-item"><span class="med-name">Simvastatin</span><span class="med-dose">40 mg · 1x1 hs · จำนวน 30</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="visit-panel" id="visit-2">
+      <div class="visit-detail-grid">
+        <div>
+          <h3 class="text-h2">ข้อมูลคลินิก (visit 2)</h3>
+          <div class="kv-row"><span class="text-secondary">VN</span><span>HN-6500123-02</span></div>
+          <div class="kv-row"><span class="text-secondary">วันที่</span><span>2025-07-20</span></div>
+          <div class="kv-row"><span class="text-secondary">น้ำหนัก/ส่วนสูง</span><span>80.80 kg / 170.00 cm</span></div>
+          <div class="kv-row"><span class="text-secondary">BP</span><span>152/92 mmHg</span></div>
+          <div class="callout callout-note" style="margin-top: var(--sp-4);">
+            <h3>บันทึกแพทย์</h3>
+            <p>ปรับยาเบาหวานเพิ่ม Glipizide เนื่องจาก HbA1c ยังสูง</p>
+          </div>
+        </div>
+        <div>
+          <h3 class="text-h2">ผลแล็บ</h3>
+          <div class="lab-grid">
+            <div class="lab-chip critical"><span class="lv">172.0</span><span class="lk">FBS mg/dL</span></div>
+            <div class="lab-chip critical"><span class="lv">8.7</span><span class="lk">HbA1c %</span></div>
+            <div class="lab-chip caution"><span class="lv">1.50</span><span class="lk">Creatinine mg/dL</span></div>
+            <div class="lab-chip critical"><span class="lv">54.00</span><span class="lk">eGFR</span></div>
+            <div class="lab-chip critical"><span class="lv">95.00</span><span class="lk">ACR mg/g</span></div>
+          </div>
+        </div>
+        <div>
+          <h3 class="text-h2">การวินิจฉัย (ICD-10)</h3>
+          <div class="dx-row"><span><span class="icd-chip">E11.9</span>Type 2 DM</span></div>
+          <div class="dx-row"><span><span class="icd-chip">I10</span>Hypertension</span></div>
+          <div class="dx-row"><span><span class="icd-chip">N18.3</span>CKD stage 3</span><span class="badge badge-complication">Complication</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="visit-panel" id="visit-1">
+      <div class="visit-detail-grid">
+        <div>
+          <h3 class="text-h2">ข้อมูลคลินิก (visit 1)</h3>
+          <div class="kv-row"><span class="text-secondary">VN</span><span>HN-6500123-01</span></div>
+          <div class="kv-row"><span class="text-secondary">วันที่</span><span>2025-04-15</span></div>
+          <div class="kv-row"><span class="text-secondary">น้ำหนัก/ส่วนสูง</span><span>82.50 kg / 170.00 cm</span></div>
+          <div class="kv-row"><span class="text-secondary">BP</span><span>158/96 mmHg</span></div>
+          <div class="callout callout-note" style="margin-top: var(--sp-4);">
+            <h3>บันทึกแพทย์</h3>
+            <p>เริ่มตรวจพบ CKD stage 3 แนะนำติดตาม eGFR ใกล้ชิด</p>
+          </div>
+        </div>
+        <div>
+          <h3 class="text-h2">ผลแล็บ</h3>
+          <div class="lab-grid">
+            <div class="lab-chip critical"><span class="lv">198.0</span><span class="lk">FBS mg/dL</span></div>
+            <div class="lab-chip critical"><span class="lv">9.5</span><span class="lk">HbA1c %</span></div>
+            <div class="lab-chip caution"><span class="lv">1.40</span><span class="lk">Creatinine mg/dL</span></div>
+            <div class="lab-chip caution"><span class="lv">58.00</span><span class="lk">eGFR</span></div>
+            <div class="lab-chip critical"><span class="lv">78.00</span><span class="lk">ACR mg/g</span></div>
+          </div>
+        </div>
+        <div>
+          <h3 class="text-h2">การวินิจฉัย (ICD-10)</h3>
+          <div class="dx-row"><span><span class="icd-chip">E11.9</span>Type 2 DM</span></div>
+          <div class="dx-row"><span><span class="icd-chip">I10</span>Hypertension</span></div>
+          <div class="dx-row"><span><span class="icd-chip">N18.3</span>CKD stage 3</span><span class="badge badge-complication">Complication</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="callout callout-note">
+    <h3>🔒 บันทึกการเข้าถึง (Audit Log)</h3>
+    <p>การเปิดดูข้อมูลผู้ป่วยรายนี้ถูกบันทึกอัตโนมัติ: HN HN-6500123 · ผู้ใช้ dr.somchai · 2026-08-23 09:14 (NFR-05)</p>
+  </div>
+
+</div>
+
+<div class="footer-disclaimer">This is a non-commercial demo prototype — ยังไม่ใช่ระบบที่ใช้งานจริง</div>
+
+<script>
+function showVisit(n) {
+  [1,2,3].forEach(function (i) {
+    document.getElementById('visit-' + i).classList.toggle('active', i === n);
+  });
+  document.querySelectorAll('.visit-tab').forEach(function (tab, idx) {
+    tab.classList.toggle('active', (idx + 1) === n);
+  });
+}
+</script>
+
+</body>
+</html>

@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>สารบัญ Prototype — ระบบ NCDs</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="proto-bar">
+  <strong>Prototype v1</strong>
+  <span>20260823-01-v1</span>
+  <span class="proto-covers">สารบัญหน้าจอทั้งหมด</span>
+</div>
+
+<div class="container">
+  <div class="card">
+    <div class="eyebrow">NCDS CLINIC · HOSXP INTEGRATION DEMO</div>
+    <h1 class="text-display" style="margin-top:6px;">🏥 Prototype: ระบบแสดงประวัติการรักษา &amp; วิเคราะห์โรคแทรกซ้อน NCDs</h1>
+    <p class="section-desc" style="margin-top:6px;">
+      Clickable HTML Prototype เวอร์ชันแรก (v1) สร้างจาก
+      <a href="../../feature-list.md">feature-list.md</a>,
+      <a href="../../user-journey.md">user-journey.md</a>,
+      <a href="../../../01-requirements/backlog.md">backlog.md</a> และ
+      <a href="../../DESIGN.md">DESIGN.md</a> — ครอบคลุมทั้ง 7 ฟีเจอร์และทั้ง 3 journey
+    </p>
+  </div>
+
+  <div class="journey-group">
+    <h2>Journey 3 — เข้าสู่ระบบก่อนใช้งาน</h2>
+    <ul class="index-links">
+      <li>
+        <a href="login.html">เข้าสู่ระบบ (login.html)</a>
+        <span class="desc">เลือกวิธีเข้าสู่ระบบ Provider ID กระทรวงฯ หรือ HosXP อย่างเท่าเทียม พร้อมปุ่มจำลอง "Provider ID ล่ม" และ "ยืนยันตัวตนไม่สำเร็จ" เพื่อสาธิตทุก branch</span>
+        <span class="codes">FR-11, FR-12, FR-13, NFR-06, NFR-07</span>
+      </li>
+    </ul>
+  </div>
+
+  <div class="journey-group">
+    <h2>Journey 1 — ดูประวัติการรักษาและวิเคราะห์ความเสี่ยงระหว่างตรวจผู้ป่วย</h2>
+    <ul class="index-links">
+      <li>
+        <a href="patient-list.html">Dashboard / รายชื่อผู้ป่วย (patient-list.html)</a>
+        <span class="desc">จุดเริ่มต้นของ journey — รับ HN จาก HosXP, สรุปสถิติผู้ป่วย, การ์ดผู้ป่วย 3 ราย</span>
+        <span class="codes">FR-01, FR-10 (บางส่วน)</span>
+      </li>
+      <li>
+        <a href="patient-detail-risk.html">รายละเอียดผู้ป่วย — พบความเสี่ยงสูง (patient-detail-risk.html)</a>
+        <span class="desc">สมชาย ใจดี — risk assessment, progress bar โรคแทรกซ้อน 6 กลุ่ม, ตารางแนวโน้ม 3 visit, รายละเอียดแต่ละ visit</span>
+        <span class="codes">FR-02–FR-09, FR-10, NFR-01, NFR-03, NFR-05</span>
+      </li>
+      <li>
+        <a href="patient-detail-normal.html">รายละเอียดผู้ป่วย — ไม่พบความเสี่ยง (patient-detail-normal.html)</a>
+        <span class="desc">วิภาวดี รักษ์ดี — โครงหน้าจอเดียวกัน แต่ทุกค่าอยู่ในเกณฑ์ปกติ ไม่มี flag เตือน</span>
+        <span class="codes">FR-02–FR-09, FR-10, NFR-01, NFR-03, NFR-05</span>
+      </li>
+      <li>
+        <a href="access-denied.html">ปฏิเสธการเข้าถึง (access-denied.html)</a>
+        <span class="desc">กรณีผู้ใช้ไม่มีสิทธิ์เข้าถึงข้อมูลผู้ป่วยรายนั้น</span>
+        <span class="codes">NFR-02</span>
+      </li>
+    </ul>
+  </div>
+
+  <div class="journey-group">
+    <h2>Journey 2 — ทบทวนและรับรองเกณฑ์ความเสี่ยงโรคแทรกซ้อน</h2>
+    <ul class="index-links">
+      <li>
+        <a href="criteria-review.html">ทบทวนเกณฑ์ทางคลินิก (criteria-review.html)</a>
+        <span class="desc">ตาราง 6 กลุ่มโรค NCDs + ICD-10 + threshold พร้อมสถานะรับรอง และตัวอย่าง flow รับรอง/ส่งกลับแก้ไข</span>
+        <span class="codes">FR-07, NFR-04</span>
+      </li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2 class="text-h2">หมายเหตุขอบเขต v1</h2>
+    <p class="section-desc" style="margin-bottom:0;">
+      NFR-05 (audit log) แสดงเป็น inline notice ท้ายหน้ารายละเอียดผู้ป่วย ไม่ใช่หน้าจอแยก เพราะไม่มี FR ใดกำหนดให้ต้องมี UI ดู log ย้อนหลังโดยเฉพาะ
+      ดูรายละเอียดเพิ่มเติมที่ <a href="prototype.md">prototype.md</a>
+    </p>
+  </div>
+</div>
+
+<div class="footer-disclaimer">This is a non-commercial demo prototype — ยังไม่ใช่ระบบที่ใช้งานจริง</div>
+
+</body>
+</html>

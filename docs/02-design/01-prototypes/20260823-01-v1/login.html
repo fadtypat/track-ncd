@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>เข้าสู่ระบบ — ระบบ NCDs</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="proto-bar">
+  <strong>Prototype v1</strong>
+  <a href="index.html">← สารบัญทุกหน้าจอ</a>
+  <span>หน้านี้: เข้าสู่ระบบ (Journey 3)</span>
+  <span class="proto-covers">ครอบคลุม: FR-11, FR-12, FR-13, NFR-06, NFR-07</span>
+</div>
+
+<div class="login-wrap">
+  <div style="text-align:center; margin-bottom: var(--sp-6);">
+    <div style="font-size:32px;">🏥</div>
+    <div class="eyebrow">NCDS CLINIC · HOSXP INTEGRATION DEMO</div>
+    <h1 class="text-display" style="margin-top:4px; font-size: 1.375rem;">เข้าสู่ระบบ</h1>
+    <p class="section-desc">เลือกวิธีเข้าสู่ระบบได้อย่างอิสระทุกครั้ง — ทั้งสองวิธีมีสิทธิ์เข้าใช้งานเท่าเทียมกัน (FR-13)</p>
+  </div>
+
+  <div class="card">
+
+    <div class="login-tabs">
+      <button type="button" class="login-tab active" id="tab-provider" onclick="selectMethod('provider')">Provider ID กระทรวงสาธารณสุข</button>
+      <button type="button" class="login-tab" id="tab-hosxp" onclick="selectMethod('hosxp')">HosXP Username/Password</button>
+    </div>
+
+    <div id="banner-provider-down" class="status-banner warn">
+      ⚠️ ระบบ/API ยืนยันตัวตนของกระทรวงสาธารณสุขไม่พร้อมใช้งานในขณะนี้ (NFR-07) — กรุณาเข้าสู่ระบบด้วย HosXP แทน
+      เพื่อไม่ให้การเข้าใช้งานระบบหยุดชะงักทั้งหมด
+    </div>
+    <div id="banner-auth-fail" class="status-banner error">
+      ✕ ยืนยันตัวตนไม่สำเร็จ กรุณาตรวจสอบข้อมูลอีกครั้ง หรือเลือกวิธีเข้าสู่ระบบใหม่
+    </div>
+
+    <!-- Provider ID panel -->
+    <div class="login-panel active" id="panel-provider">
+      <div class="field">
+        <label class="field-label">Provider ID (กระทรวงสาธารณสุข)</label>
+        <input class="input" type="text" placeholder="เช่น 1234567890123-01" value="1234567890123-01">
+      </div>
+      <div class="field">
+        <label class="field-label">รหัสผ่าน</label>
+        <input class="input" type="password" value="********">
+      </div>
+      <p class="text-muted">🔒 ส่งผ่านช่องทางเข้ารหัส (encrypted) ไปยัง API ภายนอกของกระทรวงสาธารณสุขเพื่อยืนยันตัวตน ระบบไม่บันทึก/แคชรหัสผ่านของท่านไว้ (NFR-06)</p>
+      <button type="button" class="btn btn-primary btn-block" onclick="submitLogin('provider')">เข้าสู่ระบบด้วย Provider ID</button>
+    </div>
+
+    <!-- HosXP panel -->
+    <div class="login-panel" id="panel-hosxp">
+      <div class="field">
+        <label class="field-label">Username (HosXP)</label>
+        <input class="input" type="text" placeholder="username" value="dr.somchai">
+      </div>
+      <div class="field">
+        <label class="field-label">Password (HosXP)</label>
+        <input class="input" type="password" value="********">
+      </div>
+      <p class="text-muted">🔒 ตรวจสอบด้วยการอ่าน (read-only) จากฐานข้อมูล HosXP โดยตรง ไม่มีการเขียน/แก้ไขข้อมูลกลับเข้า HosXP (FR-12, NFR-01)</p>
+      <button type="button" class="btn btn-primary btn-block" onclick="submitLogin('hosxp')">เข้าสู่ระบบด้วย HosXP</button>
+    </div>
+
+  </div>
+
+  <div class="card sim-controls">
+    <p class="text-muted" style="margin-bottom: var(--sp-3);">
+      🧪 ปุ่มจำลองสถานการณ์ (เฉพาะใน prototype นี้ — ไม่มีในระบบจริง) เพื่อสาธิตทุกเส้นทางใน flowchart Journey 3
+    </p>
+    <div style="display:flex; gap: var(--sp-2); flex-wrap: wrap;">
+      <button type="button" class="btn btn-secondary btn-sm" onclick="simulate('provider-down')">จำลอง: ระบบ Provider ID ล่ม (NFR-07)</button>
+      <button type="button" class="btn btn-secondary btn-sm" onclick="simulate('auth-fail')">จำลอง: ยืนยันตัวตนไม่สำเร็จ</button>
+      <button type="button" class="btn btn-secondary btn-sm" onclick="simulate('reset')">รีเซ็ต</button>
+    </div>
+  </div>
+</div>
+
+<div class="footer-disclaimer">This is a non-commercial demo prototype — ยังไม่ใช่ระบบที่ใช้งานจริง</div>
+
+<script>
+function selectMethod(method) {
+  document.getElementById('tab-provider').classList.toggle('active', method === 'provider');
+  document.getElementById('tab-hosxp').classList.toggle('active', method === 'hosxp');
+  document.getElementById('panel-provider').classList.toggle('active', method === 'provider');
+  document.getElementById('panel-hosxp').classList.toggle('active', method === 'hosxp');
+  document.getElementById('banner-auth-fail').classList.remove('show');
+}
+
+function simulate(kind) {
+  document.getElementById('banner-provider-down').classList.remove('show');
+  document.getElementById('banner-auth-fail').classList.remove('show');
+  if (kind === 'provider-down') {
+    document.getElementById('banner-provider-down').classList.add('show');
+    selectMethod('hosxp'); /* D: ไม่พร้อมใช้งาน -> E -> F (ไปกรอก HosXP แทน) */
+  } else if (kind === 'auth-fail') {
+    document.getElementById('banner-auth-fail').classList.add('show'); /* G: ไม่สำเร็จ -> H -> วนกลับ B */
+  }
+}
+
+function submitLogin(method) {
+  /* I: เข้าสู่ระบบสำเร็จ -> เริ่ม Journey 1 */
+  window.location.href = 'patient-list.html';
+}
+</script>
+
+</body>
+</html>

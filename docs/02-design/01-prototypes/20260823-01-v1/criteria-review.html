@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ทบทวนเกณฑ์ทางคลินิก — ระบบ NCDs</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="proto-bar">
+  <strong>Prototype v1</strong>
+  <a href="index.html">← สารบัญทุกหน้าจอ</a>
+  <span>หน้านี้: ทบทวน/รับรองเกณฑ์ทางคลินิก (Journey 2)</span>
+  <span class="proto-covers">ครอบคลุม: FR-07, NFR-04</span>
+</div>
+
+<div class="container">
+
+  <div class="card">
+    <h1 class="text-h1" style="font-size: var(--text-display);">เกณฑ์ทางคลินิกสำหรับตรวจจับความเสี่ยงโรคแทรกซ้อน NCDs</h1>
+    <p class="section-desc">
+      กลุ่มโรค NCDs ทั้ง 6 กลุ่มพร้อมรหัส ICD-10 และเกณฑ์ค่าผล lab (threshold) ที่ใช้วิเคราะห์ความเสี่ยงโรคแทรกซ้อน
+      เกณฑ์เหล่านี้ต้องได้รับการทบทวนและรับรองโดยบุคลากรทางการแพทย์ก่อนนำไปใช้งานจริง เพื่อป้องกันการแจ้งเตือนที่คลาดเคลื่อน (FR-07, NFR-04)
+    </p>
+
+    <div class="table-scroll">
+    <table class="criteria-table">
+      <thead>
+        <tr>
+          <th>กลุ่มโรค NCDs</th>
+          <th>ICD-10</th>
+          <th>เกณฑ์ค่า lab (threshold)</th>
+          <th>สถานะการรับรอง</th>
+        </tr>
+      </thead>
+      <tbody id="criteria-body">
+        <tr>
+          <td>โรคเบาหวาน</td>
+          <td><span class="icd-chip">E10-E14</span></td>
+          <td>HbA1c ≥ 7.0% ต่อเนื่อง / FBS ≥ 126 mg/dL</td>
+          <td><span class="status-pill approved">รับรองแล้ว</span></td>
+        </tr>
+        <tr>
+          <td>โรคความดันโลหิตสูง</td>
+          <td><span class="icd-chip">I10-I14</span></td>
+          <td>SBP ≥ 140 หรือ DBP ≥ 90 mmHg</td>
+          <td><span class="status-pill approved">รับรองแล้ว</span></td>
+        </tr>
+        <tr id="row-ckd">
+          <td>โรคไตวายเรื้อรัง</td>
+          <td><span class="icd-chip">N18.3-N18.9</span></td>
+          <td>eGFR &lt; 60 mL/min/1.73m² หรือ ACR ≥ 30 mg/g</td>
+          <td id="status-ckd"><span class="status-pill pending">รอรับรอง</span></td>
+        </tr>
+        <tr>
+          <td>โรคหัวใจ</td>
+          <td><span class="icd-chip">I20-I25</span></td>
+          <td>LDL ≥ 100 mg/dL ร่วมกับปัจจัยเสี่ยง CVD</td>
+          <td><span class="status-pill approved">รับรองแล้ว</span></td>
+        </tr>
+        <tr>
+          <td>โรคหลอดเลือดสมอง</td>
+          <td><span class="icd-chip">I60-I69</span></td>
+          <td>SBP ≥ 160 mmHg ต่อเนื่อง ร่วมกับประวัติ TIA</td>
+          <td><span class="status-pill approved">รับรองแล้ว</span></td>
+        </tr>
+        <tr>
+          <td>โรคถุงลมโป่งพอง</td>
+          <td><span class="icd-chip">J44</span></td>
+          <td>SpO2 &lt; 92% ขณะพัก ร่วมกับประวัติสูบบุหรี่</td>
+          <td><span class="status-pill approved">รับรองแล้ว</span></td>
+        </tr>
+      </tbody>
+    </table>
+    </div>
+  </div>
+
+  <div class="card" id="review-panel">
+    <h2 class="text-h1">ทบทวนเกณฑ์: โรคไตวายเรื้อรัง (N18.3-N18.9)</h2>
+    <p class="section-desc">แสดงตัวอย่าง flow การทบทวน/รับรองเกณฑ์ (Journey 2) — เกณฑ์นี้ยังอยู่สถานะ "รอรับรอง"</p>
+
+    <div class="field">
+      <label class="field-label">เกณฑ์ที่เสนอ</label>
+      <textarea class="input" rows="2" id="ckd-threshold">eGFR &lt; 60 mL/min/1.73m² หรือ ACR ≥ 30 mg/g</textarea>
+    </div>
+
+    <div id="feedback-box" class="callout callout-note" style="display:none;">
+      <h3>ข้อเสนอแนะจากผู้ทบทวน</h3>
+      <p id="feedback-text"></p>
+    </div>
+
+    <div style="display:flex; gap: var(--sp-2); margin-top: var(--sp-4);">
+      <button type="button" class="btn btn-primary" onclick="approveCkd()">✓ รับรองเกณฑ์นี้</button>
+      <button type="button" class="btn btn-secondary" onclick="rejectCkd()">✕ ไม่ผ่าน — ส่งกลับแก้ไข</button>
+      <button type="button" class="btn btn-secondary" id="btn-resubmit" style="display:none;" onclick="resubmitCkd()">ส่งกลับให้ทบทวนอีกครั้ง</button>
+    </div>
+  </div>
+
+</div>
+
+<div class="footer-disclaimer">This is a non-commercial demo prototype — ยังไม่ใช่ระบบที่ใช้งานจริง</div>
+
+<script>
+function rejectCkd() {
+  /* C: ไม่ผ่าน -> D: ปรับปรุงเกณฑ์ -> วนกลับ B */
+  document.getElementById('feedback-box').style.display = 'block';
+  document.getElementById('feedback-text').textContent =
+    'ควรระบุช่วงอายุ/ระดับความรุนแรง (CKD stage) ให้ชัดเจนกว่านี้ ก่อนนำไปใช้จริง';
+  document.getElementById('btn-resubmit').style.display = 'inline-flex';
+}
+
+function resubmitCkd() {
+  /* D -> B: วนกลับไปให้ทบทวนอีกครั้ง (จำลองว่าแก้ไขแล้ว) */
+  document.getElementById('feedback-box').style.display = 'none';
+  document.getElementById('btn-resubmit').style.display = 'none';
+  alert('ส่งเกณฑ์ที่ปรับปรุงแล้วกลับไปให้บุคลากรทางการแพทย์ทบทวนอีกครั้ง (วนกลับสู่ขั้นตอน B)');
+}
+
+function approveCkd() {
+  /* C: ผ่าน -> E: นำไปใช้จริง */
+  document.getElementById('status-ckd').innerHTML = '<span class="status-pill approved">รับรองแล้ว</span>';
+  document.getElementById('feedback-box').style.display = 'none';
+  document.getElementById('btn-resubmit').style.display = 'none';
+  alert('เกณฑ์ได้รับการรับรองแล้ว — จะถูกนำไปใช้วิเคราะห์ความเสี่ยงโรคแทรกซ้อนจริงในทุก visit ถัดไป (FR-07, NFR-04)');
+}
+</script>
+
+</body>
+</html>
