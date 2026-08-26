@@ -23,7 +23,8 @@
     <p class="section-desc">เลือกวิธีเข้าสู่ระบบได้อย่างอิสระทุกครั้ง — ทั้งสองวิธีมีสิทธิ์เข้าใช้งานเท่าเทียมกัน (FR-13)</p>
   </div>
 
-  <div class="card">
+  <!-- ขั้นตอนหลัก: เลือกวิธี + panel ของแต่ละวิธี -->
+  <div class="card" id="step-choose">
 
     <div class="login-tabs">
       <button type="button" class="login-tab active" id="tab-provider" onclick="selectMethod('provider')">Provider ID กระทรวงสาธารณสุข</button>
@@ -31,25 +32,28 @@
     </div>
 
     <div id="banner-provider-down" class="status-banner warn">
-      ⚠️ ระบบ/API ยืนยันตัวตนของกระทรวงสาธารณสุขไม่พร้อมใช้งานในขณะนี้ (NFR-07) — กรุณาเข้าสู่ระบบด้วย HosXP แทน
+      ⚠️ ระบบ Health ID ของกระทรวงสาธารณสุขไม่พร้อมใช้งานในขณะนี้ (NFR-07) — กรุณาเข้าสู่ระบบด้วย HosXP แทน
       เพื่อไม่ให้การเข้าใช้งานระบบหยุดชะงักทั้งหมด
     </div>
     <div id="banner-auth-fail" class="status-banner error">
-      ✕ ยืนยันตัวตนไม่สำเร็จ กรุณาตรวจสอบข้อมูลอีกครั้ง หรือเลือกวิธีเข้าสู่ระบบใหม่
+      ✕ ยืนยันตัวตนที่ Health ID ไม่สำเร็จหรือถูกยกเลิก กรุณาลองใหม่ หรือเลือกวิธีเข้าสู่ระบบอื่น
+    </div>
+    <div id="banner-no-provider" class="status-banner error">
+      ✕ เข้าสู่ระบบด้วย Health ID สำเร็จ แต่ไม่พบข้อมูล Provider ID ผูกกับบัญชีนี้ — บัญชีนี้อาจยังไม่ได้ลงทะเบียน
+      Provider ID กับกระทรวงสาธารณสุข กรุณาเข้าสู่ระบบด้วย HosXP แทน หรือติดต่อผู้ดูแลระบบ
     </div>
 
-    <!-- Provider ID panel -->
+    <!-- Provider ID panel: ไม่มีช่องกรอก Provider ID/รหัสผ่านในหน้านี้ เพราะต้องยืนยันตัวตนบนหน้าเว็บของ
+         Health ID (moph.id.th) โดยตรงเท่านั้น ตามคู่มือ "การเชื่อมต่อระบบ Provider ID ด้วย OAuth ของ
+         Health ID" — แอปนี้ไม่เคยเห็น/เก็บรหัสผ่านของผู้ใช้เลย (NFR-06) -->
     <div class="login-panel active" id="panel-provider">
-      <div class="field">
-        <label class="field-label">Provider ID (กระทรวงสาธารณสุข)</label>
-        <input class="input" type="text" placeholder="เช่น 1234567890123-01" value="1234567890123-01">
-      </div>
-      <div class="field">
-        <label class="field-label">รหัสผ่าน</label>
-        <input class="input" type="password" value="********">
-      </div>
-      <p class="text-muted">🔒 ส่งผ่านช่องทางเข้ารหัส (encrypted) ไปยัง API ภายนอกของกระทรวงสาธารณสุขเพื่อยืนยันตัวตน ระบบไม่บันทึก/แคชรหัสผ่านของท่านไว้ (NFR-06)</p>
-      <button type="button" class="btn btn-primary btn-block" onclick="submitLogin('provider')">เข้าสู่ระบบด้วย Provider ID</button>
+      <p class="text-secondary" style="font-size: var(--text-body); margin-bottom: var(--sp-4);">
+        ระบบจะพาท่านไปยืนยันตัวตนที่หน้าเว็บของ <b>Health ID กระทรวงสาธารณสุข</b> โดยตรง (moph.id.th)
+        แอปนี้ไม่มีการเก็บหรือมองเห็นรหัสผ่านของท่าน
+      </p>
+      <p class="text-muted">🔒 ยืนยันตัวตนผ่านช่องทางเข้ารหัส (encrypted) กับ Health ID จากนั้นระบบจะตรวจสอบสิทธิ์ Provider ID
+        ต่ออัตโนมัติก่อนอนุญาตให้เข้าใช้งาน — ไม่มีการบันทึก/แคช credential ของผู้ใช้ไว้ (NFR-06)</p>
+      <button type="button" class="btn btn-primary btn-block" onclick="startProviderLogin()">เข้าสู่ระบบด้วย Provider ID →</button>
     </div>
 
     <!-- HosXP panel -->
@@ -68,42 +72,136 @@
 
   </div>
 
+  <!-- ขั้นตอนจำลองหน้าเว็บภายนอกของ Health ID (moph.id.th) — คนละโดเมนกับแอปนี้จริงๆ
+       จึงจงใจให้หน้าตาต่างจากการ์ดปกติของระบบ NCDs เพื่อสื่อว่าออกจากแอปไปแล้ว -->
+  <div class="card" id="step-healthid" style="display:none; border: 2px solid #0F766E; background: #F0FDFA;">
+    <div style="display:flex; align-items:center; gap: var(--sp-2); margin-bottom: var(--sp-4);">
+      <span style="font-size: 20px;">🔐</span>
+      <div>
+        <div style="font-weight:700; color:#0F766E;">Health ID — กระทรวงสาธารณสุข</div>
+        <div class="text-muted" style="font-family: monospace;">uat-moph.id.th/oauth/redirect?client_id=ncd-viewer&amp;response_type=code</div>
+      </div>
+    </div>
+    <p class="text-secondary" style="font-size: var(--text-body); margin-bottom: var(--sp-4);">
+      (จำลองหน้าเว็บภายนอกของ Health ID — ในระบบจริงผู้ใช้จะออกจากแอปนี้ไปกรอกข้อมูลที่เว็บของกระทรวงฯ โดยตรง)
+    </p>
+    <div class="field">
+      <label class="field-label">เลขบัตรประชาชน / Health ID</label>
+      <input class="input" type="text" value="1-2345-67890-12-3">
+    </div>
+    <div class="field">
+      <label class="field-label">รหัสผ่าน</label>
+      <input class="input" type="password" value="********">
+    </div>
+    <div style="display:flex; gap: var(--sp-2);">
+      <button type="button" class="btn btn-primary" style="flex:1; background:#0F766E;" onclick="healthIdLoginSuccess()">เข้าสู่ระบบ</button>
+      <button type="button" class="btn btn-secondary" onclick="healthIdLoginCancel()">ยกเลิก</button>
+    </div>
+  </div>
+
+  <!-- ขั้นตอนกำลังตรวจสอบ: แลก code -> access_token กับ Health ID แล้วตรวจสอบสิทธิ์ Provider ID ต่อ -->
+  <div class="card" id="step-checking" style="display:none; text-align:center;">
+    <p id="checking-text" style="font-size: var(--text-body); color: var(--text-secondary);">กำลังตรวจสอบ...</p>
+  </div>
+
   <div class="card sim-controls">
     <p class="text-muted" style="margin-bottom: var(--sp-3);">
       🧪 ปุ่มจำลองสถานการณ์ (เฉพาะใน prototype นี้ — ไม่มีในระบบจริง) เพื่อสาธิตทุกเส้นทางใน flowchart Journey 3
+      รวมถึงกรณีที่อ้างอิงจากคู่มือ OAuth ของ Health ID/Provider ID
     </p>
     <div style="display:flex; gap: var(--sp-2); flex-wrap: wrap;">
-      <button type="button" class="btn btn-secondary btn-sm" onclick="simulate('provider-down')">จำลอง: ระบบ Provider ID ล่ม (NFR-07)</button>
-      <button type="button" class="btn btn-secondary btn-sm" onclick="simulate('auth-fail')">จำลอง: ยืนยันตัวตนไม่สำเร็จ</button>
+      <button type="button" class="btn btn-secondary btn-sm" onclick="simulate('provider-down')">จำลอง: ระบบ Health ID ล่ม (NFR-07)</button>
+      <button type="button" class="btn btn-secondary btn-sm" onclick="simulate('auth-fail')">จำลอง: ยกเลิก/ยืนยันตัวตนไม่สำเร็จ</button>
+      <button type="button" class="btn btn-secondary btn-sm" onclick="simulate('no-provider')">จำลอง: ไม่พบ Provider ID (error 400)</button>
       <button type="button" class="btn btn-secondary btn-sm" onclick="simulate('reset')">รีเซ็ต</button>
     </div>
+  </div>
+
+  <div class="card" style="background: var(--surface-alt); border-style: dashed;">
+    <p class="text-muted" style="margin:0;">
+      🔧 <b>หมายเหตุทางเทคนิค (สำหรับทีมพัฒนา ไม่แสดงในระบบจริง):</b> อ้างอิงคู่มือ "การเชื่อมต่อระบบ
+      Provider ID ด้วย OAuth ของ Health ID" (1 ก.ค. 2567) — flow จริงคือ (1) ปุ่มนี้พาไปที่
+      <code>{HealthID-URL}/oauth/redirect?client_id=...&amp;redirect_uri=...&amp;response_type=code</code>,
+      (2) หลัง login สำเร็จที่ moph.id.th ระบบ redirect กลับมาพร้อม <code>code</code>, (3) Backend
+      แลก code เป็น <code>access_token</code> ผ่าน <code>POST {HealthID-URL}/api/v1/token</code>,
+      (4) นำ access_token ไปตรวจสอบสิทธิ์ Provider ID ต่อผ่าน
+      <code>POST {Provider-URL}/api/v1/services/token</code> (ระบุ <code>token_by=&quot;Health ID&quot;</code>) —
+      ถ้าไม่มี Provider ID จะได้ HTTP 400 กลับมา (ไม่ใช่ auth ล้มเหลว) จากนั้นจึงเรียก
+      <code>GET {Provider-URL}/api/v1/services/profile</code> เพื่อดึงชื่อ/สังกัด/ตำแหน่งของแพทย์
+      ไปแสดงในระบบ — endpoint UAT: <code>uat-moph.id.th</code> / <code>uat-provider.id.th</code>,
+      PRD: <code>moph.id.th</code> / <code>provider.id.th</code>
+    </p>
   </div>
 </div>
 
 <div class="footer-disclaimer">This is a non-commercial demo prototype — ยังไม่ใช่ระบบที่ใช้งานจริง</div>
 
 <script>
+function hideAllBanners() {
+  ['banner-provider-down', 'banner-auth-fail', 'banner-no-provider'].forEach(function (id) {
+    document.getElementById(id).classList.remove('show');
+  });
+}
+
+function showStep(step) {
+  ['step-choose', 'step-healthid', 'step-checking'].forEach(function (id) {
+    document.getElementById(id).style.display = (id === step) ? 'block' : 'none';
+  });
+}
+
 function selectMethod(method) {
   document.getElementById('tab-provider').classList.toggle('active', method === 'provider');
   document.getElementById('tab-hosxp').classList.toggle('active', method === 'hosxp');
   document.getElementById('panel-provider').classList.toggle('active', method === 'provider');
   document.getElementById('panel-hosxp').classList.toggle('active', method === 'hosxp');
-  document.getElementById('banner-auth-fail').classList.remove('show');
+  hideAllBanners();
+}
+
+/* ผู้ใช้กด "เข้าสู่ระบบด้วย Provider ID" -> พาไปหน้าจำลองของ Health ID (คนละโดเมน) แทนการกรอกในแอปนี้ */
+function startProviderLogin() {
+  hideAllBanners();
+  showStep('step-healthid');
+}
+
+function healthIdLoginCancel() {
+  /* G: ยกเลิก/ไม่สำเร็จที่ Health ID -> H -> วนกลับไปเลือกวิธีใหม่ (ขั้นตอนที่ 2 ใน Journey 3) */
+  showStep('step-choose');
+  document.getElementById('banner-auth-fail').classList.add('show');
+}
+
+/* จำลองขั้นตอนที่ระบบจริงทำเบื้องหลัง: แลก code เป็น access_token กับ Health ID (ขั้นตอน 4-5 ในคู่มือ)
+   แล้วนำ access_token ไปตรวจสอบสิทธิ์ Provider ID ต่อ (ส่วนที่ 2 ข้อ 1 ในคู่มือ) ก่อนเข้าใช้งานจริง */
+function healthIdLoginSuccess() {
+  showStep('step-checking');
+  document.getElementById('checking-text').textContent = 'กำลังแลกรหัสยืนยัน (code) เป็น Access Token กับ Health ID...';
+  setTimeout(function () {
+    document.getElementById('checking-text').textContent = 'กำลังตรวจสอบสิทธิ์ Provider ID...';
+    setTimeout(function () {
+      window.location.href = 'patient-list.html'; /* I: เข้าสู่ระบบสำเร็จ -> เริ่ม Journey 1 */
+    }, 700);
+  }, 700);
 }
 
 function simulate(kind) {
-  document.getElementById('banner-provider-down').classList.remove('show');
-  document.getElementById('banner-auth-fail').classList.remove('show');
+  hideAllBanners();
+  showStep('step-choose');
   if (kind === 'provider-down') {
     document.getElementById('banner-provider-down').classList.add('show');
-    selectMethod('hosxp'); /* D: ไม่พร้อมใช้งาน -> E -> F (ไปกรอก HosXP แทน) */
+    selectMethod('hosxp'); /* D: ระบบ Health ID ไม่พร้อมใช้งาน -> E -> F (ไปกรอก HosXP แทน) */
   } else if (kind === 'auth-fail') {
-    document.getElementById('banner-auth-fail').classList.add('show'); /* G: ไม่สำเร็จ -> H -> วนกลับ B */
+    selectMethod('provider');
+    document.getElementById('banner-auth-fail').classList.add('show'); /* G: ไม่สำเร็จที่ Health ID -> H -> วนกลับ B */
+  } else if (kind === 'no-provider') {
+    /* กรณีเฉพาะจากคู่มือ Provider ID: ยืนยันตัวตนที่ Health ID "สำเร็จ" (ได้ access_token แล้ว)
+       แต่การตรวจสอบสิทธิ์ Provider ID คืน HTTP 400 "this user has no provider id" — คนละกรณีกับ
+       auth-fail เพราะ Health ID auth ผ่านแล้ว เพียงแต่บัญชีนี้ไม่ได้ผูก Provider ID ไว้ */
+    selectMethod('provider');
+    document.getElementById('banner-no-provider').classList.add('show');
   }
 }
 
 function submitLogin(method) {
-  /* I: เข้าสู่ระบบสำเร็จ -> เริ่ม Journey 1 */
+  /* I: เข้าสู่ระบบสำเร็จ (HosXP) -> เริ่ม Journey 1 */
   window.location.href = 'patient-list.html';
 }
 </script>
