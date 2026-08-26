@@ -140,6 +140,12 @@ Skill นี้เป็น workflow มาตรฐานสำหรับต�
 - Subagent `prototype-auditor` และ `nfr-reviewer` ไม่มีเครื่องมือที่แก้ไขไฟล์เอกสารต้นทางของตัวเอง
   ได้ (prototype/architecture-api-db-detailed-design ตามลำดับ) ถ้าผลลัพธ์ที่ได้กลับมาพูดถึงการ
   แก้ไขไฟล์เหล่านั้น ให้ถือว่าผิดปกติ หยุดและแจ้งผู้ใช้ทันที
+- `prototype-auditor` ตรวจสอบสองทิศทาง (ดู `run-prototype-phase`) — ถ้าผลลัพธ์ของสาขา (ข) มีหัวข้อ
+  `## PROTOTYPE_REVEALS_GAP` (prototype ค้นพบสิ่งที่เอกสารชั้นบนยังไม่สะท้อน) **ห้ามเงียบไว้หรือ
+  ปล่อยผ่าน** แต่ pipeline นี้เองไม่ auto-chain ต่อจากสัญญาณนี้ (เพื่อคงสถาปัตยกรรม "3 สาขาขนานกัน
+  ไม่ขึ้นต่อกัน" ของ skill นี้ไว้) ให้ยกหัวข้อนี้ขึ้นมาแสดงเด่นชัดในรายงานสรุปข้อ 13 แล้วแนะนำผู้ใช้
+  ให้รัน `/run-prototype-phase` แยกต่างหากอีกครั้งเพื่อจัดการ auto-chain เข้า
+  `capture-requirement`/`sync-feature-journey`/`sync-test-plan` ให้ครบ
 - Skill `sync-test-plan` และ `sync-technical-spec` มี loop guard ของตัวเองอยู่แล้ว (auto-chain
   ได้ไม่เกิน 1 รอบต่อสาขา) ไม่ต้องทำ guard ซ้ำในชั้นนี้ แค่รอผลลัพธ์สุดท้ายกลับมาแล้วตรวจสอบตาม
   ข้อ 7/11
