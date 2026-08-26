@@ -11,13 +11,13 @@
 
 | # | ฟีเจอร์ | คำอธิบายสั้น | MoSCoW | รหัส FR/NFR | บทบาทผู้ใช้ |
 |---|---|---|---|---|---|
-| 1 | เชื่อมต่อและระบุตัวผู้ป่วยจาก HOSXP | รับค่า HN จาก HOSXP และเชื่อมต่อฐานข้อมูลแบบอ่านอย่างเดียวเพื่อดึงข้อมูลผู้ป่วย | Must have | FR-01, FR-02 | แพทย์/พยาบาลคลินิก NCD |
+| 1 | เชื่อมต่อและระบุตัวผู้ป่วยจาก HOSXP | รับค่า HN จาก HOSXP และเชื่อมต่อฐานข้อมูลแบบอ่านอย่างเดียวเพื่อดึงข้อมูลผู้ป่วย พร้อมแจ้งเตือนเมื่อไม่พบผู้ป่วยหรือเชื่อมต่อ HOSXP ไม่ได้ | Must have | FR-01, FR-02, FR-14, NFR-08 | แพทย์/พยาบาลคลินิก NCD |
 | 2 | ข้อมูลพื้นฐานผู้ป่วยประกอบการตรวจ | แสดงชื่อ, HN, อายุ, กลุ่มโรค NCDs ของผู้ป่วยเพื่อยืนยันตัวตนก่อนใช้ข้อมูล | Should have | FR-10 | แพทย์/พยาบาลคลินิก NCD |
-| 3 | ประวัติการรักษาและผลแล็บ 3 visit ล่าสุด | แสดงประวัติ 3 visit ล่าสุดที่มีผล lab แนบ พร้อมรายละเอียดค่าตรวจแต่ละครั้งเพื่อดูแนวโน้ม | Must have | FR-03, FR-04, FR-05, FR-06, NFR-03 | แพทย์/พยาบาลคลินิก NCD |
+| 3 | ประวัติการรักษาและผลแล็บ 3 visit ล่าสุด | แสดงประวัติ 3 visit ล่าสุดที่มีผล lab แนบ พร้อมรายละเอียดค่าตรวจแต่ละครั้งเพื่อดูแนวโน้ม (แจ้งเตือนหากเชื่อมต่อ HOSXP ไม่ได้ระหว่างดึงข้อมูล) | Must have | FR-03, FR-04, FR-05, FR-06, NFR-03, NFR-08 | แพทย์/พยาบาลคลินิก NCD |
 | 4 | เกณฑ์ทางคลินิกสำหรับตรวจจับความเสี่ยงโรคแทรกซ้อน NCDs | กำหนด/ทบทวนเกณฑ์ threshold ค่าผล lab ของ 6 กลุ่มโรค NCDs ตามรหัส ICD-10 ที่ต้องผ่านการรับรองจากบุคลากรทางการแพทย์ | Must have | FR-07, NFR-04 | แพทย์/พยาบาลคลินิก NCD (ผู้รับรองเกณฑ์) |
-| 5 | วิเคราะห์และแจ้งเตือนความเสี่ยงโรคแทรกซ้อนอัตโนมัติ | วิเคราะห์ค่าผล lab เทียบเกณฑ์แบบ rule-based และแสดง flag/คำเตือนพร้อมสาเหตุ | Must have | FR-08, FR-09 | แพทย์/พยาบาลคลินิก NCD |
+| 5 | วิเคราะห์และแจ้งเตือนความเสี่ยงโรคแทรกซ้อนอัตโนมัติ | วิเคราะห์ค่าผล lab เทียบเกณฑ์แบบ rule-based แสดง flag/คำเตือนพร้อมสาเหตุ หรือสถานะ "ข้อมูลไม่เพียงพอ" เมื่อผล lab ขาดค่าที่จำเป็น | Must have | FR-08, FR-09, FR-15 | แพทย์/พยาบาลคลินิก NCD |
 | 6 | ควบคุมสิทธิ์เข้าถึงข้อมูลและบันทึกการตรวจสอบย้อนหลัง | จำกัดสิทธิ์เข้าถึงข้อมูลผู้ป่วยเฉพาะผู้มีสิทธิ์ และบันทึก log การเข้าถึงทุกครั้งเพื่อรองรับการตรวจสอบ | Must have | NFR-01, NFR-02, NFR-05 | แพทย์/พยาบาลคลินิก NCD |
-| 7 | เข้าสู่ระบบด้วย Provider ID กระทรวงสาธารณสุขหรือ HOSXP | ให้ผู้ใช้เลือกเข้าสู่ระบบด้วย Provider ID ของกระทรวงฯ หรือ username/password ของ HOSXP ได้อย่างเท่าเทียมทุกครั้ง | Must have | FR-11, FR-12, FR-13, NFR-06, NFR-07 | แพทย์/พยาบาลคลินิก NCD |
+| 7 | เข้าสู่ระบบด้วย Provider ID กระทรวงสาธารณสุขหรือ HOSXP | ให้ผู้ใช้เลือกเข้าสู่ระบบด้วย Provider ID ของกระทรวงฯ หรือ username/password ของ HOSXP ได้อย่างเท่าเทียมทุกครั้ง พร้อมแจ้งเตือนเมื่อเชื่อมต่อ HOSXP ไม่ได้ระหว่าง login | Must have | FR-11, FR-12, FR-13, NFR-06, NFR-07, NFR-08 | แพทย์/พยาบาลคลินิก NCD |
 
 ## 1. เชื่อมต่อและระบุตัวผู้ป่วยจาก HOSXP
 
@@ -25,7 +25,14 @@
 จากฐานข้อมูล HOSXP โดยตรง เพื่อใช้เป็นจุดเริ่มต้นในการดึงข้อมูลผู้ป่วยรายนั้นมาแสดงในฟีเจอร์อื่น
 ต่อไป โดยห้ามเขียน/แก้ไขข้อมูลกลับเข้า HOSXP ไม่ว่ากรณีใด
 
-- รหัส FR/NFR ที่เกี่ยวข้อง: [[20260822-01-ncd-visit-history-complication-risk-hosxp#ความต้องการเชิงฟังก์ชัน (Functional Requirements)|FR-01]], [[20260822-01-ncd-visit-history-complication-risk-hosxp#ความต้องการเชิงฟังก์ชัน (Functional Requirements)|FR-02]]
+หากไม่พบผู้ป่วยจาก HN ที่ได้รับ (HN ไม่ถูกต้อง/ไม่พบในฐานข้อมูล HOSXP) ระบบต้องแจ้งเตือนที่ชัดเจน
+แก่ผู้ใช้และหยุดการแสดงผลทันที ไม่โหลด/แสดงข้อมูลใดๆ ต่อ เพื่อป้องกันความเสี่ยงแสดงข้อมูลผิดคน และ
+หากฐานข้อมูล HOSXP เชื่อมต่อไม่ได้ (server down, timeout, network error) ไม่ว่าจะเกิดขึ้นระหว่างขั้นตอน
+เชื่อมต่อ/ดึงข้อมูลผู้ป่วยในฟีเจอร์นี้ หรือระหว่างดึงประวัติ/ผลแล็บในฟีเจอร์ 3 ระบบต้องแสดงข้อความแจ้งเตือน
+ที่ชัดเจนพร้อมคำแนะนำเบื้องต้น (เช่น ลองใหม่ภายหลัง หรือติดต่อผู้ดูแลระบบ) เช่นกัน โดยยังไม่ระบุค่า
+timeout/retry เป็นตัวเลขเจาะจง
+
+- รหัส FR/NFR ที่เกี่ยวข้อง: [[20260822-01-ncd-visit-history-complication-risk-hosxp#ความต้องการเชิงฟังก์ชัน (Functional Requirements)|FR-01]], [[20260822-01-ncd-visit-history-complication-risk-hosxp#ความต้องการเชิงฟังก์ชัน (Functional Requirements)|FR-02]], [[20260822-01-ncd-visit-history-complication-risk-hosxp#ความต้องการเชิงฟังก์ชัน (Functional Requirements)|FR-14]], [[20260822-01-ncd-visit-history-complication-risk-hosxp#ความต้องการที่ไม่ใช่เชิงฟังก์ชัน (Non-Functional Requirements)|NFR-08]]
 - บทบาทผู้ใช้: แพทย์/พยาบาลคลินิก NCD
 - ระดับความสำคัญ (MoSCoW): Must have
 
@@ -47,7 +54,10 @@
 (ค่าที่ตรวจได้ หน่วย และค่าอ้างอิงปกติ) เพื่อให้แพทย์/พยาบาลเปรียบเทียบแนวโน้มระหว่าง visit ได้
 โดยการแสดงผลทั้งหมดต้องรวดเร็วเพียงพอต่อ workflow การตรวจผู้ป่วย ไม่สร้างความล่าช้า
 
-- รหัส FR/NFR ที่เกี่ยวข้อง: [[20260822-01-ncd-visit-history-complication-risk-hosxp#ความต้องการเชิงฟังก์ชัน (Functional Requirements)|FR-03]], [[20260822-01-ncd-visit-history-complication-risk-hosxp#ความต้องการเชิงฟังก์ชัน (Functional Requirements)|FR-04]], [[20260822-01-ncd-visit-history-complication-risk-hosxp#ความต้องการเชิงฟังก์ชัน (Functional Requirements)|FR-05]], [[20260822-01-ncd-visit-history-complication-risk-hosxp#ความต้องการเชิงฟังก์ชัน (Functional Requirements)|FR-06]], [[20260822-01-ncd-visit-history-complication-risk-hosxp#ความต้องการที่ไม่ใช่เชิงฟังก์ชัน (Non-Functional Requirements)|NFR-03]]
+หากฐานข้อมูล HOSXP เชื่อมต่อไม่ได้ระหว่างการดึงประวัติ/ผลแล็บเหล่านี้ (ต่อเนื่องจากขั้นตอนเชื่อมต่อใน
+ฟีเจอร์ 1) ระบบต้องแสดงข้อความแจ้งเตือนที่ชัดเจนแทนการแสดงประวัติเปล่าๆ หรือค้างหน้าจอ
+
+- รหัส FR/NFR ที่เกี่ยวข้อง: [[20260822-01-ncd-visit-history-complication-risk-hosxp#ความต้องการเชิงฟังก์ชัน (Functional Requirements)|FR-03]], [[20260822-01-ncd-visit-history-complication-risk-hosxp#ความต้องการเชิงฟังก์ชัน (Functional Requirements)|FR-04]], [[20260822-01-ncd-visit-history-complication-risk-hosxp#ความต้องการเชิงฟังก์ชัน (Functional Requirements)|FR-05]], [[20260822-01-ncd-visit-history-complication-risk-hosxp#ความต้องการเชิงฟังก์ชัน (Functional Requirements)|FR-06]], [[20260822-01-ncd-visit-history-complication-risk-hosxp#ความต้องการที่ไม่ใช่เชิงฟังก์ชัน (Non-Functional Requirements)|NFR-03]], [[20260822-01-ncd-visit-history-complication-risk-hosxp#ความต้องการที่ไม่ใช่เชิงฟังก์ชัน (Non-Functional Requirements)|NFR-08]]
 - บทบาทผู้ใช้: แพทย์/พยาบาลคลินิก NCD
 - ระดับความสำคัญ (MoSCoW): Must have
 
@@ -70,7 +80,12 @@ rule-based เพื่อประเมินความเสี่ยงก
 (เช่น ไตวายเรื้อรัง เบาหวานขึ้นตา โรคหัวใจ) แล้วแสดงผลเป็น flag/สัญลักษณ์เตือนที่
 มองเห็นได้ชัดเจน พร้อมระบุค่าผล lab ที่เป็นสาเหตุและชื่อโรคแทรกซ้อนที่เกี่ยวข้อง
 
-- รหัส FR/NFR ที่เกี่ยวข้อง: [[20260822-01-ncd-visit-history-complication-risk-hosxp#ความต้องการเชิงฟังก์ชัน (Functional Requirements)|FR-08]], [[20260822-01-ncd-visit-history-complication-risk-hosxp#ความต้องการเชิงฟังก์ชัน (Functional Requirements)|FR-09]]
+หากผล lab ของ visit ที่กำลังวิเคราะห์ไม่มีค่าที่จำเป็นสำหรับเทียบกับเกณฑ์บางรายการ (เช่น ไม่มีค่า
+eGFR สำหรับเกณฑ์กลุ่มโรคไตวายเรื้อรัง) ระบบต้องข้ามเฉพาะเกณฑ์นั้นและแสดงสถานะ "ข้อมูลไม่เพียงพอ
+สำหรับประเมิน" เฉพาะเกณฑ์ที่ขาดข้อมูล ห้าม default เป็นไม่เสี่ยง และต้องไม่กระทบการวิเคราะห์เกณฑ์อื่น
+ที่มีข้อมูลครบของ visit เดียวกัน
+
+- รหัส FR/NFR ที่เกี่ยวข้อง: [[20260822-01-ncd-visit-history-complication-risk-hosxp#ความต้องการเชิงฟังก์ชัน (Functional Requirements)|FR-08]], [[20260822-01-ncd-visit-history-complication-risk-hosxp#ความต้องการเชิงฟังก์ชัน (Functional Requirements)|FR-09]], [[20260822-01-ncd-visit-history-complication-risk-hosxp#ความต้องการเชิงฟังก์ชัน (Functional Requirements)|FR-15]]
 - บทบาทผู้ใช้: แพทย์/พยาบาลคลินิก NCD
 - ระดับความสำคัญ (MoSCoW): Must have
 
@@ -95,6 +110,10 @@ log การเข้าถึงข้อมูลผู้ป่วยทุ�
 และเมื่อระบบ/API ของกระทรวงฯ ไม่พร้อมใช้งาน ผู้ใช้ยังคงเข้าสู่ระบบด้วย HOSXP ได้ตามปกติ เพื่อไม่ให้
 การเข้าใช้งานระบบหยุดชะงักทั้งหมด
 
-- รหัส FR/NFR ที่เกี่ยวข้อง: [[20260822-01-ncd-visit-history-complication-risk-hosxp#ความต้องการเชิงฟังก์ชัน (Functional Requirements)|FR-11]], [[20260822-01-ncd-visit-history-complication-risk-hosxp#ความต้องการเชิงฟังก์ชัน (Functional Requirements)|FR-12]], [[20260822-01-ncd-visit-history-complication-risk-hosxp#ความต้องการเชิงฟังก์ชัน (Functional Requirements)|FR-13]], [[20260822-01-ncd-visit-history-complication-risk-hosxp#ความต้องการที่ไม่ใช่เชิงฟังก์ชัน (Non-Functional Requirements)|NFR-06]], [[20260822-01-ncd-visit-history-complication-risk-hosxp#ความต้องการที่ไม่ใช่เชิงฟังก์ชัน (Non-Functional Requirements)|NFR-07]]
+หากฐานข้อมูล HOSXP เชื่อมต่อไม่ได้ระหว่างการตรวจสอบ credential ของวิธี username/password (HOSXP)
+ระบบต้องแสดงข้อความแจ้งเตือนที่ชัดเจนแก่ผู้ใช้เช่นเดียวกับกรณีเชื่อมต่อไม่ได้ระหว่างดึงข้อมูลผู้ป่วยใน
+ฟีเจอร์ 1/3 (เป็นจุดเชื่อมต่อ HOSXP เดียวกัน แต่เกิดขึ้นคนละหน้าจอ/ช่วงเวลาของการใช้งาน)
+
+- รหัส FR/NFR ที่เกี่ยวข้อง: [[20260822-01-ncd-visit-history-complication-risk-hosxp#ความต้องการเชิงฟังก์ชัน (Functional Requirements)|FR-11]], [[20260822-01-ncd-visit-history-complication-risk-hosxp#ความต้องการเชิงฟังก์ชัน (Functional Requirements)|FR-12]], [[20260822-01-ncd-visit-history-complication-risk-hosxp#ความต้องการเชิงฟังก์ชัน (Functional Requirements)|FR-13]], [[20260822-01-ncd-visit-history-complication-risk-hosxp#ความต้องการที่ไม่ใช่เชิงฟังก์ชัน (Non-Functional Requirements)|NFR-06]], [[20260822-01-ncd-visit-history-complication-risk-hosxp#ความต้องการที่ไม่ใช่เชิงฟังก์ชัน (Non-Functional Requirements)|NFR-07]], [[20260822-01-ncd-visit-history-complication-risk-hosxp#ความต้องการที่ไม่ใช่เชิงฟังก์ชัน (Non-Functional Requirements)|NFR-08]]
 - บทบาทผู้ใช้: แพทย์/พยาบาลคลินิก NCD
 - ระดับความสำคัญ (MoSCoW): Must have

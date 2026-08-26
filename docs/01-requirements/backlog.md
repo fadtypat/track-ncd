@@ -27,6 +27,9 @@ Backlog รวมรายการความต้องการเชิง
 | FR-13  | เลือกวิธีเข้าสู่ระบบได้อย่างเท่าเทียมทุกครั้ง (Provider ID หรือ HOSXP)        | [[20260822-01-ncd-visit-history-complication-risk-hosxp#ความต้องการเชิงฟังก์ชัน (Functional Requirements)\|FR-13]]               | Backlog |
 | NFR-06 | Security: ช่องทางยืนยันตัวตนกับระบบภายนอกของกระทรวงสาธารณสุขต้องปลอดภัย       | [[20260822-01-ncd-visit-history-complication-risk-hosxp#ความต้องการที่ไม่ใช่เชิงฟังก์ชัน (Non-Functional Requirements)\|NFR-06]] | Backlog |
 | NFR-07 | Availability: login ด้วย HOSXP ยังใช้งานได้แม้ระบบ Provider ID ล่ม            | [[20260822-01-ncd-visit-history-complication-risk-hosxp#ความต้องการที่ไม่ใช่เชิงฟังก์ชัน (Non-Functional Requirements)\|NFR-07]] | Backlog |
+| FR-14  | แจ้งเตือนเมื่อไม่พบข้อมูลผู้ป่วยจาก HN (HN ไม่ถูกต้อง/ไม่พบในฐานข้อมูล HOSXP)  | [[20260822-01-ncd-visit-history-complication-risk-hosxp#ความต้องการเชิงฟังก์ชัน (Functional Requirements)\|FR-14]]               | Backlog |
+| FR-15  | แจ้งสถานะ "ข้อมูลไม่เพียงพอ" เมื่อผล lab ขาดค่าที่จำเป็นต่อบางเกณฑ์วิเคราะห์  | [[20260822-01-ncd-visit-history-complication-risk-hosxp#ความต้องการเชิงฟังก์ชัน (Functional Requirements)\|FR-15]]               | Backlog |
+| NFR-08 | Availability/Reliability: แจ้งเตือนเมื่อฐานข้อมูล HOSXP เชื่อมต่อไม่ได้/down  | [[20260822-01-ncd-visit-history-complication-risk-hosxp#ความต้องการที่ไม่ใช่เชิงฟังก์ชัน (Non-Functional Requirements)\|NFR-08]] | Backlog |
 
 ## ระดับความสำคัญ: กลาง
 
