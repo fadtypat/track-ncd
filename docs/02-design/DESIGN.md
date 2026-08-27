@@ -7,12 +7,27 @@ Design System หลักของระบบแสดงประวัติ
 อ้างอิงที่มา: [[feature-list]], [[user-journey]], [[../01-requirements/backlog|backlog]],
 เอกสาร spec ต้นทาง [[../01-requirements/01-spec/20260822-01-ncd-visit-history-complication-risk-hosxp|20260822-01-ncd-visit-history-complication-risk-hosxp]]
 
-**ที่มาของ token เชิงภาพ (v2, 2026-08-26):** ผู้ใช้แนบไฟล์ตัวอย่าง UI ที่ทำงานได้จริง
-(`NCDs Viewer.html`, export เป็น standalone bundle) ซึ่งครอบคลุมทั้งหน้า dashboard/รายชื่อผู้ป่วย
-และหน้ารายละเอียดผู้ป่วย ทีมได้ดึงค่าสี/ตัวอักษร/ระยะห่างจริงจากไฟล์นี้ผ่านการ inspect DOM ที่ render
-จริง (ไม่ใช่การเดาจากภาพ) มาแทนที่ token ชุดเดิม (v1, มาจากภาพหน้าจอ 2 ภาพ) ทั้งหมด — ไฟล์อ้างอิงนี้
-เป็นเวอร์ชันเว็บ/desktop เท่านั้น (ไม่มี `<meta name="viewport">` จึงไม่ responsive) ส่วนกติกาสำหรับมือถือ
-ในเอกสารนี้ (หมวด 5) เป็นการออกแบบเพิ่มโดยยึดโทนสี/องค์ประกอบเดียวกัน ไม่ได้ดึงมาจากไฟล์อ้างอิงตรงๆ
+**ที่มาของ token เชิงภาพ (v3, 2026-08-27 — เขียนใหม่ทั้งฉบับ):** ผู้ใช้ขอให้ลบเอกสารฉบับเดิมทิ้งและ
+ออกแบบใหม่จากไฟล์อ้างอิงเดียวกัน (`NCDs Viewer.html`, standalone bundle) โดยรอบนี้ทีมไม่ได้อ่าน/เดา
+ค่าจากภาพหรือจากเอกสารฉบับเก่า แต่**เปิดไฟล์จริงในเบราว์เซอร์แล้วดึงค่าจาก `getComputedStyle()` ของ
+DOM ที่ render จริงทีละองค์ประกอบ** (สี, radius, padding, font-size/weight, letter-spacing, border,
+box-shadow, container width, grid gap) เพื่อให้ตรงกับสิ่งที่ไฟล์อ้างอิงแสดงผลจริงที่สุด — พบว่าค่าหลาย
+จุดในเอกสารฉบับ v2 เดิมคลาดเคลื่อนจากไฟล์อ้างอิงจริง (ดูหมายเหตุ "แก้ไขจาก v2" ประกอบในแต่ละหมวด)
+
+**ข้อจำกัดของไฟล์อ้างอิง (สำคัญ — อ่านก่อนใช้งาน)**: ไฟล์นี้มีเนื้อหาเพียง **หน้า
+dashboard/รายชื่อผู้ป่วยหน้าเดียวเท่านั้น** (ไม่มีหน้ารายละเอียดผู้ป่วย, หน้า login, หน้าทบทวนเกณฑ์
+คลินิก, หรือหน้าปฏิเสธการเข้าถึงให้ตรวจสอบจริง) และ**เป็นเวอร์ชันเว็บ/desktop ล้วนๆ** (ไม่มี
+`<meta name="viewport">` — เมื่อย่อหน้าต่างเบราว์เซอร์ลงเหลือ 375px หน้าทั้งหมดจะถูกบีบให้เล็กลง
+ตามสัดส่วนแทนการจัดเรียงใหม่ (reflow) ยืนยันแล้วด้วยการ resize จริง ไม่ใช่การเดา) ดังนั้นเอกสารนี้แบ่งเป็น
+2 ระดับความน่าเชื่อถือชัดเจน:
+
+- **มีที่มาโดยตรงจากไฟล์อ้างอิง (sourced)**: token สี/ตัวอักษร/ระยะห่าง/radius/component ของหน้า
+  dashboard บนเว็บ — ทำเครื่องหมาย **[sourced]**
+- **ไม่มีในไฟล์อ้างอิง ต้องออกแบบต่อเอง (extrapolated)**: component ของหน้าจอที่ไม่มีในไฟล์อ้างอิง
+  (risk meter, visit tabs, callout, patient header, lookup box หน้ารายละเอียด, หน้า login, หน้า
+  ทบทวนเกณฑ์) และกติกาทั้งหมวดมือถือ — ทำเครื่องหมาย **[extrapolated]** ยึด token สี/ตัวอักษร/
+  ระยะห่างเดียวกับส่วน sourced เสมอ เพื่อความสอดคล้องกันทั้งระบบ แต่ต้องพิจารณา/ปรับเมื่อมีไฟล์
+  อ้างอิงของหน้าจอเหล่านี้เพิ่มในอนาคต
 
 เอกสารนี้เป็น **stack-agnostic** — กำหนดเฉพาะ token/กติกาเชิงภาพ ไม่ผูกกับ CSS framework, component
 library หรือ tech stack ใดๆ (การตัดสินใจเรื่อง stack อยู่ที่ `docs/02-design/02-technical/technology-stack.md`
@@ -29,7 +44,7 @@ library หรือ tech stack ใดๆ (การตัดสินใจเ�
 ผู้ป่วยทั่วไป โทนภาพจึงต้องสื่อถึง:
 
 - **น่าเชื่อถือทางคลินิก (clinical trust)** — สื่อความหมายทางคลินิกที่ชัดเจนก่อนความสวยงาม แต่ไม่จำเป็น
-  ต้องแข็งกระด้าง — โทน v2 ใช้พื้นหลัง gradient นวลๆ (ดู [[#2.1.4 พื้นหลังและพื้นผิว (Surface & Background)|§2.1.4]])
+  ต้องแข็งกระด้าง — ใช้พื้นหลัง gradient นวลๆ **[sourced]** (ดู [[#2.1.4 พื้นหลังและพื้นผิว (Surface & Background)|§2.1.4]])
   เพื่อให้ดูสมัยใหม่และผ่อนคลายกว่าพื้นหลังเทาแบนทึบ โดยไม่ลดทอนความชัดเจนของสีที่สื่อความเสี่ยง
 - **อ่านไว ตัดสินใจไว** — ผู้ใช้เปิดระบบนี้ระหว่าง workflow ตรวจผู้ป่วยจริง (NFR-03)
   ดังนั้นทุกองค์ประกอบต้อง scan ได้เร็ว ไม่ต้องตีความ
@@ -37,152 +52,192 @@ library หรือ tech stack ใดๆ (การตัดสินใจเ�
   (NFR-01, NFR-02, NFR-05) ไม่ใช่ระบบทดลองหรือ "AI ทำนาย" (การวิเคราะห์เป็น rule-based ที่รับรองโดย
   บุคลากรทางการแพทย์เท่านั้นตาม NFR-04 — UI ต้องไม่สื่อว่าเป็นการทำนายด้วย AI/ML)
 - **ใช้งานได้ทั้งบนจอเว็บของคลินิกและมือถือ/แท็บเล็ตข้างเตียงผู้ป่วย** — token เดียวกันต้องปรับตัวได้ทั้ง
-  สองบริบท (ดูหมวด 5)
+  สองบริบท (ดูหมวด 5 — **[extrapolated]** ไฟล์อ้างอิงไม่มีเวอร์ชันมือถือให้ตรวจสอบ)
 
 ### 1.2 ชื่อและป้ายกำกับผลิตภัณฑ์
 
 - ชื่อระบบแบบเต็ม (ใช้ในหน้า title/header หลัก): **"ระบบแสดงประวัติการรักษา & วิเคราะห์โรคแทรกซ้อน NCDs"**
-- Eyebrow label ประกอบ (ใช้เหนือชื่อระบบ, ตัวพิมพ์ใหญ่, letter-spacing กว้าง, สีเทาอมฟ้า `--slate-500`):
-  `NCDs Clinic · HosXP Integration Demo`
-- ไอคอนประจำระบบ: 🏥 (โรงพยาบาล) ใช้นำหน้าชื่อระบบในหน้าแรก/หน้า dashboard เท่านั้น ไม่ใช้ซ้ำในทุกหน้า
+  **[sourced]** ตรวจสอบตรงตัวจาก `<h2>` บนสุดของไฟล์อ้างอิง (30px/700 — ดู §2.2)
+- Eyebrow label ประกอบ (ใช้เหนือชื่อระบบ): `NCDs Clinic · HosXP Integration Demo` **[sourced]**
+  ตัวพิมพ์ใหญ่ทั้งหมด (`text-transform: uppercase`), ขนาด 12px/600, letter-spacing 0.6px, สี
+  **`#0369A1` (sky-700)** — ⚠️ **แก้ไขจาก v2**: เอกสารฉบับเดิมระบุว่าเป็น "สีเทาอมฟ้า slate-500"
+  ซึ่งตรวจสอบกับไฟล์อ้างอิงจริงแล้วไม่ตรง สีจริงคือ sky-700 (ตระกูลเดียวกับ primary ไม่ใช่ neutral)
+- ไอคอนประจำระบบ: 🏥 (โรงพยาบาล) **[sourced]** ใช้นำหน้าชื่อระบบในหน้าแรก/หน้า dashboard เท่านั้น
+  ไม่ใช้ซ้ำในทุกหน้า
 - ชื่อย่อเมื่อจำเป็น: "ระบบ NCDs" หรือ "NCDs Viewer" (ใช้ในปุ่ม/ป้ายที่พื้นที่จำกัด, ชื่อแอปบนมือถือ)
+  **[extrapolated]**
 
 ### 1.3 น้ำเสียงของข้อความ (Voice & Tone)
 
 - ภาษาไทยเป็นหลัก ผสมศัพท์เทคนิคภาษาอังกฤษเฉพาะที่เป็นมาตรฐานสากลทางการแพทย์/เทคนิค
-  (เช่น HbA1c, eGFR, ACR, CKD Stage, Sync to HosXP, Copy link) — **ห้ามแปลศัพท์เทคนิคเหล่านี้เป็นไทย**
+  (เช่น HbA1c, eGFR, ACR, CKD Stage, Sync to HosXP) **[sourced]** — **ห้ามแปลศัพท์เทคนิคเหล่านี้เป็นไทย**
 - ข้อความสั้น ตรงประเด็น เป็นประโยคคำสั่ง/บอกข้อเท็จจริง ไม่ใช้ภาษาโฆษณาหรือคำถามเชิงการตลาด
-- ระดับความเสี่ยงใช้ 4 ระดับคำที่ตรงไปตรงมา: "ความเสี่ยงต่ำ" / "ความเสี่ยงปานกลาง" / "ความเสี่ยงสูง" /
-  "ความเสี่ยงสูงมาก" — ไม่ใช้คำคลุมเครือ เช่น "อาจจะ", "น่าจะ"
-- อ้างอิงแนวทางคลินิกที่ใช้ตั้งเกณฑ์อย่างโปร่งใสในจุดที่เหมาะสม (เช่น ท้ายหน้า dashboard: "ข้อมูลตัวอย่าง
-  จำลองจาก HosXP · Risk Engine อ้างอิงแนวทาง NCDs Thailand, ADA, KDIGO")
+- ระดับความเสี่ยงใช้คำที่ตรงไปตรงมา — ไฟล์อ้างอิงใช้จริง 2 ระดับบนหน้ารายชื่อ: **"เสี่ยงต่ำ"** /
+  **"เสี่ยงสูงมาก"** **[sourced]** ส่วนระดับกลาง "เสี่ยงปานกลาง"/"เสี่ยงสูง" (4 ระดับเต็มสำหรับหน้า
+  รายละเอียดผู้ป่วย) เป็น **[extrapolated]** ตามกฎการแมป §4 — ไม่ใช้คำคลุมเครือ เช่น "อาจจะ", "น่าจะ"
+- อ้างอิงแนวทางคลินิกที่ใช้ตั้งเกณฑ์อย่างโปร่งใสในจุดที่เหมาะสม — ไฟล์อ้างอิงมีข้อความท้ายหน้าจริง:
+  **"ข้อมูลตัวอย่างจำลองจาก HosXP · Risk Engine อ้างอิงแนวทาง NCDs Thailand, ADA, KDIGO"** **[sourced]**
 
 ---
 
 ## 2. Design Tokens
 
 Token สีในเอกสารนี้อ้างอิงจากชุดสี Tailwind (slate / sky / rose / orange / amber / emerald / purple /
-indigo) ที่ดึงมาจากไฟล์อ้างอิงจริง ไม่ใช่ชุดสีที่ตั้งเอง — ใช้ชื่อ token เชิงความหมาย (semantic) ในตาราง
-แต่กำกับ "ตระกูลสี Tailwind" ไว้ในวงเล็บเพื่อให้ตรวจสอบ/ต่อยอดง่ายเมื่อถึงขั้น implementation จริง
+indigo) — ดึงค่า hex ตรงจาก `getComputedStyle()` ของไฟล์อ้างอิงจริง ไม่ใช่ชุดสีที่ตั้งเอง ใช้ชื่อ token
+เชิงความหมาย (semantic) ในตาราง แต่กำกับ "ตระกูลสี Tailwind" ไว้ในวงเล็บเพื่อให้ตรวจสอบ/ต่อยอดง่ายเมื่อถึง
+ขั้น implementation จริง
 
 ### 2.1 Color Tokens
 
 #### 2.1.1 Semantic — Clinical Risk / Status Colors (กฎตายตัว ห้ามสลับความหมาย)
 
-ทุกระดับความเสี่ยงมี **3 ค่าประกอบกัน**: สีพื้นหลังอ่อน (สำหรับ callout/badge), สีตัวอักษรเข้ม (อ่านง่ายบน
-พื้นอ่อน), และสี fill ล้วน (สำหรับ progress bar/แท่งกราฟ — เข้มกว่าพื้นหลังอ่อนแต่ไม่เข้มเท่าตัวอักษร)
+**Risk badge** (ใช้บนการ์ดผู้ป่วยหน้ารายชื่อ — **[sourced]**, ตรวจสอบจาก DOM จริงทั้ง 2 ระดับที่ปรากฏ):
+
+| ระดับ | ตระกูล Tailwind | พื้นหลัง | ตัวอักษร | เส้นขอบ | Padding |
+|---|---|---|---|---|---|
+| เสี่ยงต่ำ | emerald | `#D1FAE5` (emerald-100) | `#065F46` (emerald-800) | `#A7F3D0` (emerald-200) | `4px 12px` |
+| เสี่ยงสูงมาก | rose | `#FFE4E6` (rose-100) | `#9F1239` (rose-800) | `#FECDD3` (rose-200) | `4px 12px` |
+
+⚠️ **แก้ไขจาก v2**: เอกสารฉบับเดิมระบุตัวอักษร "rose-700"/ไม่มีเส้นขอบ/padding `4px 10px` — ค่าจริงจาก
+ไฟล์อ้างอิงคือตัวอักษร **rose-800/emerald-800** (เข้มกว่า 1 ระดับ), **มีเส้นขอบ 1px เสมอ**, padding
+**`4px 12px`** (กว้างกว่า badge ทั่วไป 2px)
+
+**Callout/Sub-card semantic colors** (ยังไม่มีตัวอย่าง callout ในไฟล์อ้างอิง — **[extrapolated]** ต่อยอด
+จากตระกูลสีเดียวกับ risk badge/lab chip ที่ยืนยันแล้ว, ใช้ pattern เดียวกับ badge คือ bg อ่อน +
+ตัวอักษรเข้ม 800-900):
 
 | Token | ตระกูล Tailwind | พื้นหลังอ่อน | ตัวอักษร/ไอคอน | Fill ล้วน (progress bar) | ความหมาย |
 |---|---|---|---|---|---|
-| `color-safe` | emerald | `#ECFDF5` (emerald-50) | `#065F46` (emerald-800) | `#10B981` (emerald-500) | ปกติ/ความเสี่ยงต่ำ/ค่าดีขึ้น |
-| `color-caution` | amber | `#FFFBEB` (amber-50) | `#78350F` (amber-900) | `#F59E0B` (amber-500) | เฝ้าระวัง/แนวโน้มควรติดตาม |
-| `color-warning` | orange | `#FFEDD5` (orange-100)* | `#7C2D12` (orange-900)* | `#F97316` (orange-500) | ความเสี่ยงปานกลาง-สูง |
-| `color-critical` | rose | `#FFF1F2` (rose-50) | `#9F1239` / `#881337` (rose-800/900) | `#F43F5E` (rose-500) | ความเสี่ยงสูง/สูงมาก, ค่าผิดปกติชัดเจน |
+| `color-safe` | emerald | `#D1FAE5` (emerald-100) | `#065F46` (emerald-800) | `#10B981` (emerald-500) | ปกติ/ความเสี่ยงต่ำ/ค่าดีขึ้น |
+| `color-caution` | amber | `#FEF3C7` (amber-100) | `#78350F` (amber-900) | `#F59E0B` (amber-500) | เฝ้าระวัง/แนวโน้มควรติดตาม |
+| `color-warning` | orange | `#FFEDD5` (orange-100) | `#7C2D12` (orange-900) | `#F97316` (orange-500) | ความเสี่ยงปานกลาง-สูง |
+| `color-critical` | rose | `#FFE4E6` (rose-100) | `#9F1239` (rose-800) | `#F43F5E` (rose-500) | ความเสี่ยงสูง/สูงมาก, ค่าผิดปกติชัดเจน |
 
-\* โทน orange ใช้เฉพาะ fill ของ progress bar ระดับกลาง-สูงในไฟล์อ้างอิง ยังไม่พบตัวอย่าง badge/callout
-พื้นหลังของโทนนี้จริงในไฟล์ต้นทาง — ถ้าต้องใช้ callout โทน orange ให้ยึด pattern เดียวกับ emerald/rose
-(bg-100 อ่อน, ตัวอักษร 800-900) ไปก่อน แล้วปรับตามการรับรองจริงเมื่อพบตัวอย่างเพิ่ม
+**Lab result chip** (ผลแล็บผิดปกติ — **[sourced]**, ตรวจสอบจาก mini-stat "HbA1c 8.0%" จริง):
+พื้นหลัง `#FFF1F2` (rose-50) ตัวอักษร `#BE123C` (rose-700) เส้นขอบ `#FECDD3` (rose-200) radius `8px`
+padding `6px 8px` — ⚠️ สังเกตว่า**เข้มกว่า risk badge หนึ่งชั้น** (rose-50/700 ไม่ใช่ rose-100/800)
+เป็นจุดที่ต้องแยกกฎกันชัดเจนระหว่าง 2 component นี้
 
 กฎการใช้สี risk:
 - **ห้าม**ใช้สีกลุ่มนี้ตกแต่งองค์ประกอบที่ไม่ได้สื่อความเสี่ยง/สถานะทางคลินิก
 - ทุกจุดที่ใช้สีสื่อความเสี่ยงต้อง**มีข้อความ/ไอคอน/ตัวเลข%กำกับเสมอ** ห้ามสื่อความหมายด้วยสีเพียง
   อย่างเดียว (accessibility — ดู [[#6.4 Accessibility|§6.4]])
 - **ลูกศรแนวโน้ม (trend arrow) ใช้สีตามทิศทางที่ "ดี/แย่" ทางคลินิกของพารามิเตอร์นั้น ไม่ใช่ทิศทางตัวเลข
-  เปล่าๆ** — เช่น eGFR ลดลง = สีแดง (แย่ลง) แม้ตัวเลขจะ "ลด" ก็ตาม, ในขณะที่ LDL ลดลง = สีเขียว (ดีขึ้น)
-  ต้อง map ทิศทาง "ดี/แย่" ต่อพารามิเตอร์แยกกันในชั้น logic ไม่ใช่ผูกสีกับสัญลักษณ์ ↑/↓ ตรงๆ (พบใน
-  ไฟล์อ้างอิงจริง เช่น K+ เพิ่มขึ้น = ลูกศรสีแดง, HDL เพิ่มขึ้น = ลูกศรสีเขียว)
+  เปล่าๆ** **[extrapolated — กฎเชิงหลักการ ไม่มีตัวอย่างลูกศรในไฟล์อ้างอิงหน้า dashboard]** — เช่น eGFR
+  ลดลง = สีแดง (แย่ลง) แม้ตัวเลขจะ "ลด" ก็ตาม, ในขณะที่ LDL ลดลง = สีเขียว (ดีขึ้น) ต้อง map ทิศทาง
+  "ดี/แย่" ต่อพารามิเตอร์แยกกันในชั้น logic ไม่ใช่ผูกสีกับสัญลักษณ์ ↑/↓ ตรงๆ
 - ค่าผลแล็บใช้ 2 ระดับสีพื้นหลัง cell/chip เป็นหลัก (ปกติ = emerald, ผิดปกติ = rose) ตาม threshold ที่
   รับรองแล้วใน FR-07 — ระดับกลาง (caution/warning) สำรองไว้สำหรับ progress bar ความเสี่ยงโรคแทรกซ้อน
   ที่ต้องแบ่งละเอียดกว่า 2 ระดับ
 
 #### 2.1.2 Primary / Interactive Colors
 
-| Token | ตระกูล Tailwind | สี (hex) | ใช้กับ |
-|---|---|---|---|
-| `color-primary` | sky-600 | `#0284C7` | ปุ่มหลัก (primary button), focus ring |
-| `color-primary-active` | sky-500 | `#0EA5E9` | แท็บ/สถานะ active (เช่น visit tab ที่เลือกอยู่) |
-| `color-primary-tint-bg` | sky-50 | `#F0F9FF` | พื้นหลังปุ่มรอง/callout โทนน้ำเงิน (เช่น "Sync to HosXP", "คำแนะนำเชิงระบบ") |
-| `color-primary-tint-text` | sky-700/800/900 | `#0369A1` / `#075985` / `#0C4A6E` | ตัวอักษรบนพื้นหลัง tint (เลือกตามคอนทราสต์ที่ต้องการ) |
-| `color-secondary-tint-bg` | indigo-50 | `#EEF2FF` | พื้นหลังปุ่ม/ลิงก์รองที่ต้องแยกจาก primary (เช่น "เปิดผ่าน Lookup") |
-| `color-secondary-tint-text` | indigo-800 | `#3730A3` | ตัวอักษรบนพื้นหลัง indigo-50 |
-| `color-accent-purple-bg` | purple-50→100 | `#FAF5FF` → `#F3E8FF` | Stat tile รอง (เช่นจำนวนผู้ป่วย CKD ≥ Stage 3), badge กลุ่มโรครอง |
-| `color-accent-purple-text` | purple-800 | `#6B21A8` | ตัวอักษรบน accent purple |
+| Token | ตระกูล Tailwind | สี (hex) | ใช้กับ | ที่มา |
+|---|---|---|---|---|
+| `color-primary` | sky-600 | `#0284C7` | ปุ่มหลัก (primary button), ลิงก์ "ดูประวัติ →" | **[sourced]** |
+| `color-primary-active` | sky-500 | `#0EA5E9` | แท็บ/สถานะ active (เช่น visit tab ที่เลือกอยู่) | **[extrapolated — ไม่มีตัวอย่างในไฟล์อ้างอิง]** |
+| `color-primary-tint-bg` | sky-50 | `#F0F9FF` | พื้นหลังปุ่มรอง/badge โทนน้ำเงิน ("Sync to HosXP", disease badge) | **[sourced]** |
+| `color-primary-tint-text` | sky-700/800/900 | `#0369A1` / `#075985` / `#0C4A6E` | ตัวอักษรบนพื้นหลัง tint (เลือกตามคอนทราสต์ที่ต้องการ) | **[sourced]** (0369A1 = disease badge, 075985 = "Sync to HosXP" ปุ่ม, 0C4A6E = ยังไม่พบตัวอย่างตรง ใช้ตามสเกล) |
+| `color-secondary-tint-bg` | indigo-50 | `#EEF2FF` | พื้นหลังปุ่ม/ลิงก์รองที่ต้องแยกจาก primary (เช่น "เปิดผ่าน Lookup") | **[extrapolated — ไม่มีตัวอย่างในไฟล์อ้างอิง]** |
+| `color-secondary-tint-text` | indigo-800 | `#3730A3` | ตัวอักษรบนพื้นหลัง indigo-50 | **[extrapolated]** |
+| `color-accent-purple-bg` | purple-50→100 gradient | `#FAF5FF` → `#F3E8FF` | Gradient Stat Tile รอง (เช่นจำนวนผู้ป่วย CKD ≥ Stage 3), badge "CKD stage N" | **[sourced]** |
+| `color-accent-purple-text` | purple-700/800 | `#7E22CE` (badge) / `#6B21A8` (stat tile) | ตัวอักษรบน accent purple | **[sourced]** |
 
 #### 2.1.3 Neutral / Text Colors (ตระกูล slate — ไม่ใช่ gray)
 
-| Token | ตระกูล Tailwind | สี (hex) | ใช้กับ |
-|---|---|---|---|
-| `color-text-primary` | slate-900 | `#0F172A` | หัวข้อ, ชื่อผู้ป่วย, ข้อความหลัก |
-| `color-text-secondary` | slate-700 | `#334155` | ปุ่ม secondary, label ระดับกลาง |
-| `color-text-tertiary` | slate-600 | `#475569` | metadata (HN/เบอร์โทร/ที่อยู่), eyebrow label |
-| `color-text-muted` | slate-500 | `#64748B` | placeholder, timestamp รอง |
-| `color-border` | slate-200 | `#E2E8F0` | เส้นขอบการ์ด/ปุ่ม/progress track |
-| `color-surface` | white | `#FFFFFF` | พื้นหลังการ์ด, ตาราง, กล่อง input |
-| `color-surface-subtle` | slate-50 | `#F8FAFC` | พื้นหลังกล่องข้อมูลย่อยภายในการ์ด (เช่น "ข้อมูลคลินิก" ในรายละเอียด visit) |
-| `color-surface-footer` | slate-900 | `#0F172A` | แถบ footer ล่างสุดของหน้า (disclaimer) |
+| Token | ตระกูล Tailwind | สี (hex) | ใช้กับ | ที่มา |
+|---|---|---|---|---|
+| `color-text-primary` | slate-900 | `#0F172A` | หัวข้อ, ชื่อผู้ป่วย, ข้อความหลัก, body text | **[sourced]** |
+| `color-text-secondary` | slate-600 | `#475569` | metadata (เพศ/อายุ), section eyebrow ("รายชื่อผู้ป่วยในระบบ") | **[sourced]** ⚠️ แก้ไขจาก v2 (เดิมจัดเป็น slate-700) |
+| `color-text-tertiary` | slate-500 | `#64748B` | คำอธิบายรอง (section description), HN label, timestamp | **[sourced]** |
+| `color-text-muted` | slate-400 | `#94A3B8` | placeholder | **[extrapolated — ไม่มีตัวอย่าง placeholder ที่ active ในไฟล์อ้างอิง]** |
+| `color-border` | slate-200 | `#E2E8F0` | เส้นขอบการ์ด/help icon | **[sourced]** |
+| `color-border-input` | slate-300 | `#CBD5E1` | เส้นขอบ input (เข้มกว่าเส้นขอบการ์ดหนึ่งระดับ เพื่อให้เห็นขอบเขตกรอกข้อมูลชัด) | **[sourced]** ⚠️ ใหม่ใน v3 — v2 ไม่เคยแยก token นี้ ใช้ `--border` เดียวกับการ์ดทั้งหมด |
+| `color-surface` | white | `#FFFFFF` | พื้นหลังการ์ด, input | **[sourced]** |
+| `color-surface-subtle` | slate-50 | `#F8FAFC` | พื้นหลังกล่องข้อมูลย่อยภายในการ์ด | **[extrapolated]** |
+| `color-surface-footer` | slate-900 | `#0F172A` | แถบ footer ล่างสุดของหน้า (disclaimer) | **[extrapolated — ไฟล์อ้างอิงไม่มีแถบ footer สีเข้ม มีแค่ข้อความเทาท้ายหน้า]** |
 
 #### 2.1.4 พื้นหลังและพื้นผิว (Surface & Background)
 
-- **พื้นหลังหน้าทั้งหมด (page background)**: gradient ทิศทาง 135° (to bottom-right) 3 จุดสี —
-  `linear-gradient(to bottom right, #F8FAFC, #F0F9FF, #EEF2FF)` (slate-50 → sky-50 → indigo-50)
-  ใช้ทุกหน้าเป็นค่าเริ่มต้น ไม่ใช้พื้นหลังเทาแบนทึบแบบ v1 อีก
-- **การ์ด (card)**: พื้นหลังขาวล้วน (`--color-surface`), เส้นขอบ 1px `--color-border`, เงานุ่ม
-  `box-shadow: 0 1px 2px rgba(0,0,0,0.05)` (เทียบเท่า Tailwind `shadow-sm`) — ไม่ใช้เงาหนัก/ลอยสูง
-- **Gradient stat tile** (ดู [[#3.3 Gradient Stat Tile (ใหม่ใน v2)|§3.3]]): พื้นหลัง gradient 2 สีในตระกูล
-  เดียวกัน (เช่น sky-50→sky-100) พร้อมเส้นขอบสีเข้มขึ้นหนึ่งระดับ (เช่น sky-200) — ใช้เฉพาะ stat tile
-  สรุปตัวเลขบนหน้า dashboard เท่านั้น ไม่ใช้ pattern นี้กับการ์ดเนื้อหาทั่วไป
+- **พื้นหลังหน้าทั้งหมด (page background)** **[sourced]**: gradient ทิศทาง 135° (to bottom-right) 3
+  จุดสี — `linear-gradient(to right bottom, #F8FAFC, #F0F9FF, #EEF2FF)` (slate-50 → sky-50 →
+  indigo-50) ตรวจสอบตรงจาก `getComputedStyle(document.body).backgroundImage` ของไฟล์อ้างอิงจริง
+  ใช้ทุกหน้าเป็นค่าเริ่มต้น ไม่ใช้พื้นหลังเทาแบนทึบ
+- **การ์ดมาตรฐาน (standard card)** **[sourced]**: พื้นหลังขาวล้วน (`--color-surface`), เส้นขอบ 1px
+  `--color-border`, เงานุ่ม `box-shadow: 0 1px 2px rgba(0,0,0,0.05)` — ไม่ใช้เงาหนัก/ลอยสูง
+- **การ์ด hero/สรุปหน้า (hero card)** **[sourced]** ⚠️ **เพิ่มใหม่ใน v3** — เอกสาร v2 เดิมไม่เคยแยก
+  ระดับนี้ออกจากการ์ดมาตรฐาน: การ์ดบนสุดที่รวม eyebrow + ชื่อระบบ + คำอธิบาย + Gradient Stat Tile
+  ทั้ง 3 ใช้ **radius 24px, padding 32px** (ใหญ่กว่าการ์ดมาตรฐานหนึ่งระดับ) ส่วนสี/เส้นขอบ/เงาเหมือน
+  การ์ดมาตรฐานทุกประการ
+- **Gradient stat tile** (ดู [[#3.3 Gradient Stat Tile|§3.3]]): พื้นหลัง gradient 135° 2 สีในตระกูล
+  เดียวกัน พร้อมเส้นขอบสีเข้มขึ้นหนึ่งระดับในตระกูลเดียวกัน — ใช้เฉพาะ stat tile สรุปตัวเลขบนหน้า
+  dashboard เท่านั้น ไม่ใช้ pattern นี้กับการ์ดเนื้อหาทั่วไป
 
 ### 2.2 Typography
 
-- **Font family**: `Inter, "Noto Sans Thai", ui-sans-serif, system-ui, sans-serif` — สังเกตว่า **Inter
-  มาก่อน Noto Sans Thai** (ตัวอักษรละติน/ตัวเลขใช้ Inter, อักษรไทยจะ fallback ไปที่ Noto Sans Thai
-  โดยอัตโนมัติตามช่วง unicode) ตัวเลข (ผลแล็บ, ค่า BP, HN) ควรใช้ tabular figures เพื่อให้ตัวเลขในตาราง
-  เรียงแนวตรงกัน
-- **Scale** (ขนาด/น้ำหนัก มาจากค่าจริงที่ inspect ได้จากไฟล์อ้างอิง):
+- **Font family** **[sourced]**: `Inter, "Noto Sans Thai", ui-sans-serif, system-ui, sans-serif,
+  "Apple Color Emoji", "Segoe UI Emoji"` — ตรวจสอบตรงจาก `getComputedStyle(document.body).fontFamily`
+  **Inter มาก่อน Noto Sans Thai** เสมอ (ตัวอักษรละติน/ตัวเลขใช้ Inter, อักษรไทย fallback ไปที่ Noto
+  Sans Thai โดยอัตโนมัติตามช่วง unicode) ตัวเลข (ผลแล็บ, ค่า BP, HN) ควรใช้ tabular figures เพื่อให้
+  ตัวเลขในตารางเรียงแนวตรงกัน
+- **Scale** — ค่าที่มีเครื่องหมาย **[sourced]** ตรวจสอบตรงจาก DOM จริง ส่วนที่เหลือ **[extrapolated]**
+  ต่อยอดจาก scale เดียวกัน (สัดส่วนใกล้เคียง 12/14/16/18/24/30 ที่พบจริง):
 
-| Token | ขนาด | น้ำหนัก | ใช้กับ |
-|---|---|---|---|
-| `text-display` | 30px (1.875rem) | 700 | ชื่อผู้ป่วย, ชื่อระบบในหน้า dashboard |
-| `text-h1` | 18px (1.125rem) | 600 | หัวข้อ section หลัก (เช่น "ความเสี่ยงโรคแทรกซ้อน (visit ล่าสุด)") |
-| `text-h2` | 18px (1.125rem) | 600 | หัวข้อ card ย่อย / ชื่อผู้ป่วยในการ์ดรายชื่อ |
-| `text-body` | 16px (1rem) | 400 | ข้อความทั่วไป |
-| `text-meta` | 14px (0.875rem) | 400 | HN/เบอร์โทร/ที่อยู่, "Overall Score:" |
-| `text-label` | 12px (0.75rem) | 500 | badge/pill, eyebrow ย่อย |
-| `text-eyebrow` | 12px (0.75rem) | 500, ตัวพิมพ์ใหญ่ (`text-transform: uppercase`), letter-spacing 0.03em | "RISK ASSESSMENT (VISIT ล่าสุด)", "NCDs CLINIC · HOSXP INTEGRATION DEMO" |
-| `text-button-sm` | 11px (0.6875rem) | 500 | ปุ่มรองขนาดเล็ก ("Copy link", "Sync to HosXP") |
-| `text-data-value` | 14px (0.875rem) | 700, tabular figures | ค่าตัวเลขใน mini-stat/trend table |
-| `text-data-value-lg` | 24px (1.5rem) | 700, tabular figures | ตัวเลขเด่นใน stat tile และระดับความเสี่ยง ("ความเสี่ยงสูงมาก") |
-| `text-stat-label` | 10px (0.625rem) | 500 | label ใต้ตัวเลขใน stat tile (เล็กที่สุดในระบบ ใช้เฉพาะจุดนี้) |
+| Token | ขนาด | น้ำหนัก | ใช้กับ | ที่มา |
+|---|---|---|---|---|
+| `text-display` | 30px (1.875rem) | 700 | ชื่อระบบในหน้า dashboard (`<h2>` บนสุด) | **[sourced]** |
+| `text-h1` | 18px (1.125rem) | 700 | ชื่อผู้ป่วย/หัวข้อ section หลักในหน้ารายละเอียด | **[extrapolated]** |
+| `text-h2` | 18px (1.125rem) | 600 | ชื่อผู้ป่วยในการ์ดรายชื่อ (`<h3>` จริง) | **[sourced]** |
+| `text-body` | 16px (1rem) | 400 | ข้อความทั่วไป (`body` font-size จริง) | **[sourced]** |
+| `text-meta` | 14px (0.875rem) | 400 | เพศ/อายุ, "Overall Score:" | **[sourced]** |
+| `text-label` | 12px (0.75rem) | 500 | badge/pill (disease badge, CKD badge) | **[sourced]** |
+| `text-label-strong` | 12px (0.75rem) | 600 | risk badge (หนักกว่า label ทั่วไปหนึ่งระดับ), section eyebrow, ลิงก์ "ดูประวัติ →" | **[sourced]** ⚠️ ใหม่ใน v3 |
+| `text-eyebrow` | 12px (0.75rem) | 600, ตัวพิมพ์ใหญ่, letter-spacing 0.6px | "NCDs Clinic · HosXP Integration Demo" | **[sourced]** ⚠️ แก้ไขจาก v2 (letter-spacing เดิมระบุ 0.03em ≈ 0.36px ที่ 12px — ค่าจริงคือ 0.6px, weight เดิมระบุ 500 ค่าจริงคือ 600) |
+| `text-hn-label` | 12px (0.75rem) | 500, letter-spacing 0.3px | "HN HN-6500123" | **[sourced]** ⚠️ ใหม่ใน v3 |
+| `text-button-sm` | 11px (0.6875rem) | 500 | ปุ่มรองขนาดเล็ก ("Sync to HosXP", help icon "?") | **[sourced]** |
+| `text-data-value` | 16px (1rem) | 400, tabular figures | ค่าตัวเลขใน mini-stat (เช่น "8.0%") — ⚠️ แก้ไขจาก v2 (เดิมระบุ 14px/700 ตัวหนา ค่าจริงคือ 16px/400 น้ำหนักปกติ สีเป็นตัวสื่อความสำคัญแทนความหนา) | **[sourced]** |
+| `text-data-value-lg` | 16px (1rem) | 400, tabular figures | ตัวเลขเด่นใน Gradient Stat Tile (ไม่ตัวหนาอย่างที่คาด) | **[sourced]** ⚠️ แก้ไขจาก v2 (เดิมระบุ 24px/700 — ตรวจสอบ DOM จริงแล้วพบว่าเป็น 16px/400 เท่ากับ text-body ตัวเลขไม่ได้ใหญ่/หนาเป็นพิเศษ ความโดดเด่นมาจากตำแหน่ง/สีของ tile เอง ไม่ใช่ตัวอักษร) |
+| `text-stat-label` | 10px (0.625rem) | 500, ตัวพิมพ์ใหญ่, letter-spacing 0.5px | label ใต้ตัวเลขใน stat tile (เล็กที่สุดในระบบ) | **[sourced]** |
 
 ### 2.3 Spacing, Radius & Elevation
 
-- **Spacing scale** (หน่วย px): `4, 6, 8, 12, 16, 20, 24, 32, 40`
-  - padding ภายใน gradient stat tile: `12px 16px`
-  - padding ภายในการ์ดเนื้อหาทั่วไป/การ์ดผู้ป่วย: `20px`
-  - padding ภายในการ์ด section หลัก (เช่นการ์ดความเสี่ยงโรคแทรกซ้อน): `24px`
-  - ระยะห่างระหว่างการ์ด/section: `24px`
+- **Spacing scale** (หน่วย px) **[sourced ส่วนใหญ่]**: `4, 6, 8, 10, 12, 16, 20, 24, 32`
+  - padding ภายใน gradient stat tile: `12px 16px` **[sourced]**
+  - padding ภายในการ์ดผู้ป่วย (patient card): `20px` **[sourced]**
+  - padding ภายในการ์ด hero/สรุปหน้า: `32px` **[sourced]** ⚠️ ใหม่ใน v3 (ดู §2.1.4)
+  - gap ระหว่างการ์ดผู้ป่วยในกริด: `16px` **[sourced]** ⚠️ แก้ไขจาก v2 (เดิมระบุระยะห่างระหว่างการ์ด/
+    section ทุกจุดเป็น 24px เท่ากันหมด — ค่าจริงของ gap ภายใน grid การ์ดผู้ป่วยคือ 16px ส่วน 24px
+    ใช้กับระยะห่างระหว่าง section การ์ดใหญ่ *[extrapolated ต่อ]*)
+  - ระยะห่างระหว่าง section การ์ดใหญ่ (เช่น hero card → section การ์ดผู้ป่วย): `24px`
+    **[extrapolated]**
 - **Border radius scale** — คนละระดับใช้คนละที่ตายตัว ห้ามสลับ:
 
-| Radius | ใช้กับ |
-|---|---|
-| 4px | inner chip เล็กมาก (เช่น ICD code chip ซ้อนในรายการวินิจฉัย) |
-| 6px | ปุ่มรองขนาดเล็ก (Copy link, Sync to HosXP), badge ผลแล็บในบางบริบท |
-| 8px | ปุ่มหลัก, input, visit tab, lab chip, mini-stat pill |
-| 12px | การ์ดย่อยภายในการ์ดใหญ่ (เช่นกล่อง "ข้อมูลคลินิก", callout ปัจจัยเสี่ยง/คำแนะนำ) |
-| 16px | การ์ดหลักระดับบนสุด (section card, patient card, risk assessment card) |
-| 9999px (pill) | badge/tag ทุกชนิด, progress bar track/fill |
+| Radius | ใช้กับ | ที่มา |
+|---|---|---|
+| 6px | ปุ่มรองขนาดเล็ก ("Sync to HosXP"), help icon | **[sourced]** |
+| 8px | ปุ่มหลัก, input, lab chip | **[sourced]** |
+| 16px | การ์ดผู้ป่วย, Gradient Stat Tile | **[sourced]** |
+| 24px | การ์ด hero/สรุปหน้าบนสุด | **[sourced]** ⚠️ ใหม่ใน v3 |
+| 4px | inner chip เล็กมาก (เช่น ICD code chip) | **[extrapolated]** |
+| 12px | การ์ดย่อยภายในการ์ดใหญ่ (เช่นกล่อง "ข้อมูลคลินิก") | **[extrapolated]** |
+| 9999px (pill) | badge/tag ทุกชนิด, progress bar track/fill | **[sourced]** (badge ยืนยันแล้ว, progress bar extrapolated) |
 
-- **Elevation**: ใช้เงาเดียวตลอดระบบ `0 1px 2px rgba(0,0,0,0.05)` บนการ์ดพื้นขาว — ไม่มีระดับเงาที่สอง
-  (ไม่ใช้ shadow ลอยสูงแบบ modal/dropdown ในเวอร์ชันนี้ เพราะยังไม่มี pattern โมดัลใน spec ปัจจุบัน)
+- **Elevation** **[sourced]**: ใช้เงาเดียวตลอดระบบ `0 1px 2px rgba(0,0,0,0.05)` บนการ์ดพื้นขาวทุกระดับ
+  (ทั้งการ์ดมาตรฐานและการ์ด hero) — ไม่มีระดับเงาที่สอง (ไม่ใช้ shadow ลอยสูงแบบ modal/dropdown
+  เพราะยังไม่มี pattern โมดัลใน spec ปัจจุบัน)
 
 ### 2.4 Layout Grid (Web/Desktop)
 
-- Container กว้างสูงสุด ~1080px จัดกึ่งกลาง
-- หน้า dashboard/รายชื่อผู้ป่วย: การ์ดผู้ป่วยจัดกริด 3 คอลัมน์บนจอกว้าง ≥ 1024px
-- หน้ารายละเอียดผู้ป่วย: ส่วน "รายละเอียดการตรวจแต่ละ visit" จัดเป็น 3 คอลัมน์ (ข้อมูลคลินิก / ผลแล็บ /
-  การวินิจฉัย+ยา)
+- Container **[sourced]**: `max-width: 1280px`, `padding: 32px` (แนวนอน) จัดกึ่งกลาง — ⚠️ **แก้ไขจาก
+  v2**: เอกสารฉบับเดิมระบุ "~1080px" ซึ่งเป็นการประมาณ ไม่ใช่ค่าที่ตรวจสอบจริง ค่าจริงจาก
+  `getComputedStyle` คือ 1280px
+- หน้า dashboard/รายชื่อผู้ป่วย **[sourced]**: การ์ดผู้ป่วยจัดกริด 3 คอลัมน์เท่ากัน (`grid-template-
+  columns: repeat(3, 1fr)`), gap `16px` บนจอกว้าง
+- หน้ารายละเอียดผู้ป่วย **[extrapolated — ไม่มีในไฟล์อ้างอิง]**: ส่วน "รายละเอียดการตรวจแต่ละ visit"
+  จัดเป็น 3 คอลัมน์ (ข้อมูลคลินิก / ผลแล็บ / การวินิจฉัย+ยา)
 - กล่องคำแนะนำคู่ ("ปัจจัยเสี่ยงที่พบ" + "คำแนะนำเชิงระบบ") จัดเป็น 2 คอลัมน์เท่ากัน
-- กติกาการยุบ column ตาม breakpoint ดูหมวด 5 (Responsive: Mobile ↔ Web)
+  **[extrapolated]**
+- กติกาการยุบ column ตาม breakpoint ดูหมวด 5 (Responsive: Mobile ↔ Web) — **[extrapolated ทั้งหมวด]**
 
 ---
 
@@ -190,126 +245,145 @@ indigo) ที่ดึงมาจากไฟล์อ้างอิงจร
 
 ### 3.1 Button
 
-| ชนิด | สี | Radius | ใช้กับ |
-|---|---|---|---|
-| Primary | bg `color-primary` (#0284C7), ตัวอักษรขาว | 8px | Action หลักของหน้า ("เปิดประวัติ") |
-| Secondary/outline | bg ขาว, ตัวอักษร `color-text-secondary`, เส้นขอบ `color-border`, font `text-button-sm` | 6px | Action รอง ("Copy link", "เปิดแท็บใหม่") |
-| Secondary tint (sky) | bg `color-primary-tint-bg`, ตัวอักษร sky-800 | 6px | Action ที่เกี่ยวกับ HosXP โดยตรง ("Sync to HosXP") |
-| Secondary tint (indigo) | bg `color-secondary-tint-bg`, ตัวอักษร indigo-800 | 6px | Action ที่เป็นทางเลือก/navigation รอง ("เปิดผ่าน Lookup") |
-| Visit tab (inactive/active) | ดู [[#3.6 Visit Tabs|§3.6]] | 8px | สลับ visit |
+| ชนิด | สี | Radius | ใช้กับ | ที่มา |
+|---|---|---|---|---|
+| Primary | bg `color-primary` (`#0284C7`), ตัวอักษรขาว, `text-meta` (14px/600), padding `8px 16px` | 8px | Action หลักของหน้า ("เปิดประวัติ") | **[sourced]** |
+| Secondary tint (sky) | bg `color-primary-tint-bg` (`#F0F9FF`), ตัวอักษร `#075985` (sky-800), เส้นขอบ `#BAE6FD` (sky-200), `text-button-sm` (11px/500), padding `4px 10px` | 6px | Action ที่เกี่ยวกับ HosXP โดยตรง ("Sync to HosXP") | **[sourced]** |
+| Icon/Help button | bg ขาว, ตัวอักษร `#334155` (slate-700), เส้นขอบ `color-border`, `text-button-sm`, padding `4px 10px` | 6px | ปุ่มช่วยเหลือ "?" | **[sourced]** |
+| Secondary/outline | bg ขาว, ตัวอักษร `color-text-secondary`, เส้นขอบ `color-border`, `text-button-sm` | 6px | Action รอง อื่นๆ ("เปิดแท็บใหม่") | **[extrapolated — ต่อยอดจาก Icon/Help button pattern]** |
+| Secondary tint (indigo) | bg `color-secondary-tint-bg`, ตัวอักษร indigo-800 | 6px | Action ที่เป็นทางเลือก/navigation รอง ("เปิดผ่าน Lookup") | **[extrapolated]** |
+| Visit tab (inactive/active) | ดู [[#3.6 Visit Tabs|§3.6]] | 8px | สลับ visit | **[extrapolated]** |
 
 กติกา: ปุ่มที่เชื่อมต่อ/sync กับ HOSXP ต้องมีไอคอนหรือ label ระบุชัดว่าเป็นการ**อ่านข้อมูล**เท่านั้น
 สอดคล้องกับ NFR-01 (read-only)
 
-### 3.2 Badge / Pill / Tag (radius 9999px เสมอ, padding ~4px 10px, font `text-label`)
+### 3.2 Badge / Pill / Tag (radius 9999px เสมอ)
 
-| ชนิด | พื้นหลัง | ตัวอักษร | ใช้กับ |
-|---|---|---|---|
-| Risk badge — ต่ำ | emerald-100 | emerald-700 | "เสี่ยงต่ำ" บนการ์ดผู้ป่วย |
-| Risk badge — สูง/สูงมาก | rose-100 | rose-700 | "เสี่ยงสูง" บนการ์ดผู้ป่วย |
-| Disease badge (หลัก) | sky-100 (#E0F2FE) | sky-700 (#0369A1) | "เบาหวาน+ความดัน" |
-| Disease badge (รอง) | purple-100 (#F3E8FF) | purple-800 (#6B21A8) | "+ ไขมันสูง (DLP)" |
-| Neutral pill | slate-100 (#F1F5F9) | slate-700 | "ประวัติครอบครัว: ..." |
-| Complication badge (solid) | rose-200 (#FECDD3) | rose-800 (#9F1239) | "Complication" กำกับท้าย ICD-10 ที่เป็นโรคแทรกซ้อน |
-| ICD-10 code chip | ขาว/70% opacity ซ้อนในพื้นสีของแถว | สีเดียวกับข้อความแถว | "E11.9", "N18.3" — radius 4px (ข้อยกเว้นของ badge) |
+| ชนิด | พื้นหลัง | ตัวอักษร | เส้นขอบ | Padding | Font | ใช้กับ | ที่มา |
+|---|---|---|---|---|---|---|---|
+| Risk badge — ต่ำ | emerald-100 `#D1FAE5` | emerald-800 `#065F46` | emerald-200 `#A7F3D0` | `4px 12px` | text-label-strong | "เสี่ยงต่ำ" | **[sourced]** |
+| Risk badge — สูงมาก | rose-100 `#FFE4E6` | rose-800 `#9F1239` | rose-200 `#FECDD3` | `4px 12px` | text-label-strong | "เสี่ยงสูงมาก" | **[sourced]** |
+| Risk badge — สูง/ปานกลาง | orange-100/amber-100 (ตาม §2.1.1) | orange-900/amber-900 | orange-200/amber-200 | `4px 12px` | text-label-strong | ระดับกลางในหน้ารายละเอียด | **[extrapolated — เทียบ pattern จาก risk badge สูง/ต่ำที่ยืนยันแล้ว]** |
+| Disease badge (หลัก) | sky-50 `#F0F9FF` | sky-700 `#0369A1` | ไม่มี | `4px 10px` | text-label | "เบาหวาน+ความดัน", "เบาหวาน (DM)", "ไตเรื้อรัง (CKD)" | **[sourced]** |
+| CKD stage badge | purple-50 `#FAF5FF` | purple-700 `#7E22CE` | ไม่มี | `4px 10px` | text-label | "CKD stage 3" | **[sourced]** |
+| Disease badge (รอง) | purple-100 `#F3E8FF` | purple-800 `#6B21A8` | ไม่มี | `4px 10px` | text-label | "+ ไขมันสูง (DLP)" (หน้ารายละเอียด) | **[extrapolated]** |
+| Neutral pill | slate-100 `#F1F5F9` | slate-700 `#334155` | ไม่มี | `4px 10px` | text-label | "ประวัติครอบครัว: ..." | **[extrapolated]** |
+| ICD-10 code chip | ขาว/70% opacity ซ้อนในพื้นสีของแถว | สีเดียวกับข้อความแถว | ไม่มี | — | text-label | "E11.9", "N18.3" — radius 4px (ข้อยกเว้นของ badge) | **[extrapolated]** |
 
-### 3.3 Gradient Stat Tile (ใหม่ใน v2)
+⚠️ **แก้ไขจาก v2**: risk badge ไม่ได้ใช้ค่า bg/text เดียวกับ callout อีกต่อไป (เดิม v2 ใช้ตาราง
+§2.1.1 ชุดเดียวกันทั้ง badge และ callout) — ตรวจสอบจริงแล้วพบว่า **risk badge เข้มกว่า** (bg-100/
+text-800 + เส้นขอบ) ส่วน callout ยังไม่มีตัวอย่างจริงให้ตรวจ (คง bg-50/text-800-900 แบบเดิมไว้เป็น
+สมมติฐานที่สมเหตุสมผลที่สุด)
 
-Component ใหม่ที่ไม่มีใน v1 — ใช้เฉพาะแถวสรุปตัวเลขบนสุดของหน้า dashboard (3 ตัวในไฟล์อ้างอิง: จำนวน
-ผู้ป่วย NCDs / จำนวนเสี่ยงสูง-สูงมาก / จำนวน CKD ≥ Stage 3)
+### 3.3 Gradient Stat Tile
 
-- พื้นหลัง gradient 135° 2 สีในตระกูลเดียวกัน อ่อน→อ่อนกว่าเล็กน้อย (เช่น sky-50→sky-100)
-- เส้นขอบ 1px สีเข้มขึ้นหนึ่งระดับในตระกูลเดียวกัน (เช่น sky-200)
-- ตัวเลข: `text-data-value-lg` (24px/700) สีเข้มระดับ 800 ในตระกูลเดียวกัน (เช่น sky-800)
-- label ใต้ตัวเลข: `text-stat-label` (10px/500) สีเดียวกับตัวเลข
-- radius 16px, padding `12px 16px`
+Component สรุปตัวเลขบนสุดของหน้า dashboard (3 ตัวในไฟล์อ้างอิง: จำนวนผู้ป่วย NCDs / จำนวนเสี่ยงสูง-
+สูงมาก / จำนวน CKD ≥ Stage 3) — **[sourced] ทั้งหมด**:
+
+- พื้นหลัง gradient 135° (`to right bottom`) 2 สีในตระกูลเดียวกัน:
+  - sky: `#F0F9FF → #E0F2FE`, เส้นขอบ `#BAE6FD`, ตัวอักษร `#075985` (sky-800)
+  - rose: `#FFF1F2 → #FFE4E6`, เส้นขอบ `#FECDD3`, ตัวอักษร `#9F1239` (rose-800)
+  - purple: `#FAF5FF → #F3E8FF`, เส้นขอบ `#E9D5FF`, ตัวอักษร `#6B21A8` (purple-800)
+- เส้นขอบ 1px สีเข้มขึ้นหนึ่งระดับในตระกูลเดียวกัน (ตามรายการข้างต้น)
+- ตัวเลข: `text-data-value-lg` (16px/400 — **ไม่ใหญ่/ไม่หนาเป็นพิเศษ**, ดูหมายเหตุแก้ไขใน §2.2)
+- label ใต้ตัวเลข: `text-stat-label` (10px/500 ตัวพิมพ์ใหญ่ letter-spacing 0.5px) สีเดียวกับตัวเลข
+- radius `16px`, padding `12px 16px`
 - ตระกูลสีต่อความหมาย: sky = จำนวนรวม/เป็นกลาง, rose = จำนวนที่ต้องเฝ้าระวัง (เสี่ยงสูง/สูงมาก),
   purple = หมวดสถิติเฉพาะทาง (เช่น CKD stage) — ห้ามสลับตระกูลสีข้ามความหมาย
 
 ### 3.4 Card
 
-- **Patient card** (หน้ารายชื่อ): พื้นขาว, เส้นขอบ slate-200, radius 16px, shadow-sm, padding 20px —
-  มุมบนซ้าย = HN, มุมบนขวา = risk badge, ชื่อผู้ป่วย `text-h2`, เพศ/อายุ `text-meta`, disease badge,
-  แถบ mini-stat 3 ช่อง (HbA1c/FBS/BP), บรรทัด "visit ล่าสุด" + ลิงก์ "ดูประวัติ →", ปุ่ม action ท้ายการ์ด
-- **Section card**: พื้นขาว, เส้นขอบ slate-200, radius 16px, shadow-sm, padding 24px, หัวข้อ `text-h1`
-  ด้านบน + คำอธิบายรอง `text-meta` สี slate-600 ใต้หัวข้อ
-- **Clinical info sub-card**: พื้นหลัง `color-surface-subtle` (slate-50), radius 12px — ใช้ซ้อนภายใน
-  section card สำหรับข้อมูลย่อย (เช่น "ข้อมูลคลินิก (visit 3)")
+- **Hero card** (หน้า dashboard เท่านั้น) **[sourced]**: พื้นขาว, เส้นขอบ slate-200, **radius 24px**,
+  shadow มาตรฐาน, **padding 32px** — บรรจุ eyebrow + ชื่อระบบ + คำอธิบาย + Gradient Stat Tile 3 ตัว
+- **Patient card** (หน้ารายชื่อ) **[sourced]**: พื้นขาว, เส้นขอบ slate-200, radius 16px, shadow
+  มาตรฐาน, padding 20px — มุมบนซ้าย = HN (`text-hn-label`), มุมบนขวา = risk badge, ชื่อผู้ป่วย
+  `text-h2` (`<h3>` จริง), เพศ/อายุ `text-meta`, disease badge, แถบ mini-stat (ดู §3.8), บรรทัด
+  "visit ล่าสุด" + ลิงก์ "ดูประวัติ →" (`text-label-strong`, สี `color-primary`), ปุ่ม action ท้ายการ์ด
+  — ทั้งการ์ดเป็น `<a>` element เดียว (คลิกได้ทั้งใบ)
+- **Section card** (หน้ารายละเอียดผู้ป่วย) **[extrapolated]**: พื้นขาว, เส้นขอบ slate-200, radius
+  16px, shadow มาตรฐาน, padding 24px, หัวข้อ `text-h1` ด้านบน + คำอธิบายรอง `text-meta` สี
+  `color-text-tertiary` ใต้หัวข้อ
+- **Clinical info sub-card** **[extrapolated]**: พื้นหลัง `color-surface-subtle` (slate-50), radius
+  12px — ใช้ซ้อนภายใน section card สำหรับข้อมูลย่อย (เช่น "ข้อมูลคลินิก (visit 3)")
 
-### 3.5 Progress Bar (Risk Meter)
+### 3.5 Progress Bar (Risk Meter) — **[extrapolated ทั้งหมด, ไม่มีในไฟล์อ้างอิง]**
 
-- แท่งแนวนอน radius เต็ม (9999px), track สี slate-200 (#E2E8F0), แท่งสีเติมใช้ **fill ล้วน** จากตาราง
-  §2.1.1 (emerald-500 / amber-500 / orange-500 / rose-500) ตามเปอร์เซ็นต์และเกณฑ์ทางคลินิกที่รับรองแล้ว
+- แท่งแนวนอน radius เต็ม (9999px), track สี slate-200 (`#E2E8F0`), แท่งสีเติมใช้ **fill ล้วน** จาก
+  ตาราง §2.1.1 (emerald-500 / amber-500 / orange-500 / rose-500) ตามเปอร์เซ็นต์และเกณฑ์ทางคลินิกที่
+  รับรองแล้ว
 - แสดงชื่อโรคแทรกซ้อนด้านซ้าย + เปอร์เซ็นต์ตัวหนาด้านขวาเหนือแท่งเสมอ (สีตัวเลขเปอร์เซ็นต์ = สี fill
-  เดียวกัน ไม่ใช่สีตัวอักษรเข้มแบบ badge)
+  เดียวกัน)
 - จัดเป็นกริด 2 คอลัมน์บนจอกว้าง (โรคแทรกซ้อนคู่ละแถว) — ยุบเป็น 1 คอลัมน์บนมือถือ (หมวด 5)
 
-### 3.6 Visit Tabs
+### 3.6 Visit Tabs — **[extrapolated ทั้งหมด, ไม่มีในไฟล์อ้างอิง]**
 
 - ปุ่มแนวนอน 1 ปุ่มต่อ 1 visit, radius 8px, แสดงหมายเลข visit + วันที่ 2 บรรทัด
 - **Inactive**: พื้นขาว, ตัวอักษร slate-700, เส้นขอบ slate-200
-- **Active**: พื้นหลัง sky-500 (#0EA5E9) ล้วน (ไม่ใช่ sky-600 ที่ใช้กับปุ่ม primary — แท็บ active ใช้เฉด
-  อ่อนกว่าปุ่ม action หนึ่งระดับเพื่อแยกบทบาท), ตัวอักษรขาว
+- **Active**: พื้นหลัง `color-primary-active` (sky-500 `#0EA5E9`) ล้วน (เฉดอ่อนกว่าปุ่ม primary
+  หนึ่งระดับเพื่อแยกบทบาท), ตัวอักษรขาว
 
-### 3.7 Callout / Info Box (radius 12px, ไม่มีเส้นขอบซ้ายหนาแบบ v1 — ใช้พื้นหลังสีอ่อนเต็มกล่องแทน)
+### 3.7 Callout / Info Box — **[extrapolated ทั้งหมด, ไม่มีในไฟล์อ้างอิง]** (radius 12px, ไม่มีเส้นขอบซ้ายหนา — ใช้พื้นหลังสีอ่อนเต็มกล่องแทน)
 
 | ชนิด | พื้นหลัง | ตัวอักษร | ใช้กับ |
 |---|---|---|---|
-| Risk factor box | rose-50 (#FFF1F2) | rose-900 (#881337) | "ปัจจัยเสี่ยงที่พบ" |
-| Recommendation box | sky-50 (#F0F9FF) | sky-900 (#0C4A6E) | "คำแนะนำเชิงระบบ" — สังเกตว่าใช้ sky ไม่ใช่ indigo |
-| Info box | emerald-50 (#ECFDF5) | emerald-900 (#064E3B) | "ใช้งานกับ HosXP" (คำอธิบายกลไก lookup) |
-| Doctor's note box | amber-50 (#FFFBEB) | amber-900 (#78350F) | "บันทึกแพทย์" ในรายละเอียด visit |
+| Risk factor box | rose-100 `#FFE4E6` | rose-800 `#9F1239` | "ปัจจัยเสี่ยงที่พบ" |
+| Recommendation box | sky-50 `#F0F9FF` | sky-900 `#0C4A6E` | "คำแนะนำเชิงระบบ" |
+| Info box | emerald-100 `#D1FAE5` | emerald-800 `#065F46` | "ใช้งานกับ HosXP" (คำอธิบายกลไก lookup) |
+| Doctor's note box | amber-100 `#FEF3C7` | amber-900 `#78350F` | "บันทึกแพทย์" ในรายละเอียด visit |
 
-ทุกกล่อง callout ใช้ bullet list ภายใน (ไม่ใช้ย่อหน้ายาว)
+ทุกกล่อง callout ใช้ bullet list ภายใน (ไม่ใช้ย่อหน้ายาว) — ยึดคู่สี bg-100/text-800-900 ให้สอดคล้อง
+กับ risk badge ที่ตรวจสอบแล้วจริง (ไม่ใช่ bg-50/text-800-900 แบบ v2 เดิม)
 
-### 3.8 Lab Result Chip
+### 3.8 Lab Result Chip / Mini-stat
 
-- Grid 2 คอลัมน์ต่อ visit panel, radius 8px, padding `6px 8px`
-- ปกติ: พื้นหลัง emerald-50/100, ตัวอักษร emerald-700/800
-- ผิดปกติ: พื้นหลัง rose-50, ตัวอักษร rose-700 (#BE123C)
-- แสดงค่า (`text-data-value`, ตัวหนา) + หน่วย/ชื่อพารามิเตอร์ตัวเล็กใต้ค่า
+- **[sourced]**: radius `8px`, padding `6px 8px`, เส้นขอบ 1px ตามระดับสี
+- ปกติ: พื้นหลัง emerald-50, ตัวอักษร emerald-700, เส้นขอบ emerald-200
+- ผิดปกติ: พื้นหลัง rose-50 (`#FFF1F2`), ตัวอักษร rose-700 (`#BE123C`), เส้นขอบ rose-200
+  (`#FECDD3`) — ตรวจสอบจริงจาก mini-stat "HbA1c 8.0%"
+- แสดงค่า (`text-data-value`, **น้ำหนักปกติ 400 ไม่ใช่ตัวหนา** — ดูหมายเหตุแก้ไขใน §2.2) + หน่วย/
+  ชื่อพารามิเตอร์ตัวเล็กใต้ค่า
 
 ### 3.9 Form / Lookup Box
 
-- กล่องรับค่า HN: label สั้น + icon 🔗 นำหน้า, input เต็มความกว้าง (radius 8px, เส้นขอบ slate-200),
-  ปุ่ม primary ต่อท้ายในแถวเดียวกัน, ไอคอน "?" ช่วยเหลือมุมขวาบนของกล่อง
-- ใช้กล่องแบบเดียวกันทั้งหน้า dashboard และหน้ารายละเอียดผู้ป่วย
+- **[sourced]**: input เต็มความกว้าง, radius `8px`, เส้นขอบ `color-border-input` (slate-300
+  `#CBD5E1` — เข้มกว่าเส้นขอบการ์ดหนึ่งระดับ), padding `8px 12px`, `text-meta` (14px)
+- ปุ่ม primary ต่อท้ายในแถวเดียวกัน, ไอคอน "?" ช่วยเหลือ (ดู §3.1 Icon/Help button)
+- ใช้กล่องแบบเดียวกันทั้งหน้า dashboard และหน้ารายละเอียดผู้ป่วย **[extrapolated ส่วนหลังนี้]**
 
-### 3.10 Header ผู้ป่วย (Patient Header)
+### 3.10 Header ผู้ป่วย (Patient Header) — **[extrapolated ทั้งหมด, ไม่มีในไฟล์อ้างอิง]**
 
 โครงสร้างคงที่จากบนลงล่าง: ลิงก์ย้อนกลับ ("← กลับหน้ารายชื่อ") → แถวปุ่ม action รอง (Copy link / Sync
 to HosXP / เปิดผ่าน Lookup) → ชื่อ-สกุลผู้ป่วย (`text-display`, 30px/700) → บรรทัด metadata (HN, เลขบัตร,
-เพศ, อายุ) → บรรทัดติดต่อ (เบอร์โทร, ที่อยู่) → แถว badge กลุ่มโรค + ประวัติครอบครัว
-คู่กับการ์ด Risk Assessment ชิดขวาบนบนจอกว้าง (พื้นหลัง gradient ตามระดับความเสี่ยง เช่น rose-50→rose-100
-สำหรับ "สูงมาก") — ดูการจัดเรียงบนมือถือในหมวด 5
+เพศ, อายุ) → บรรทัดติดต่อ (เบอร์โทร, ที่อยู่) → แถว badge กลุ่มโรค + ประวัติครอบครัว (neutral pill)
+คู่กับการ์ด Risk Assessment ชิดขวาบนบนจอกว้าง — ดูการจัดเรียงบนมือถือในหมวด 5
 
 ---
 
 ## 4. เกณฑ์การแมประดับความเสี่ยง (Risk Level Semantics)
 
 ระดับความเสี่ยงโดยรวม (Overall Score) มี 4 ระดับ ผูกกับสีตามตาราง §2.1.1 ดังนี้ (ระดับ threshold ที่แน่นอน
-ต้องผ่านการรับรองจากบุคลากรทางการแพทย์ตาม FR-07/NFR-04 — ตัวเลขในวงเล็บเป็นตัวอย่างจากไฟล์อ้างอิง
-ไม่ใช่ค่าที่รับรองแล้ว):
+ต้องผ่านการรับรองจากบุคลากรทางการแพทย์ตาม FR-07/NFR-04):
 
-| ระดับ | สี | ตัวอย่าง Overall Score ในไฟล์อ้างอิง |
+| ระดับ | สี | ที่มา |
 |---|---|---|
-| ความเสี่ยงต่ำ | emerald | 18/100 |
-| ความเสี่ยงปานกลาง | amber/orange | (ยังไม่พบตัวอย่างในไฟล์อ้างอิง — ใช้ amber ระหว่างต่ำและสูง) |
-| ความเสี่ยงสูง | rose (อ่อนกว่า) | ~58/100 (จากเวอร์ชัน v1 เดิม) |
-| ความเสี่ยงสูงมาก | rose (เข้ม, ตัวอักษร rose-800) | 68/100 |
+| ความเสี่ยงต่ำ | emerald-100/800 | **[sourced]** ตรวจสอบจาก risk badge จริง |
+| ความเสี่ยงปานกลาง | amber-100/900 | **[extrapolated]** ยังไม่พบตัวอย่างในไฟล์อ้างอิง |
+| ความเสี่ยงสูง | orange-100/900 | **[extrapolated]** |
+| ความเสี่ยงสูงมาก | rose-100/800 | **[sourced]** ตรวจสอบจาก risk badge จริง |
 
-หน้ารายชื่อผู้ป่วย (patient card) ใช้ badge แบบย่อเพียง 2 ระดับ (เสี่ยงต่ำ = emerald / เสี่ยงสูง = rose)
-รวมทั้ง "สูง" และ "สูงมาก" เข้าด้วยกัน เพื่อให้ scan รายชื่อได้เร็ว ส่วนหน้ารายละเอียดผู้ป่วยแสดงระดับ
-ที่ละเอียดกว่า (4 ระดับ) ในการ์ด Risk Assessment — ความแตกต่างนี้ตั้งใจ ไม่ใช่ความไม่สอดคล้องกัน
+หน้ารายชื่อผู้ป่วย (patient card) ใช้ badge แบบย่อเพียง **2 ระดับที่ตรวจสอบแล้วจริง** (เสี่ยงต่ำ =
+emerald / เสี่ยงสูงมาก = rose) — ไฟล์อ้างอิงไม่มีตัวอย่างผู้ป่วยระดับ "ปานกลาง"/"สูง" บนหน้านี้ ส่วนหน้า
+รายละเอียดผู้ป่วยแสดงระดับที่ละเอียดกว่า (4 ระดับ) ในการ์ด Risk Assessment **[extrapolated]**
 
 ---
 
-## 5. Responsive: Mobile ↔ Web
+## 5. Responsive: Mobile ↔ Web — **[extrapolated ทั้งหมวด]**
 
-ไฟล์อ้างอิงที่ใช้ดึง token ในเอกสารนี้เป็น**เวอร์ชันเว็บ/desktop เท่านั้น** (ไม่มี viewport meta,
-เมื่อเปิดบนจอมือถือจะถูกย่อทั้งหน้าให้พอดีจอแทนการจัดเรียงใหม่) เนื่องจาก spec ต้องใช้งานได้ทั้งเว็บและ
-มือถือ หมวดนี้กำหนดกติกาการปรับ layout สำหรับมือถือ **โดยยึดสี/ตัวอักษร/component เดียวกันทั้งหมดกับ
-หมวด 2–4** เปลี่ยนแค่การจัดวาง (layout) และขนาดพื้นที่สัมผัส (touch target)
+ไฟล์อ้างอิงที่ใช้ดึง token ในเอกสารนี้เป็น**เวอร์ชันเว็บ/desktop เท่านั้น** — ยืนยันด้วยการเปิดไฟล์จริง
+แล้วย่อหน้าต่างเบราว์เซอร์ลงเหลือ 375px: **ไม่มีการจัดเรียงใหม่ (reflow) เกิดขึ้นเลย** ทั้งหน้าถูกบีบให้
+เล็กลงตามสัดส่วนแทน (ไม่มี `<meta name="viewport">`) เนื่องจาก spec ต้องใช้งานได้ทั้งเว็บและมือถือ
+หมวดนี้จึงเป็นกติกาที่ทีมออกแบบเพิ่มเอง โดยยึดสี/ตัวอักษร/component เดียวกันทั้งหมดกับหมวด 2–4
+เปลี่ยนแค่การจัดวาง (layout) และขนาดพื้นที่สัมผัส (touch target)
 
 ### 5.1 Breakpoints
 
@@ -317,50 +391,48 @@ to HosXP / เปิดผ่าน Lookup) → ชื่อ-สกุลผู�
 |---|---|---|
 | Mobile | < 640px | มือถือ (ใช้งานข้างเตียงผู้ป่วย/ระหว่างเดินตรวจ) |
 | Tablet | 640–1023px | แท็บเล็ตในห้องตรวจ |
-| Desktop/Web | ≥ 1024px | จอคอมพิวเตอร์ที่เคาน์เตอร์/สถานีพยาบาล (ตรงกับไฟล์อ้างอิง) |
+| Desktop/Web | ≥ 1024px | จอคอมพิวเตอร์ที่เคาน์เตอร์/สถานีพยาบาล |
 
 ### 5.2 กติกาการยุบ Layout ต่อองค์ประกอบ
 
 | องค์ประกอบ | Desktop (≥1024px) | Tablet (640–1023px) | Mobile (<640px) |
 |---|---|---|---|
-| Stat tile (dashboard) | กริด 3 คอลัมน์ | กริด 3 คอลัมน์ (ย่อ padding) | กริด 2 คอลัมน์ หรือเลื่อนแนวนอน (horizontal scroll) 1 แถว |
-| Patient card list | กริด 3 คอลัมน์ | กริด 2 คอลัมน์ | 1 คอลัมน์ เต็มความกว้าง |
+| Gradient Stat Tile (dashboard) | กริด 3 คอลัมน์ | กริด 3 คอลัมน์ (ย่อ padding) | กริด 2 คอลัมน์ หรือเลื่อนแนวนอน 1 แถว |
+| Patient card list | กริด 3 คอลัมน์, gap 16px | กริด 2 คอลัมน์ | 1 คอลัมน์ เต็มความกว้าง |
 | Risk meter (progress bar) | กริด 2 คอลัมน์ | กริด 2 คอลัมน์ | 1 คอลัมน์ (เรียงต่อกันทั้งหมด) |
 | ปัจจัยเสี่ยง + คำแนะนำ (callout คู่) | 2 คอลัมน์เท่ากัน | 2 คอลัมน์เท่ากัน | 1 คอลัมน์ (ปัจจัยเสี่ยงมาก่อนคำแนะนำเสมอ) |
-| Risk Assessment card vs. ชื่อผู้ป่วย | อยู่ชิดขวาบน คู่กับชื่อผู้ป่วยในแถวเดียวกัน | อยู่ชิดขวาบน หรือตกลงมาด้านล่างชื่อถ้าที่ไม่พอ | **ตกลงมาอยู่ใต้ชื่อผู้ป่วยทันที เต็มความกว้าง** (เป็นข้อมูลสำคัญอันดับ 2 ต้องเห็นโดยไม่ต้อง scroll) |
+| Risk Assessment card vs. ชื่อผู้ป่วย | อยู่ชิดขวาบน คู่กับชื่อผู้ป่วยในแถวเดียวกัน | อยู่ชิดขวาบน หรือตกลงมาด้านล่างชื่อถ้าที่ไม่พอ | **ตกลงมาอยู่ใต้ชื่อผู้ป่วยทันที เต็มความกว้าง** |
 | Visit tabs | แสดงครบทุกปุ่มในแถวเดียว | แสดงครบทุกปุ่มในแถวเดียว | แถวเลื่อนแนวนอนได้ (horizontal scroll), ปุ่มปัจจุบันเลื่อนเข้ากลางจออัตโนมัติ |
-| รายละเอียด visit (3 คอลัมน์: คลินิก/แล็บ/วินิจฉัย) | 3 คอลัมน์ | 1–2 คอลัมน์ | 1 คอลัมน์ เรียงลำดับ: ข้อมูลคลินิกสั้นๆ → **ผลแล็บ (ก่อนวินิจฉัย เพราะเป็นข้อมูลที่ต้อง scan เร็วที่สุด)** → วินิจฉัย/ยา |
-| ตารางแนวโน้ม 3 visit | ตารางปกติ | ตารางปกติ + scroll แนวนอนถ้าจำเป็น | บังคับ scroll แนวนอนในกรอบของตัวเอง (`overflow-x: auto`) คอลัมน์ชื่อพารามิเตอร์ sticky ซ้ายสุด |
-| ปุ่ม action รอง (Copy link/Sync/Lookup) | แถวเดียวกัน ข้างชื่อผู้ป่วย | แถวเดียวกัน อาจ wrap 2 แถว | จัดเป็นแถบ **sticky ด้านล่างจอ (bottom action bar)** แทนการแสดงใต้ชื่อผู้ป่วย เพื่อให้กดถึงง่ายด้วยนิ้วโป้งขณะถือเครื่อง |
+| รายละเอียด visit (3 คอลัมน์: คลินิก/แล็บ/วินิจฉัย) | 3 คอลัมน์ | 1–2 คอลัมน์ | 1 คอลัมน์ เรียงลำดับ: ข้อมูลคลินิกสั้นๆ → **ผลแล็บ** → วินิจฉัย/ยา |
+| ตารางแนวโน้ม 3 visit | ตารางปกติ | ตารางปกติ + scroll แนวนอนถ้าจำเป็น | บังคับ scroll แนวนอนในกรอบของตัวเอง คอลัมน์ชื่อพารามิเตอร์ sticky ซ้ายสุด |
+| ปุ่ม action รอง (Copy link/Sync/Lookup) | แถวเดียวกัน ข้างชื่อผู้ป่วย | แถวเดียวกัน อาจ wrap 2 แถว | จัดเป็นแถบ **sticky ด้านล่างจอ (bottom action bar)** |
 | กล่อง lookup HN (dashboard) | 2 คอลัมน์คู่กับ "วิธีเชื่อมต่อ" | 2 คอลัมน์ หรือ 1 คอลัมน์ถ้าแคบ | 1 คอลัมน์ กล่อง lookup มาก่อน "วิธีเชื่อมต่อ" เสมอ |
+| การ์ด hero (§3.4) | padding 32px | padding 24px | padding 20px (เท่าการ์ดมาตรฐาน เพื่อประหยัดพื้นที่) |
 
 ### 5.3 Touch Target & การพิมพ์บนมือถือ
 
-- ปุ่ม/แท็บ/ลิงก์ที่กดได้บนมือถือ ต้องมีพื้นที่สัมผัสอย่างน้อย **44×44px** (มากกว่าเกณฑ์เดิมของ v1 ที่ระบุ
-  32px ไว้สำหรับแท็บเล็ต — บนมือถือจริงต้องใหญ่กว่านั้นตามแนวทาง iOS HIG/Material Design)
-  ส่วนบนแท็บเล็ต/เดสก์ท็อปยังคงใช้เกณฑ์เดิมขั้นต่ำ 32px ได้
+- ปุ่ม/แท็บ/ลิงก์ที่กดได้บนมือถือ ต้องมีพื้นที่สัมผัสอย่างน้อย **44×44px** ส่วนบนแท็บเล็ต/เดสก์ท็อปยังคง
+  ใช้เกณฑ์เดิมขั้นต่ำ 32px ได้
 - ระยะห่างระหว่างปุ่มที่กดได้ติดกันบนมือถือ ≥ 8px เพื่อลดการกดพลาด
 - ขนาดตัวอักษรพื้นฐาน (`text-body`) คงที่ 16px ทุก breakpoint — **ห้ามลดขนาดตัวอักษรลงบนมือถือ** เพื่อ
   ป้องกัน mobile browser auto-zoom เวลาโฟกัส input และเพื่อการอ่านค่าทางคลินิกที่ต้องแม่นยำ
-- Progress bar/แท่งกราฟบนมือถือให้เพิ่มความสูงแท่งเป็นอย่างน้อย 12px (จาก 10px บนเว็บ) เพื่อให้กด/มองเห็น
-  เปอร์เซ็นต์ชัดขึ้นบนจอเล็ก
+- Progress bar/แท่งกราฟบนมือถือให้เพิ่มความสูงแท่งเป็นอย่างน้อย 12px (จาก 10px บนเว็บ)
 
 ### 5.4 ลำดับความสำคัญของเนื้อหาบนมือถือ (Content Priority)
 
-จอมือถือมีพื้นที่จำกัด ลำดับการแสดงผลบนหน้ารายละเอียดผู้ป่วยต้องเรียงตามความสำคัญทางคลินิกเสมอ (สอดคล้อง
-กับหลัก scanability เดิมใน §6.1) โดยไม่ต้องรอ scroll ลึก:
+จอมือถือมีพื้นที่จำกัด ลำดับการแสดงผลบนหน้ารายละเอียดผู้ป่วยต้องเรียงตามความสำคัญทางคลินิกเสมอ โดยไม่ต้อง
+รอ scroll ลึก:
 
 1. ชื่อผู้ป่วย + HN (ยืนยันตัวตน)
-2. **ระดับความเสี่ยงโดยรวม** (Risk Assessment) — ต้องอยู่ใน viewport แรกที่เห็นบนมือถือ ไม่ตกลงไปหลัง
-   metadata ยาวๆ
+2. **ระดับความเสี่ยงโดยรวม** (Risk Assessment) — ต้องอยู่ใน viewport แรกที่เห็นบนมือถือ
 3. Risk meter รายโรคแทรกซ้อน
 4. ปัจจัยเสี่ยงที่พบ / คำแนะนำเชิงระบบ
 5. แนวโน้ม 3 visit / รายละเอียดแต่ละ visit
 
 ### 5.5 Gradient background บนมือถือ
 
-- ใช้ gradient เดียวกับเว็บ (§2.1.4) แต่ลดพื้นที่ที่มองเห็น gradient ลง (เนื้อหาการ์ดเต็มความกว้างจอ ทำให้
-  เห็น gradient เฉพาะขอบบน/ล่างของหน้า) — ไม่ต้องปรับสี gradient เอง
+- ใช้ gradient เดียวกับเว็บ (§2.1.4) แต่ลดพื้นที่ที่มองเห็น gradient ลง (เนื้อหาการ์ดเต็มความกว้างจอ)
+  ไม่ต้องปรับสี gradient เอง
 
 ---
 
@@ -371,29 +443,30 @@ to HosXP / เปิดผ่าน Lookup) → ชื่อ-สกุลผู�
 - ระบบนี้ถูกใช้ระหว่าง workflow ตรวจผู้ป่วยจริง (NFR-03) ทุกหน้าจอต้องให้ผู้ใช้จับใจความสำคัญได้ภายใน
   ไม่กี่วินาทีแรก โดยเรียงลำดับความสำคัญจากบนลงล่าง: ตัวตนผู้ป่วย → สรุปความเสี่ยงล่าสุด → รายละเอียด
   สนับสนุน (ดูลำดับเจาะจงบนมือถือใน §5.4)
-- ใช้ตัวเลข/badge/ไอคอนแทนย่อหน้าอธิบายยาวทุกที่ที่ทำได้
+- ใช้ตัวเลข/badge/ไอคอนแทนย่อหน้าอธิบายยาวทุกที่ที่ทำได้ **[sourced]** — ยืนยันจากไฟล์อ้างอิงจริง: หน้า
+  dashboard ใช้ Gradient Stat Tile + risk badge + disease badge + mini-stat pill แทนย่อหน้าทั้งหมด
 
 ### 6.2 การสื่อความหมายทางคลินิกต้องตรงกับเกณฑ์ที่รับรองแล้ว
 
 - สี, badge, ลูกศรแนวโน้ม ที่ปรากฏใน UI ทุกจุดต้องคำนวณจาก threshold ที่ผ่านการรับรองตาม FR-07/NFR-04
   เท่านั้น ห้าม UI กำหนดเกณฑ์ตัดสินใจเอง
-- ป้ายกำกับความเสี่ยงต้องระบุที่มาเสมอ (เช่น "วิเคราะห์จากผลแล็บ + สัญญาณชีพ + ประวัติการรักษา 3 visit
-  รวม") เพื่อความโปร่งใสว่าเป็น rule-based ไม่ใช่ AI/ML ทำนาย
+- ป้ายกำกับความเสี่ยงต้องระบุที่มาเสมอ เพื่อความโปร่งใสว่าเป็น rule-based ไม่ใช่ AI/ML ทำนาย
 
 ### 6.3 ความสอดคล้อง (Consistency)
 
 - ใช้ token สี/ระยะห่าง/ตัวอักษรในเอกสารนี้ทุกหน้า ทั้งเว็บและมือถือ — ห้ามสร้างสีใหม่เฉพาะหน้าใดหน้าหนึ่ง
   หรือเฉพาะ breakpoint ใด breakpoint หนึ่ง
-- คำศัพท์ต้องสะกดเหมือนกันทุกจุด: ใช้ **"HosXP"** (ตัวเล็กสลับใหญ่) ในทุกข้อความ UI แม้เอกสาร
-  requirement จะใช้ "HOSXP" ตัวใหญ่ทั้งหมดก็ตาม (ยืนยันตรงกับไฟล์อ้างอิงจริงที่ใช้ "HosXP" เช่นกัน)
+- คำศัพท์ต้องสะกดเหมือนกันทุกจุด: ใช้ **"HosXP"** (ตัวเล็กสลับใหญ่) ในทุกข้อความ UI **[sourced]** —
+  ยืนยันตรงจากปุ่ม "Sync to HosXP" ในไฟล์อ้างอิงจริง แม้เอกสาร requirement จะใช้ "HOSXP" ตัวใหญ่ทั้งหมด
+  ก็ตาม
 
 ### 6.4 Accessibility
 
 - ห้ามสื่อความหมายด้วยสีเพียงอย่างเดียว — badge ความเสี่ยง/ค่าผิดปกติทุกจุดต้องมีข้อความหรือสัญลักษณ์
   (↑/↓, ตัวเลข %) กำกับควบคู่เสมอ
 - คอนทราสต์ตัวอักษรต่อพื้นหลังต้องอ่านง่ายในสภาพแสงห้องตรวจ (เป้าหมายอย่างน้อยเทียบเท่า WCAG AA) — คู่สี
-  bg-50/text-800-900 ที่ใช้ทั้งระบบ (เช่น rose-50/rose-900, emerald-50/emerald-900) ผ่านเกณฑ์นี้แล้ว
-  ห้ามลดความเข้มของสีตัวอักษรลงเป็น 600-700 บนพื้นหลัง 50 เพียงเพื่อความสวยงาม
+  bg-100/text-800 ที่ risk badge ใช้จริง (เช่น rose-100/rose-800, emerald-100/emerald-800) ผ่านเกณฑ์
+  นี้แล้ว ห้ามลดความเข้มของสีตัวอักษรลงเป็น 600-700 บนพื้นหลัง 100 เพียงเพื่อความสวยงาม
 - ขนาดพื้นที่คลิกขั้นต่ำ: 32px บนเว็บ/แท็บเล็ต, **44px บนมือถือ** (ดู §5.3)
 
 ### 6.5 ความปลอดภัยของข้อมูลผู้ป่วยในระดับ UI
@@ -405,6 +478,11 @@ to HosXP / เปิดผ่าน Lookup) → ชื่อ-สกุลผู�
 
 ### 6.6 Footer / Disclaimer
 
-- ทุกหน้าต้องมีแถบ footer ท้ายสุด (`color-surface-footer`) ระบุสถานะของระบบเมื่อยังอยู่ในสถานะ
-  demo/prototype (เช่น เครดิตแนวทางคลินิกที่อ้างอิง: "Risk Engine อ้างอิงแนวทาง NCDs Thailand, ADA,
-  KDIGO") — ต้องนำออกหรือปรับข้อความเมื่อระบบเข้าสู่การใช้งานจริง
+- ทุกหน้าต้องมีข้อความท้ายสุดระบุสถานะของระบบเมื่อยังอยู่ในสถานะ demo/prototype **[sourced]** — ไฟล์
+  อ้างอิงจริงมีข้อความ: **"ข้อมูลตัวอย่างจำลองจาก HosXP · Risk Engine อ้างอิงแนวทาง NCDs Thailand,
+  ADA, KDIGO"** (สีเทา `color-text-tertiary`, ไม่มีแถบพื้นหลังเข้ม) — ต้องนำออกหรือปรับข้อความเมื่อ
+  ระบบเข้าสู่การใช้งานจริง
+- ⚠️ **แก้ไขจาก v2**: เอกสารฉบับเดิมกำหนดให้ footer เป็น "แถบพื้นหลังเข้ม `color-surface-footer`"
+  ตรวจสอบไฟล์อ้างอิงจริงแล้วพบว่า**ไม่มีแถบพื้นหลังเข้มเลย** เป็นเพียงข้อความสีเทาท้ายหน้าธรรมดา (ตัด
+  แถบพื้นหลังเข้มออก คง `color-surface-footer` token ไว้เผื่อใช้จุดอื่น เช่น `.proto-bar` ที่เป็นเครื่องมือ
+  ของ prototype เองไม่ใช่ UI จริง)

@@ -12,17 +12,17 @@
   <strong>Prototype v1</strong>
   <a href="index.html">← สารบัญทุกหน้าจอ</a>
   <span>หน้านี้: Dashboard/รายชื่อผู้ป่วย (Journey 1 — จุดเริ่มต้น)</span>
-  <span class="proto-covers">ครอบคลุม: FR-01, FR-10 (บางส่วน)</span>
+  <span class="proto-covers">ครอบคลุม: FR-01, FR-10 (บางส่วน), FR-14, NFR-08</span>
 </div>
 
 <div class="container">
 
-  <div class="card" style="margin-bottom: var(--sp-6);">
+  <div class="hero-card" style="margin-bottom: var(--sp-6);">
     <div class="eyebrow">NCDS CLINIC · HOSXP INTEGRATION DEMO</div>
     <h1 class="text-display" style="margin-top:6px;">🏥 ระบบแสดงประวัติการรักษา &amp; วิเคราะห์โรคแทรกซ้อน NCDs</h1>
     <p class="section-desc" style="margin-top:6px;">ดูประวัติผู้ป่วย 3 visit รวมล่าสุด พร้อมผลแล็บ และวิเคราะห์ความเสี่ยงโรคแทรกซ้อน (Retinopathy, Nephropathy, Neuropathy, CVD, Stroke, Foot Ulcer) อัตโนมัติจากข้อมูล HosXP</p>
 
-    <div class="grid-3" style="margin-top: var(--sp-5);">
+    <div class="stat-tile-grid" style="margin-top: var(--sp-5);">
       <div class="stat-tile tone-primary">
         <span class="num">3</span>
         <span class="label">ผู้ป่วย NCDs</span>
@@ -38,8 +38,8 @@
     </div>
   </div>
 
-  <h2 class="text-h1">รายชื่อผู้ป่วยในระบบ</h2>
-  <div class="grid-3" style="margin-bottom: var(--sp-6);">
+  <h2 class="section-eyebrow">รายชื่อผู้ป่วยในระบบ</h2>
+  <div class="patient-grid" style="margin-bottom: var(--sp-6);">
 
     <div class="card patient-card">
       <div class="row-top">
@@ -50,7 +50,7 @@
       <p class="meta">หญิง · อายุ 45 ปี</p>
       <div class="patient-tags" style="margin-top:0;">
         <span class="badge badge-disease">เบาหวาน (DM)</span>
-        <span class="badge badge-disease">CKD stage 1</span>
+        <span class="badge badge-ckd">CKD stage 1</span>
       </div>
       <div class="mini-stats">
         <div class="mini-stat safe"><span class="v">6.2%</span><span class="k">HbA1c</span></div>
@@ -63,7 +63,7 @@
       </div>
       <div class="actions">
         <button type="button" class="btn btn-secondary btn-sm" onclick="alert('เปิดแท็บใหม่ (จำลอง): patient-detail-normal.html')">🗗 เปิดแท็บใหม่</button>
-        <button type="button" class="btn btn-secondary btn-sm" onclick="alert('Sync to HosXP (จำลอง — read-only เท่านั้น, NFR-01)')">🔄 Sync to HosXP</button>
+        <button type="button" class="btn btn-secondary-tint-sky btn-sm" onclick="alert('Sync to HosXP (จำลอง — read-only เท่านั้น, NFR-01)')">🔄 Sync to HosXP</button>
       </div>
     </div>
 
@@ -76,7 +76,7 @@
       <p class="meta">หญิง · อายุ 71 ปี</p>
       <div class="patient-tags" style="margin-top:0;">
         <span class="badge badge-disease">ไตเรื้อรัง (CKD)</span>
-        <span class="badge badge-disease">CKD stage 4</span>
+        <span class="badge badge-ckd">CKD stage 4</span>
       </div>
       <div class="mini-stats">
         <div class="mini-stat safe"><span class="v">6.5%</span><span class="k">HbA1c</span></div>
@@ -89,7 +89,7 @@
       </div>
       <div class="actions">
         <button type="button" class="btn btn-secondary btn-sm" onclick="alert('เปิดแท็บใหม่ (จำลอง): patient-detail-risk.html')">🗗 เปิดแท็บใหม่</button>
-        <button type="button" class="btn btn-secondary btn-sm" onclick="alert('Sync to HosXP (จำลอง — read-only เท่านั้น, NFR-01)')">🔄 Sync to HosXP</button>
+        <button type="button" class="btn btn-secondary-tint-sky btn-sm" onclick="alert('Sync to HosXP (จำลอง — read-only เท่านั้น, NFR-01)')">🔄 Sync to HosXP</button>
       </div>
     </div>
 
@@ -102,7 +102,7 @@
       <p class="meta">ชาย · อายุ 66 ปี</p>
       <div class="patient-tags" style="margin-top:0;">
         <span class="badge badge-disease">เบาหวาน+ความดัน</span>
-        <span class="badge badge-disease">CKD stage 3</span>
+        <span class="badge badge-ckd">CKD stage 3</span>
       </div>
       <div class="mini-stats">
         <div class="mini-stat critical"><span class="v">8.0%</span><span class="k">HbA1c</span></div>
@@ -115,7 +115,7 @@
       </div>
       <div class="actions">
         <button type="button" class="btn btn-secondary btn-sm" onclick="alert('เปิดแท็บใหม่ (จำลอง): patient-detail-risk.html')">🗗 เปิดแท็บใหม่</button>
-        <button type="button" class="btn btn-secondary btn-sm" onclick="alert('Sync to HosXP (จำลอง — read-only เท่านั้น, NFR-01)')">🔄 Sync to HosXP</button>
+        <button type="button" class="btn btn-secondary-tint-sky btn-sm" onclick="alert('Sync to HosXP (จำลอง — read-only เท่านั้น, NFR-01)')">🔄 Sync to HosXP</button>
       </div>
     </div>
 
@@ -128,9 +128,20 @@
         <span class="help-icon" title="กรอก HN ของผู้ป่วยที่เปิดอยู่ใน HosXP แล้วกดเปิดประวัติ">?</span>
       </div>
       <p class="section-desc">กรอก HN หรือเลือกผู้ป่วยใน HosXP</p>
+      <div id="banner-hn-not-found" class="status-banner error">
+        ✕ ไม่พบข้อมูลผู้ป่วยจาก HN นี้ในฐานข้อมูล HosXP (FR-14) — กรุณาตรวจสอบ HN อีกครั้ง
+      </div>
+      <div id="banner-hosxp-down-list" class="status-banner error">
+        ✕ ไม่สามารถเชื่อมต่อฐานข้อมูล HosXP เพื่อดึงข้อมูลผู้ป่วยได้ในขณะนี้ (NFR-08) — กรุณาลองใหม่ภายหลัง
+        หรือติดต่อผู้ดูแลระบบ
+      </div>
       <div class="lookup-row">
-        <input class="input" type="text" value="HN-6500123" placeholder="เช่น HN-6500123">
-        <button type="button" class="btn btn-primary" onclick="window.location.href='patient-detail-risk.html'">เปิดประวัติ</button>
+        <input class="input" type="text" id="hn-input" value="HN-6500123" placeholder="เช่น HN-6500123">
+        <button type="button" class="btn btn-primary" onclick="openHN()">เปิดประวัติ</button>
+      </div>
+      <div style="display:flex; gap: var(--sp-2); flex-wrap: wrap; margin-top: var(--sp-3);">
+        <button type="button" class="btn btn-secondary btn-sm" onclick="simulateHnNotFound()">จำลอง: HN ไม่พบผู้ป่วย (FR-14)</button>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="simulateHosxpDown()">จำลอง: เชื่อมต่อ HosXP ไม่ได้ (NFR-08)</button>
       </div>
     </div>
 
@@ -149,6 +160,43 @@
 </div>
 
 <div class="footer-disclaimer">This is a non-commercial demo prototype — ยังไม่ใช่ระบบที่ใช้งานจริง</div>
+
+<script>
+var KNOWN_PATIENTS = {
+  'HN-6500789': 'patient-detail-normal.html',
+  'HN-6500456': 'patient-detail-risk.html',
+  'HN-6500123': 'patient-detail-risk.html'
+};
+
+function hideLookupBanners() {
+  document.getElementById('banner-hn-not-found').classList.remove('show');
+  document.getElementById('banner-hosxp-down-list').classList.remove('show');
+}
+
+/* FR-01/FR-14: ตรวจสอบ HN ที่กรอกกับผู้ป่วยที่มีอยู่จริงก่อนเปิดประวัติ — ถ้าไม่พบ ต้องแจ้งเตือน
+   ชัดเจนแล้วหยุดทันที ไม่โหลดข้อมูลใดๆ ต่อ (ตาม user-journey.md Journey 1 node FND/NOTFOUND) */
+function openHN() {
+  hideLookupBanners();
+  var hn = document.getElementById('hn-input').value.trim();
+  var target = KNOWN_PATIENTS[hn];
+  if (target) {
+    window.location.href = target;
+  } else {
+    document.getElementById('banner-hn-not-found').classList.add('show');
+  }
+}
+
+function simulateHnNotFound() {
+  hideLookupBanners();
+  document.getElementById('hn-input').value = 'HN-0000000';
+  document.getElementById('banner-hn-not-found').classList.add('show');
+}
+
+function simulateHosxpDown() {
+  hideLookupBanners();
+  document.getElementById('banner-hosxp-down-list').classList.add('show');
+}
+</script>
 
 </body>
 </html>

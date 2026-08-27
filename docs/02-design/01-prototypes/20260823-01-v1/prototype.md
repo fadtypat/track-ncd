@@ -10,10 +10,10 @@ Clickable HTML Prototype เวอร์ชันแรกของ [[../../../0
 
 | ไฟล์ | Journey | ฟีเจอร์ ([[../../feature-list|feature-list]]) | รหัส FR/NFR |
 |---|---|---|---|
-| `login.html` | Journey 3 — เข้าสู่ระบบ | ฟีเจอร์ 7 | FR-11, FR-12, FR-13, NFR-06, NFR-07 |
-| `patient-list.html` | Journey 1 (จุดเริ่มต้น) | ฟีเจอร์ 1 (บางส่วน) | FR-01, FR-10 |
-| `patient-detail-risk.html` | Journey 1 — branch พบความเสี่ยง (node L) | ฟีเจอร์ 2, 3, 4, 5 | FR-02–FR-09, FR-10, NFR-01, NFR-03, NFR-05 |
-| `patient-detail-normal.html` | Journey 1 — branch ไม่พบความเสี่ยง (node M) | ฟีเจอร์ 2, 3, 4, 5 | FR-02–FR-09, FR-10, NFR-01, NFR-03, NFR-05 |
+| `login.html` | Journey 3 — เข้าสู่ระบบ | ฟีเจอร์ 7 | FR-11, FR-12, FR-13, NFR-06, NFR-07, NFR-08 |
+| `patient-list.html` | Journey 1 (จุดเริ่มต้น) | ฟีเจอร์ 1 (บางส่วน) | FR-01, FR-10, FR-14, NFR-08 |
+| `patient-detail-risk.html` | Journey 1 — branch พบความเสี่ยง (node L) | ฟีเจอร์ 2, 3, 4, 5 | FR-02–FR-09, FR-10, FR-15, NFR-01, NFR-03, NFR-05, NFR-08 |
+| `patient-detail-normal.html` | Journey 1 — branch ไม่พบความเสี่ยง (node M) | ฟีเจอร์ 2, 3, 4, 5 | FR-02–FR-09, FR-10, NFR-01, NFR-03, NFR-05, NFR-08 |
 | `access-denied.html` | Journey 1 — branch ไม่มีสิทธิ์ (node C) | ฟีเจอร์ 6 | NFR-02 |
 | `criteria-review.html` | Journey 2 | ฟีเจอร์ 4 | FR-07, NFR-04 |
 | `index.html` | — | — | รวมลิงก์ทุกหน้า |
@@ -99,3 +99,121 @@ flow ผ่าน Health ID เป็นตัวกลาง**:
 
 ตรวจสอบแล้วว่าทั้ง 3 flow (happy path เข้าสู่ระบบสำเร็จ, ยกเลิกที่ Health ID, ไม่พบ Provider ID)
 ทำงานถูกต้องผ่าน local server จริง ก่อนสรุปงาน — ไม่ได้แก้ไฟล์อื่นในโฟลเดอร์นี้
+
+## อัปเดต 2026-08-27 — แก้ bug และเติมช่องว่างที่ `/audit-pipeline` พบ
+
+รัน `/audit-pipeline` เช็คทั้งสายงานอีกรอบ สาขา (ข) prototype (`prototype-auditor`) พบปัญหา
+2 กลุ่ม จึงส่งต่อให้ `build-prototype` แก้ไขในโฟลเดอร์เวอร์ชันเดิม (`20260823-01-v1`) ตามที่
+ผู้ใช้ยืนยัน:
+
+### 1. แก้ bug ใน `login.html` — ปุ่มจำลอง "ระบบ Health ID ล่ม" (`no-provider`) พาไปผิด branch
+
+โค้ดเดิมของ `simulate('no-provider')` เรียก `selectMethod('provider')` ซึ่งขัดกับคอมเมนต์ในโค้ด
+เองและขัดกับเกณฑ์ยอมรับ FR-11 AC-3 / test case TC-07-03 (ต้องจำลองกรณี "ไม่พบ Provider ID"
+ผ่านเส้นทางที่เลือกวิธี HosXP ไม่ใช่ Provider ID) แก้เป็น `selectMethod('hosxp')` ให้ตรงกับที่
+เอกสารทดสอบระบุไว้
+
+### 2. เติม FR-14 (HN ไม่พบผู้ป่วย) และ NFR-08 (เชื่อมต่อ HosXP ไม่ได้) ที่ยังไม่มีหน้าจอสาธิต
+
+`feature-list.md`/`user-journey.md`/`acceptance-criteria.md`/`test-cases/` มีรหัส FR-14 และ
+NFR-08 อยู่แล้ว แต่ยังไม่ถูกสะท้อนใน prototype เวอร์ชันนี้เลย:
+
+- **`patient-list.html`** — เพิ่มการตรวจสอบ HN ที่กรอกกับผู้ป่วยที่มีอยู่จริงก่อนเปิดประวัติ
+  (เดิม hardcode ไปหน้าเดียวเสมอ) พร้อม banner แจ้งเตือนเมื่อไม่พบ (FR-14) และปุ่มจำลอง
+  "เชื่อมต่อ HosXP ไม่ได้" (NFR-08)
+- **`login.html`** — เพิ่ม banner + ปุ่มจำลอง "เชื่อมต่อ HosXP ไม่ได้" (NFR-08) ในเส้นทางเลือก
+  วิธี HosXP
+- **`patient-detail-risk.html` / `patient-detail-normal.html`** — เพิ่มปุ่มจำลอง "เชื่อมต่อ
+  HosXP ไม่ได้" (NFR-08) ที่การ์ด "จับ HN จาก HosXP" ซึ่งเมื่อกดแล้วจะซ่อนส่วนแนวโน้ม 3 visit
+  และรายละเอียดแต่ละ visit ทั้งหมด แล้วแสดง banner error แทน (สื่อว่าไม่โหลด/แสดงข้อมูลเก่าค้าง
+  ไว้เงียบๆ)
+- **`patient-detail-risk.html`** — เพิ่ม FR-15 (กรณีข้อมูลไม่พอสำหรับประเมินความเสี่ยง):
+  เปลี่ยนเกณฑ์ "แผลเบาหวานที่เท้า (Foot Ulcer)" จากเดิมที่แสดง 23% พร้อม progress bar สีเขียว
+  (สื่อว่า "ประเมินแล้วว่าเสี่ยงต่ำ") เป็นสถานะ "ข้อมูลไม่เพียงพอสำหรับประเมิน" แบบไม่มีเปอร์เซ็นต์/
+  ไม่มี fill bar (ไม่สื่อว่า "ไม่มีความเสี่ยง" เพราะยังไม่เคยตรวจ Monofilament test — ดู
+  คำแนะนำเชิงระบบในหน้าเดียวกัน) ใช้ token สีที่มีอยู่แล้ว (`--text-muted`, `--border`,
+  `--surface-alt`) ไม่ได้เพิ่มสีใหม่
+
+อัปเดต `proto-covers` ในทั้ง 4 ไฟล์ที่แก้ และตาราง mapping ด้านบนให้ตรงกับรหัสที่ครอบคลุมจริง
+พร้อมอัปเดต `index.html` ให้คำอธิบาย/รหัสตรงกัน ตรวจสอบ div ปิด-เปิดครบในทั้งสองไฟล์
+`patient-detail-*.html` แล้ว (นับ `<div>`/`</div>` เท่ากันทั้งคู่)
+
+## อัปเดต 2026-08-27 (รอบสอง) — Visual/token sync กับ `DESIGN.md` v3
+
+ผู้ใช้ขอให้ลบ [[../../DESIGN|DESIGN.md]] ฉบับเดิม (v2) ทิ้งทั้งหมดแล้วเขียนใหม่ทั้งฉบับ (v3) โดยเปิด
+ไฟล์อ้างอิง `NCDs Viewer.html` จริงในเบราว์เซอร์แล้วดึงค่าจาก `getComputedStyle()` ของ DOM ที่ render
+จริงทีละองค์ประกอบ (สี, radius, padding, font-size/weight, letter-spacing, border, container width,
+grid gap) แทนการเดาจากภาพเหมือนก่อนหน้า พบว่าค่าหลายจุดใน `style.css` เดิม (ซึ่งยังเป็นชุด token
+v1 เก่ากว่า v2 ด้วยซ้ำ) คลาดเคลื่อนจาก DESIGN.md v3 อย่างมาก จึงรัน `build-prototype` sync กับ
+เวอร์ชันเดิม (`20260823-01-v1`) เป็นรอบที่สองของวันนี้ — งานรอบนี้คือ **visual/token sync ล้วนๆ
+ไม่แตะ JS logic/พฤติกรรมการจำลอง FR/NFR ใดๆ ที่มีอยู่แล้ว**
+
+### กระบวนการ AskUserQuestion-fallback (ครั้งที่ 3 ของโปรเจกต์)
+
+`prototype-writer` รายงานว่าไม่มีเครื่องมือ `AskUserQuestion` ในการรันนี้อีกครั้ง (เหมือนที่เคยเกิดขึ้น
+กับ `login.html`/`patient-list.html` เมื่อ 2026-08-26 และรอบแรกของวันนี้) จึงเขียนแผน scope
+โดยละเอียดเป็นรายงานข้อความแทน — coordinator relay แผนให้ผู้ใช้ผ่าน `AskUserQuestion` ของตัวเอง
+ผู้ใช้เลือก **"ขอดู diff จริงก่อนเขียน"** (ไม่ใช่ยืนยันแผนตรงๆ ทันที) — เนื่องจาก subagent ไม่มี
+เครื่องมือ Bash/git จึงไม่สามารถสร้าง diff จริงได้ coordinator จึงเขียนไฟล์เองตามแผนที่ subagent
+เสนอไว้ทุกประการในเทรดหลัก (ตามข้อยกเว้นที่บันทึกไว้ใน `CLAUDE.md`) แล้วให้ผู้ใช้ตรวจสอบผ่าน
+`git diff` จริงของ working tree ก่อนตัดสินใจต่อ (commit/ขอแก้เพิ่ม/ปฏิเสธ) แทนการอนุมัติแผนข้อความ
+ล่วงหน้า — เป็นรูปแบบใหม่ของ fallback ที่ยังไม่เคยเกิดขึ้นมาก่อนในโปรเจกต์นี้ (ครั้งก่อนๆ ผู้ใช้ยืนยัน
+แผนก่อนเขียนเสมอ ครั้งนี้ผู้ใช้ขอเห็นผลจริงในรูป diff ก่อนตัดสินใจแทน)
+
+### สิ่งที่แก้ไข
+
+**`style.css`** — เขียนใหม่ทั้งไฟล์ ประเด็นหลัก:
+- Font stack สลับเป็น Inter ก่อน Noto Sans Thai (`--font-thai`)
+- พื้นหลังหน้าเปลี่ยนจาก solid เป็น gradient 135° `#F8FAFC → #F0F9FF → #EEF2FF`
+- `.container` max-width 1280px (จาก 1080px), padding 32px
+- Token สีชุดใหม่ทั้งหมดตาม §2.1 — แยก risk badge (bg-100/text-800-900 + เส้นขอบ 1px + padding
+  `4px 12px`) ออกจาก lab chip/mini-stat (bg-50/text-700) อย่างชัดเจน (ก่อนหน้านี้ทั้งสอง component
+  ใช้ token ชุดเดียวกัน)
+- Typography scale ใหม่ทั้งหมดตาม §2.2 (ตัวเลขใน stat tile/lab chip ไม่ตัวหนาอีกต่อไป — 400 ไม่ใช่
+  700, ตรงตามที่ตรวจสอบจากไฟล์อ้างอิงจริง)
+- Radius scale แยกตาม component: 6/8/12/16/24px + เพิ่ม `.hero-card` (radius 24px, padding 32px)
+  แยกจากการ์ดมาตรฐาน (16px)
+- เพิ่ม class ใหม่: `.hero-card`, `.stat-tile-grid`, `.patient-grid` (แยกจากกันเพื่อยุบ breakpoint
+  คนละแบบ), `.badge-ckd`, `.badge-disease-secondary`, `.badge-neutral`,
+  `.btn-secondary-tint-sky`, `.btn-secondary-tint-indigo`, `.subcard`
+- ลบแถบพื้นหลังเข้มออกจาก `.footer-disclaimer` (ไฟล์อ้างอิงจริงมีแค่ข้อความสีเทา ไม่มีแถบพื้นหลัง) —
+  คง `--surface-footer`/แถบเข้มไว้เฉพาะ `.proto-bar` (เครื่องมือ prototype เอง ไม่ใช่ UI จริง)
+- เพิ่ม media query ครบทั้งหมวด 5 (breakpoint 1024px/640px): patient/stat-tile grid ยุบคอลัมน์,
+  risk meter/callout คู่ยุบ 1 คอลัมน์บนมือถือ, visit tabs เลื่อนแนวนอน, visit-detail-grid ยุบ 1
+  คอลัมน์, ตารางแนวโน้ม sticky คอลัมน์แรก, ปุ่ม action รองมี class เสริม `.bottom-bar-mobile`
+  สำหรับ sticky bottom bar, Risk Assessment card ตกลงใต้ชื่อผู้ป่วยเต็มความกว้างบนมือถือ, hero
+  card padding ลดตาม breakpoint, touch target ปุ่ม/input/tab ≥44px บนมือถือ, progress bar สูงขึ้น
+  เป็น 12px บนมือถือ
+
+**`patient-list.html`** — เปลี่ยน wrapper การ์ดบนสุดจาก `card` เป็น `hero-card`, แยก stat tile
+grid ออกเป็น `stat-tile-grid` (จากเดิมใช้ `grid-3` ร่วมกับการ์ดผู้ป่วย), การ์ดผู้ป่วยใช้
+`patient-grid` แทน, เปลี่ยนหัวข้อ "รายชื่อผู้ป่วยในระบบ" จาก `text-h1` (18px/700) เป็น
+`section-eyebrow` (12px/600 ตัวพิมพ์ใหญ่) ให้ตรงกับที่ตรวจสอบจริงจากไฟล์อ้างอิง, badge "CKD stage
+N" เปลี่ยนจาก `badge-disease` (sky) เป็น `badge-ckd` (purple), ปุ่ม "Sync to HosXP" ทั้ง 3 จุด
+เปลี่ยนเป็น `btn-secondary-tint-sky`
+
+**`patient-detail-risk.html`** — badge "+ ไขมันสูง (DLP)" เปลี่ยนเป็น `badge-disease-secondary`
+(purple-100/800), "ประวัติครอบครัว: ..." เปลี่ยนจากข้อความเปล่าเป็น `badge-neutral` (slate pill),
+ปุ่ม "Sync to HosXP" → `btn-secondary-tint-sky`, "เปิดผ่าน Lookup" → `btn-secondary-tint-indigo`
+
+**`patient-detail-normal.html`** — badge "CKD stage 1" เปลี่ยนจาก `badge-disease` เป็น `badge-ckd`,
+"ประวัติครอบครัว: ..." เปลี่ยนเป็น `badge-neutral`, ปุ่ม "Sync to HosXP"/"เปิดผ่าน Lookup" เปลี่ยน
+class เช่นเดียวกับหน้า risk
+
+**`login.html`, `access-denied.html`, `criteria-review.html`, `index.html`** — ไม่แก้ HTML ใดๆ
+รับผลจาก `style.css` ที่แก้ทั้งระบบโดยอัตโนมัติผ่าน class เดิมที่มีอยู่แล้ว
+
+### จุดที่ตัดสินใจโดยยึด token/หลักการที่มีอยู่แล้ว (ไม่ใช่การเดาสีใหม่)
+
+- ระดับ "caution" ของ lab chip/trend table (เช่น BP/FBS ระดับกลาง) — DESIGN.md v3 §2.1.1 ระบุว่า
+  ระดับกลาง (caution/warning) "สำรองไว้สำหรับ progress bar" เป็นหลัก แต่เนื้อหาการจำลอง FR-07 เดิม
+  ใน v1 มี 3 ระดับสีอยู่แล้วในตารางแนวโน้ม/lab chip (ห้ามเปลี่ยนเนื้อหา) จึง map สี "caution" เข้ากับ
+  `--risk-caution-bg`/`--risk-caution` (amber bg-100/900) ที่มีอยู่แล้วแทนการคิดสีใหม่
+- ICD-10 code chip — DESIGN.md v3 ระบุว่า "ซ้อนในพื้นสีของแถว" แต่ `.dx-row` ใน v1 เป็นพื้นขาวเรียบ
+  ไม่มีสีแถว จึงคงพื้นหลังขาวโปร่งแสง 70% ตามเดิม (ไม่ใช้สีแถวเพราะไม่มีสีแถวให้ใช้จริง)
+
+### สิ่งที่**ไม่แตะ**
+
+ไม่แก้ JS logic ใดๆ ในทุกไฟล์ (login OAuth flow, HN lookup, visit tab switching, criteria
+approve/reject, HosXP-down simulation ทั้งหมดคงเดิมทุกจุด), ไม่แก้เนื้อหาข้อมูลผู้ป่วยจำลอง, ไม่แก้
+`DESIGN.md`

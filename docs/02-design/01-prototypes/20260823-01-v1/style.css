@@ -1,50 +1,91 @@
 /* ==========================================================================
-   Design tokens — mirrors docs/02-design/DESIGN.md §2 (Design Tokens)
+   Design tokens — mirrors docs/02-design/DESIGN.md v3 (Design Tokens)
    ห้ามเพิ่มสี/ฟอนต์/ระยะห่างใหม่นอกเหนือจาก token เหล่านี้ในไฟล์อื่น
+   ค่าทำเครื่องหมาย [sourced] ใน DESIGN.md ตรวจสอบจริงจาก getComputedStyle() ของไฟล์อ้างอิง
+   NCDs Viewer.html ส่วนที่เหลือ [extrapolated] ต่อยอดจากตระกูลสีเดียวกันเพื่อความสอดคล้อง
    ========================================================================== */
 
 @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap');
 
 :root {
-  /* 2.1.1 Semantic — Clinical Risk / Status Colors */
-  --risk-critical: #DC2626;
-  --risk-critical-bg: #FEE2E2;
-  --risk-warning: #EA580C;
-  --risk-warning-bg: #FFEDD5;
-  --risk-caution: #D97706;
-  --risk-caution-bg: #FEF3C7;
-  --risk-safe: #16A34A;
-  --risk-safe-bg: #DCFCE7;
-  --accent-purple: #9333EA;
-  --accent-purple-bg: #F3E8FF;
+  /* 2.1.1 Semantic — Clinical Risk / Status Colors
+     Badge (bg-100/text-800-900/border-200 — risk badge เท่านั้น, มีเส้นขอบเสมอ) */
+  --risk-safe-bg: #D1FAE5;      /* emerald-100 [sourced] */
+  --risk-safe: #065F46;         /* emerald-800 [sourced] */
+  --risk-safe-border: #A7F3D0;  /* emerald-200 [sourced] */
+  --risk-caution-bg: #FEF3C7;   /* amber-100 [extrapolated] */
+  --risk-caution: #78350F;      /* amber-900 [extrapolated] */
+  --risk-caution-border: #FDE68A; /* amber-200 [extrapolated] */
+  --risk-warning-bg: #FFEDD5;   /* orange-100 [extrapolated] */
+  --risk-warning: #7C2D12;      /* orange-900 [extrapolated] */
+  --risk-warning-border: #FED7AA; /* orange-200 [extrapolated] */
+  --risk-critical-bg: #FFE4E6;  /* rose-100 [sourced] */
+  --risk-critical: #9F1239;     /* rose-800 [sourced] */
+  --risk-critical-border: #FECDD3; /* rose-200 [sourced] */
 
-  /* 2.1.2 Primary / Interactive */
-  --primary: #2563EB;
-  --primary-hover: #1D4ED8;
-  --primary-soft-bg: #EFF6FF;
+  /* Lab result chip / mini-stat (bg-50/text-700 — เข้มกว่า risk badge คนละทาง) [sourced] */
+  --lab-safe-bg: #ECFDF5;       /* emerald-50 */
+  --lab-safe: #047857;          /* emerald-700 */
+  --lab-safe-border: #A7F3D0;   /* emerald-200 */
+  --lab-critical-bg: #FFF1F2;   /* rose-50 */
+  --lab-critical: #BE123C;      /* rose-700 */
+  --lab-critical-border: #FECDD3; /* rose-200 */
 
-  /* 2.1.3 Neutral / Surface */
-  --text-primary: #111827;
-  --text-secondary: #4B5563;
-  --text-muted: #9CA3AF;
-  --border: #E5E7EB;
+  /* Progress bar fill ล้วน (500) [extrapolated — ไม่มี progress bar ในไฟล์อ้างอิง] */
+  --fill-safe: #10B981;
+  --fill-caution: #F59E0B;
+  --fill-warning: #F97316;
+  --fill-critical: #F43F5E;
+
+  --accent-purple-bg: #FAF5FF;      /* purple-50 — CKD badge [sourced] */
+  --accent-purple: #7E22CE;         /* purple-700 [sourced] */
+  --accent-purple-bg-100: #F3E8FF;  /* purple-100 — disease badge รอง / stat tile [sourced เฉพาะ stat tile] */
+  --accent-purple-800: #6B21A8;     /* purple-800 [sourced] */
+
+  /* 2.1.2 Primary / Interactive [sourced] */
+  --primary: #0284C7;           /* sky-600 — ปุ่มหลัก */
+  --primary-active: #0EA5E9;    /* sky-500 — visit tab active [extrapolated ตำแหน่งใช้งาน] */
+  --primary-tint-bg: #F0F9FF;   /* sky-50 */
+  --primary-tint-700: #0369A1;  /* sky-700 — disease badge, eyebrow */
+  --primary-tint-800: #075985;  /* sky-800 — ปุ่ม Sync to HosXP */
+  --primary-tint-900: #0C4A6E;  /* sky-900 — callout คำแนะนำเชิงระบบ */
+  --primary-tint-border: #BAE6FD; /* sky-200 */
+
+  --secondary-tint-bg: #EEF2FF;    /* indigo-50 [extrapolated] */
+  --secondary-tint-800: #3730A3;   /* indigo-800 [extrapolated] */
+  --secondary-tint-border: #C7D2FE; /* indigo-200 [extrapolated] */
+
+  /* 2.1.3 Neutral / Surface [sourced] */
+  --text-primary: #0F172A;   /* slate-900 */
+  --text-secondary: #475569; /* slate-600 */
+  --text-tertiary: #64748B;  /* slate-500 */
+  --text-muted: #94A3B8;     /* slate-400 [extrapolated] */
+  --border: #E2E8F0;         /* slate-200 */
+  --border-input: #CBD5E1;   /* slate-300 — เข้มกว่าเส้นขอบการ์ดหนึ่งระดับ */
   --surface: #FFFFFF;
-  --surface-alt: #F9FAFB;
-  --surface-footer: #111827;
+  --surface-subtle: #F8FAFC; /* slate-50 [extrapolated] */
+  --surface-footer: #0F172A; /* slate-900 — ใช้กับ .proto-bar (เครื่องมือ prototype) เท่านั้น ไม่ใช่ footer จริง */
+  --neutral-pill-bg: #F1F5F9; /* slate-100 [extrapolated] */
+  --neutral-pill-text: #334155; /* slate-700 [extrapolated] */
 
-  /* 2.2 Typography scale */
-  --text-display: 1.75rem;
-  --text-h1: 1.375rem;
-  --text-h2: 1.125rem;
-  --text-body: 0.9375rem;
-  --text-label: 0.8125rem;
-  --text-eyebrow: 0.6875rem;
-  --text-data-value: 1rem;
-  --text-data-value-lg: 1.5rem;
+  /* 2.2 Typography scale [sourced เว้นแต่ระบุ extrapolated] */
+  --text-display: 1.875rem;    /* 30px/700 */
+  --text-h1: 1.125rem;         /* 18px/700 [extrapolated] */
+  --text-h2: 1.125rem;         /* 18px/600 */
+  --text-body: 1rem;           /* 16px/400 */
+  --text-meta: 0.875rem;       /* 14px/400 */
+  --text-label: 0.75rem;       /* 12px/500 */
+  --text-label-strong: 0.75rem;/* 12px/600 — risk badge, eyebrow, "ดูประวัติ →" */
+  --text-hn-label: 0.75rem;    /* 12px/500, letter-spacing 0.3px */
+  --text-button-sm: 0.6875rem; /* 11px/500 */
+  --text-data-value: 1rem;     /* 16px/400 tabular — ไม่ตัวหนา */
+  --text-data-value-lg: 1rem;  /* 16px/400 tabular — Gradient Stat Tile (ไม่ใหญ่/หนาเป็นพิเศษ) */
+  --text-stat-label: 0.625rem; /* 10px/500 uppercase letter-spacing 0.5px */
 
-  /* 2.3 Spacing scale */
+  /* 2.3 Spacing scale (px) */
   --sp-1: 4px;
   --sp-2: 8px;
+  --sp-2_5: 10px;
   --sp-3: 12px;
   --sp-4: 16px;
   --sp-5: 20px;
@@ -53,18 +94,25 @@
   --sp-10: 40px;
   --sp-12: 48px;
 
-  --radius-box: 12px;
-  --radius-control: 8px;
+  /* 2.3 Radius scale — คนละระดับใช้คนละที่ตายตัว */
+  --radius-sm: 6px;    /* ปุ่มรอง/help icon */
+  --radius-control: 8px; /* ปุ่มหลัก/input/lab chip/visit tab */
+  --radius-chip: 4px;  /* ICD code chip */
+  --radius-card: 16px; /* การ์ดมาตรฐาน/patient card/stat tile/sub-card ภายใน 12px แยกต่างหาก */
+  --radius-subcard: 12px;
+  --radius-hero: 24px; /* [sourced] การ์ด hero บนสุดของ dashboard */
   --radius-pill: 9999px;
 
-  --font-thai: 'Noto Sans Thai', 'Inter', system-ui, sans-serif;
+  --shadow-card: 0 1px 2px rgba(0,0,0,0.05); /* [sourced] เงาเดียวตลอดระบบ */
+
+  --font-thai: 'Inter', 'Noto Sans Thai', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji';
 }
 
 * { box-sizing: border-box; }
 
 body {
   margin: 0;
-  background: var(--surface-alt);
+  background: linear-gradient(to right bottom, #F8FAFC, #F0F9FF, #EEF2FF); /* [sourced] §2.1.4 */
   color: var(--text-primary);
   font-family: var(--font-thai);
   font-size: var(--text-body);
@@ -76,14 +124,17 @@ a { color: var(--primary); text-decoration: none; }
 a:hover { text-decoration: underline; }
 
 .container {
-  max-width: 1080px;
+  max-width: 1280px; /* [sourced] แก้ไขจาก 1080px */
   margin: 0 auto;
-  padding: var(--sp-6) var(--sp-4) var(--sp-12);
+  padding: var(--sp-6) var(--sp-8) var(--sp-12);
+}
+@media (max-width: 639px) {
+  .container { padding: var(--sp-4) var(--sp-4) var(--sp-10); }
 }
 
 /* ==========================================================================
    Prototype-only chrome (ไม่ใช่ส่วนหนึ่งของ UI จริง — ใช้นำทางระหว่างหน้าจอ
-   ของ prototype เท่านั้น)
+   ของ prototype เท่านั้น) — DESIGN.md §6.6 อนุญาตให้คง surface-footer ไว้ที่นี่
    ========================================================================== */
 .proto-bar {
   background: var(--surface-footer);
@@ -100,25 +151,26 @@ a:hover { text-decoration: underline; }
 }
 .proto-bar strong { color: #fff; }
 .proto-bar a { color: #93C5FD; }
-.proto-bar .proto-covers { color: #9CA3AF; margin-left: auto; }
+.proto-bar .proto-covers { color: #94A3B8; margin-left: auto; }
 
 /* ==========================================================================
-   Typography helpers
+   Typography helpers — §2.2
    ========================================================================== */
 .eyebrow {
-  font-size: var(--text-eyebrow);
+  font-size: var(--text-label-strong);
   font-weight: 600;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.6px; /* [sourced] แก้ไขจาก 0.03em */
   text-transform: uppercase;
-  color: var(--text-secondary);
+  color: var(--primary-tint-700); /* [sourced] แก้ไขจาก slate-500 */
 }
-h1.text-display, .text-display { font-size: var(--text-display); font-weight: 700; margin: 0; color: var(--text-primary); }
+h1.text-display, .text-display { font-size: var(--text-display); font-weight: 700; margin: 0; color: var(--text-primary); text-wrap: balance; }
 .text-h1 { font-size: var(--text-h1); font-weight: 700; margin: 0 0 var(--sp-1); color: var(--text-primary); }
 .text-h2 { font-size: var(--text-h2); font-weight: 600; margin: 0 0 var(--sp-1); color: var(--text-primary); }
 .text-secondary { color: var(--text-secondary); }
-.text-muted { color: var(--text-muted); font-size: var(--text-label); }
-.text-data-lg { font-size: var(--text-data-value-lg); font-weight: 700; }
-.section-desc { color: var(--text-secondary); font-size: var(--text-label); margin: 0 0 var(--sp-4); }
+.text-muted { color: var(--text-tertiary); font-size: var(--text-label); }
+.text-data-lg { font-size: var(--text-data-value-lg); font-weight: 400; }
+.section-desc { color: var(--text-tertiary); font-size: var(--text-label); margin: 0 0 var(--sp-4); }
+.section-eyebrow { font-size: var(--text-label-strong); font-weight: 600; letter-spacing: 0.6px; text-transform: uppercase; color: var(--text-secondary); } /* [sourced] "รายชื่อผู้ป่วยในระบบ" */
 
 /* ==========================================================================
    Buttons — §3.1
@@ -127,73 +179,119 @@ h1.text-display, .text-display { font-size: var(--text-display); font-weight: 70
   display: inline-flex;
   align-items: center;
   gap: var(--sp-2);
-  border-radius: var(--radius-control);
+  border-radius: var(--radius-sm);
   font-family: inherit;
-  font-size: var(--text-label);
-  font-weight: 600;
-  padding: var(--sp-2) var(--sp-4);
+  font-size: var(--text-button-sm);
+  font-weight: 500;
+  padding: var(--sp-1) var(--sp-2_5);
   border: 1px solid transparent;
   cursor: pointer;
-  min-height: 36px;
+  min-height: 32px;
 }
-.btn-primary { background: var(--primary); color: #fff; }
-.btn-primary:hover { background: var(--primary-hover); }
+.btn-primary {
+  background: var(--primary);
+  color: #fff;
+  border-radius: var(--radius-control);
+  font-size: var(--text-meta);
+  font-weight: 600;
+  padding: var(--sp-2) var(--sp-4);
+  min-height: 40px;
+}
+.btn-primary:hover { background: #0369A1; }
 .btn-secondary { background: var(--surface); color: var(--text-secondary); border-color: var(--border); }
-.btn-secondary:hover { background: var(--surface-alt); }
-.btn-sm { padding: var(--sp-1) var(--sp-3); min-height: 32px; font-size: var(--text-label); }
+.btn-secondary:hover { background: var(--surface-subtle); }
+.btn-secondary-tint-sky { background: var(--primary-tint-bg); color: var(--primary-tint-800); border-color: var(--primary-tint-border); }
+.btn-secondary-tint-sky:hover { background: #E0F2FE; }
+.btn-secondary-tint-indigo { background: var(--secondary-tint-bg); color: var(--secondary-tint-800); border-color: var(--secondary-tint-border); }
+.btn-secondary-tint-indigo:hover { background: #E0E7FF; }
+.btn-sm { padding: var(--sp-1) var(--sp-2_5); min-height: 32px; font-size: var(--text-button-sm); }
 .btn-block { width: 100%; justify-content: center; }
 .btn[disabled] { opacity: 0.5; cursor: not-allowed; }
+@media (max-width: 639px) {
+  .btn { min-height: 44px; } /* §5.3 touch target */
+  .btn-primary { min-height: 44px; }
+}
 
 /* ==========================================================================
-   Badges / Pills / Tags — §3.2
+   Badges / Pills / Tags — §3.2 (radius 9999px เสมอ)
    ========================================================================== */
 .badge {
   display: inline-flex;
   align-items: center;
   gap: 4px;
   border-radius: var(--radius-pill);
-  padding: 3px var(--sp-3);
+  padding: var(--sp-1) var(--sp-2_5);
   font-size: var(--text-label);
-  font-weight: 600;
+  font-weight: 500;
   white-space: nowrap;
 }
-.badge-risk-critical { background: var(--risk-critical-bg); color: var(--risk-critical); }
-.badge-risk-warning { background: var(--risk-warning-bg); color: var(--risk-warning); }
-.badge-risk-safe { background: var(--risk-safe-bg); color: var(--risk-safe); }
-.badge-disease { background: var(--primary-soft-bg); color: var(--primary); }
+/* Risk badge — bg-100/text-800-900 พร้อมเส้นขอบ 1px เสมอ, padding 4px 12px [sourced 2 ระดับ / extrapolated 2 ระดับ] */
+.badge-risk-critical, .badge-risk-warning, .badge-risk-caution, .badge-risk-safe {
+  padding: var(--sp-1) var(--sp-3);
+  font-size: var(--text-label-strong);
+  font-weight: 600;
+  border: 1px solid;
+}
+.badge-risk-critical { background: var(--risk-critical-bg); color: var(--risk-critical); border-color: var(--risk-critical-border); }
+.badge-risk-warning { background: var(--risk-warning-bg); color: var(--risk-warning); border-color: var(--risk-warning-border); }
+.badge-risk-caution { background: var(--risk-caution-bg); color: var(--risk-caution); border-color: var(--risk-caution-border); }
+.badge-risk-safe { background: var(--risk-safe-bg); color: var(--risk-safe); border-color: var(--risk-safe-border); }
+/* Disease badge (หลัก) [sourced] */
+.badge-disease { background: var(--primary-tint-bg); color: var(--primary-tint-700); }
+/* Disease badge (รอง) [extrapolated] */
+.badge-disease-secondary { background: var(--accent-purple-bg-100); color: var(--accent-purple-800); }
+/* CKD stage badge [sourced] */
+.badge-ckd { background: var(--accent-purple-bg); color: var(--accent-purple); }
+/* Neutral pill [extrapolated] */
+.badge-neutral { background: var(--neutral-pill-bg); color: var(--neutral-pill-text); }
 .badge-complication {
-  background: var(--risk-critical);
-  color: #fff;
+  background: var(--risk-critical-border);
+  color: var(--risk-critical);
   text-transform: uppercase;
   font-size: 0.6875rem;
   letter-spacing: 0.03em;
+  font-weight: 700;
 }
-.icd-chip { font-weight: 700; color: var(--text-secondary); margin-right: var(--sp-2); }
+.icd-chip { font-weight: 700; color: var(--text-secondary); margin-right: var(--sp-2); border-radius: var(--radius-chip); background: rgba(255,255,255,0.7); padding: 1px 4px; }
 
 /* ==========================================================================
-   Cards — §3.3
+   Cards — §3.4
    ========================================================================== */
 .card {
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius-box);
-  padding: var(--sp-5);
+  border-radius: var(--radius-card);
+  padding: var(--sp-6);
+  box-shadow: var(--shadow-card);
 }
 .card + .card { margin-top: var(--sp-6); }
 
-.stat-tile {
-  border-radius: var(--radius-box);
-  padding: var(--sp-5);
-  text-align: left;
+/* Hero card — [sourced] §2.1.4/§3.4, ใช้กับการ์ดบนสุดของ dashboard เท่านั้น */
+.hero-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-hero);
+  padding: var(--sp-8);
+  box-shadow: var(--shadow-card);
 }
-.stat-tile .num { display: block; font-size: var(--text-data-value-lg); font-weight: 700; line-height: 1.1; }
-.stat-tile .label { display: block; margin-top: var(--sp-1); font-size: var(--text-label); color: var(--text-secondary); }
-.stat-tile.tone-primary { background: var(--primary-soft-bg); color: var(--primary); }
-.stat-tile.tone-primary .label { color: var(--primary); opacity: 0.8; }
-.stat-tile.tone-critical { background: var(--risk-critical-bg); color: var(--risk-critical); }
-.stat-tile.tone-critical .label { color: var(--risk-critical); opacity: 0.8; }
-.stat-tile.tone-purple { background: var(--accent-purple-bg); color: var(--accent-purple); }
-.stat-tile.tone-purple .label { color: var(--accent-purple); opacity: 0.8; }
+@media (max-width: 1023px) { .hero-card { padding: var(--sp-6); } }
+@media (max-width: 639px) { .hero-card { padding: var(--sp-5); } }
+
+/* Gradient Stat Tile — §3.3 [sourced] */
+.stat-tile {
+  border-radius: var(--radius-card);
+  padding: var(--sp-3) var(--sp-4);
+  text-align: left;
+  border: 1px solid;
+}
+.stat-tile .num { display: block; font-size: var(--text-data-value-lg); font-weight: 400; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.stat-tile .label { display: block; margin-top: var(--sp-1); font-size: var(--text-stat-label); font-weight: 500; text-transform: uppercase; letter-spacing: 0.5px; }
+.stat-tile.tone-primary { background: linear-gradient(to right bottom, #F0F9FF, #E0F2FE); border-color: var(--primary-tint-border); color: var(--primary-tint-800); }
+.stat-tile.tone-primary .label { color: var(--primary-tint-800); }
+.stat-tile.tone-critical { background: linear-gradient(to right bottom, #FFF1F2, #FFE4E6); border-color: var(--risk-critical-border); color: var(--risk-critical); }
+.stat-tile.tone-critical .label { color: var(--risk-critical); }
+.stat-tile.tone-purple { background: linear-gradient(to right bottom, var(--accent-purple-bg), var(--accent-purple-bg-100)); border-color: #E9D5FF; color: var(--accent-purple-800); }
+.stat-tile.tone-purple .label { color: var(--accent-purple-800); }
 
 .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-6); }
 .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--sp-5); }
@@ -201,25 +299,35 @@ h1.text-display, .text-display { font-size: var(--text-display); font-weight: 70
   .grid-2, .grid-3 { grid-template-columns: 1fr; }
 }
 
-/* Patient card (list page) */
-.patient-card { display: flex; flex-direction: column; gap: var(--sp-3); }
+/* Stat tile grid (dashboard) — แยกจาก patient-grid เพื่อยุบ breakpoint ต่างกันตาม §5.2 */
+.stat-tile-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--sp-4); }
+@media (max-width: 639px) {
+  .stat-tile-grid { grid-template-columns: 1fr 1fr; }
+}
+
+/* Patient card grid — 3/2/1 คอลัมน์ตาม §5.2 */
+.patient-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--sp-4); }
+@media (max-width: 1023px) { .patient-grid { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 639px) { .patient-grid { grid-template-columns: 1fr; } }
+
+/* Patient card (list page) [sourced: radius/padding/shadow/border, gap ภายใน extrapolated] */
+.patient-card { display: flex; flex-direction: column; gap: var(--sp-3); padding: var(--sp-5); }
 .patient-card .row-top { display: flex; justify-content: space-between; align-items: center; }
-.patient-card .hn { font-size: var(--text-label); color: var(--text-muted); font-weight: 600; }
-.patient-card .name { font-size: var(--text-h2); font-weight: 700; margin: 0; }
-.patient-card .meta { color: var(--text-secondary); font-size: var(--text-label); margin: -4px 0 0; }
+.patient-card .hn { font-size: var(--text-hn-label); letter-spacing: 0.3px; color: var(--text-tertiary); font-weight: 500; }
+.patient-card .name { font-size: var(--text-h2); font-weight: 600; margin: 0; }
+.patient-card .meta { color: var(--text-secondary); font-size: var(--text-meta); margin: -4px 0 0; }
 .mini-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--sp-2); }
-.mini-stat { border-radius: var(--radius-control); padding: var(--sp-2); text-align: center; }
-.mini-stat .v { display: block; font-weight: 700; font-size: var(--text-data-value); }
-.mini-stat .k { display: block; font-size: 0.6875rem; color: var(--text-secondary); }
-.mini-stat.safe { background: var(--risk-safe-bg); color: var(--risk-safe); }
-.mini-stat.safe .k { color: var(--risk-safe); opacity: .8; }
-.mini-stat.critical { background: var(--risk-critical-bg); color: var(--risk-critical); }
-.mini-stat.critical .k { color: var(--risk-critical); opacity: .8; }
+.mini-stat { border-radius: var(--radius-control); padding: 6px var(--sp-2); text-align: center; border: 1px solid; }
+.mini-stat .v { display: block; font-weight: 400; font-size: var(--text-data-value); font-variant-numeric: tabular-nums; }
+.mini-stat .k { display: block; font-size: 0.6875rem; }
+.mini-stat.safe { background: var(--lab-safe-bg); color: var(--lab-safe); border-color: var(--lab-safe-border); }
+.mini-stat.critical { background: var(--lab-critical-bg); color: var(--lab-critical); border-color: var(--lab-critical-border); }
 .patient-card .footer-row { display: flex; justify-content: space-between; align-items: center; font-size: var(--text-label); }
-.patient-card .actions { display: flex; gap: var(--sp-2); }
+.patient-card .footer-row a { font-size: var(--text-label-strong); font-weight: 600; color: var(--primary); } /* [sourced] "ดูประวัติ →" */
+.patient-card .actions { display: flex; gap: var(--sp-2); flex-wrap: wrap; }
 
 /* ==========================================================================
-   Progress bar / risk meter — §3.4
+   Progress bar / risk meter — §3.5 [extrapolated ทั้งหมด]
    ========================================================================== */
 .risk-meter { margin-bottom: var(--sp-4); }
 .risk-meter .rm-head { display: flex; justify-content: space-between; font-size: var(--text-label); margin-bottom: 6px; }
@@ -227,35 +335,45 @@ h1.text-display, .text-display { font-size: var(--text-display); font-weight: 70
 .risk-meter .rm-head .pct { font-weight: 700; }
 .rm-track { background: var(--border); border-radius: var(--radius-pill); height: 10px; overflow: hidden; }
 .rm-fill { height: 100%; border-radius: var(--radius-pill); }
-.rm-fill.critical { background: var(--risk-critical); }
-.rm-fill.warning { background: var(--risk-warning); }
-.rm-fill.caution { background: var(--risk-caution); }
-.rm-fill.safe { background: var(--risk-safe); }
-.pct.critical { color: var(--risk-critical); }
-.pct.warning { color: var(--risk-warning); }
-.pct.caution { color: var(--risk-caution); }
-.pct.safe { color: var(--risk-safe); }
+.rm-fill.critical { background: var(--fill-critical); }
+.rm-fill.warning { background: var(--fill-warning); }
+.rm-fill.caution { background: var(--fill-caution); }
+.rm-fill.safe { background: var(--fill-safe); }
+.pct.critical { color: var(--fill-critical); }
+.pct.warning { color: var(--fill-warning); }
+.pct.caution { color: var(--fill-caution); }
+.pct.safe { color: var(--fill-safe); }
+.pct.unknown { color: var(--text-muted); font-weight: 600; }
+.rm-track.unknown { background: repeating-linear-gradient(135deg, var(--border), var(--border) 4px, var(--surface-subtle) 4px, var(--surface-subtle) 8px); }
+@media (max-width: 639px) {
+  .risk-meter .grid-2 { grid-template-columns: 1fr; }
+  .rm-track { height: 12px; } /* §5.3 */
+}
 
 /* ==========================================================================
-   Trend table — §3.5
+   Trend table — §3.4/§5.2
    ========================================================================== */
 .trend-table { width: 100%; border-collapse: collapse; font-size: var(--text-label); }
 .trend-table th, .trend-table td { padding: var(--sp-2) var(--sp-3); text-align: center; }
 .trend-table th:first-child, .trend-table td:first-child { text-align: left; }
 .trend-table thead th { color: var(--text-secondary); font-weight: 600; border-bottom: 1px solid var(--border); }
-.trend-table thead .visit-date { display: block; font-weight: 400; color: var(--text-muted); }
+.trend-table thead .visit-date { display: block; font-weight: 400; color: var(--text-tertiary); }
 .trend-table tbody tr { border-bottom: 1px solid var(--border); }
 .trend-table tbody tr:last-child { border-bottom: none; }
 .trend-table td.param-name { font-weight: 500; color: var(--text-secondary); }
-.trend-table td.val { font-weight: 700; border-radius: var(--radius-control); }
-.trend-table td.val.safe { background: var(--risk-safe-bg); color: var(--risk-safe); }
+.trend-table td.val { font-weight: 400; border-radius: var(--radius-control); font-variant-numeric: tabular-nums; }
+.trend-table td.val.safe { background: var(--lab-safe-bg); color: var(--lab-safe); }
 .trend-table td.val.caution { background: var(--risk-caution-bg); color: var(--risk-caution); }
-.trend-table td.val.critical { background: var(--risk-critical-bg); color: var(--risk-critical); }
+.trend-table td.val.critical { background: var(--lab-critical-bg); color: var(--lab-critical); }
 .trend-table td.trend { color: var(--text-muted); font-weight: 700; }
 .table-scroll { overflow-x: auto; }
+@media (max-width: 639px) {
+  .table-scroll { overflow-x: auto; }
+  .trend-table th:first-child, .trend-table td:first-child { position: sticky; left: 0; background: var(--surface); }
+}
 
 /* ==========================================================================
-   Visit tabs — §3.6
+   Visit tabs — §3.6 [extrapolated ทั้งหมด]
    ========================================================================== */
 .visit-tabs { display: flex; gap: var(--sp-2); margin-bottom: var(--sp-5); flex-wrap: wrap; }
 .visit-tab {
@@ -267,45 +385,51 @@ h1.text-display, .text-display { font-size: var(--text-display); font-weight: 70
   cursor: pointer;
   font-family: inherit;
   min-width: 100px;
+  color: var(--text-secondary);
 }
 .visit-tab .vt-title { display: block; font-weight: 700; font-size: var(--text-label); }
 .visit-tab .vt-date { display: block; font-size: 0.6875rem; opacity: 0.85; }
-.visit-tab.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+.visit-tab.active { background: var(--primary-active); border-color: var(--primary-active); color: #fff; }
 .visit-tab:not(.active) .vt-date { color: var(--text-muted); }
 
 .visit-panel { display: none; }
 .visit-panel.active { display: block; }
+@media (max-width: 639px) {
+  .visit-tabs { flex-wrap: nowrap; overflow-x: auto; scroll-snap-type: x proximity; padding-bottom: 4px; }
+  .visit-tab { flex: 0 0 auto; min-height: 44px; scroll-snap-align: center; }
+}
 
 /* ==========================================================================
-   Callout / Alert box — §3.7
+   Callout / Alert box — §3.7 [extrapolated ทั้งหมด] (radius 12px, ไม่มีเส้นขอบซ้ายหนา)
    ========================================================================== */
-.callout { border-radius: var(--radius-box); padding: var(--sp-5); border-left: 4px solid; }
+.callout { border-radius: var(--radius-subcard); padding: var(--sp-5); }
 .callout h3 { margin: 0 0 var(--sp-2); font-size: var(--text-h2); }
 .callout ul { margin: 0; padding-left: var(--sp-5); }
 .callout li { margin-bottom: var(--sp-1); font-size: var(--text-label); }
-.callout-risk { background: var(--risk-critical-bg); border-color: var(--risk-critical); }
+.callout-risk { background: var(--risk-critical-bg); }
 .callout-risk h3 { color: var(--risk-critical); }
-.callout-recommend { background: var(--primary-soft-bg); border-color: var(--primary); }
-.callout-recommend h3 { color: var(--primary); }
-.callout-info { background: var(--primary-soft-bg); border-color: var(--primary); }
-.callout-info h3 { color: var(--primary); font-size: var(--text-label); }
-.callout-note { background: var(--risk-caution-bg); border-color: var(--risk-caution); }
+.callout-recommend { background: var(--primary-tint-bg); }
+.callout-recommend h3 { color: var(--primary-tint-900); }
+.callout-info { background: var(--lab-safe-bg); }
+.callout-info h3 { color: var(--risk-safe); font-size: var(--text-label); }
+.callout-info { background: var(--risk-safe-bg); }
+.callout-note { background: var(--risk-caution-bg); }
 .callout-note h3 { color: var(--risk-caution); font-size: var(--text-label); }
 .callout p { margin: 0; font-size: var(--text-label); }
-.callout-safe { background: var(--risk-safe-bg); border-color: var(--risk-safe); }
+.callout-safe { background: var(--risk-safe-bg); }
 .callout-safe h3 { color: var(--risk-safe); }
 
 /* ==========================================================================
-   Forms / Lookup box — §3.8
+   Forms / Lookup box — §3.9
    ========================================================================== */
 .field-label { display: block; font-size: var(--text-label); font-weight: 600; margin-bottom: var(--sp-2); color: var(--text-secondary); }
 .input {
   width: 100%;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-input); /* [sourced] เข้มกว่าเส้นขอบการ์ดหนึ่งระดับ */
   border-radius: var(--radius-control);
   padding: var(--sp-2) var(--sp-3);
   font-family: inherit;
-  font-size: var(--text-body);
+  font-size: var(--text-meta);
   background: var(--surface);
   color: var(--text-primary);
 }
@@ -315,48 +439,58 @@ h1.text-display, .text-display { font-size: var(--text-display); font-weight: 70
 .help-icon {
   display: inline-flex; align-items: center; justify-content: center;
   width: 20px; height: 20px; border-radius: 50%;
-  border: 1px solid var(--border); color: var(--text-muted);
-  font-size: 0.75rem; font-weight: 700; cursor: help;
+  border: 1px solid var(--border); color: var(--text-secondary);
+  font-size: var(--text-button-sm); font-weight: 500; cursor: help;
+  background: var(--surface);
 }
 .card-title-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--sp-3); }
+@media (max-width: 639px) {
+  .input, .help-icon, .btn { min-height: 44px; }
+}
 
 /* ==========================================================================
-   Patient header — §3.9
+   Patient header — §3.10 [extrapolated ทั้งหมด]
    ========================================================================== */
 .back-link { font-size: var(--text-label); display: inline-block; margin-bottom: var(--sp-3); }
 .patient-header-top { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--sp-6); flex-wrap: wrap; }
 .patient-actions { display: flex; gap: var(--sp-2); margin: var(--sp-3) 0; flex-wrap: wrap; }
-.patient-meta { color: var(--text-secondary); font-size: var(--text-label); margin: var(--sp-1) 0; }
+.patient-meta { color: var(--text-secondary); font-size: var(--text-meta); margin: var(--sp-1) 0; }
 .patient-tags { display: flex; gap: var(--sp-2); margin-top: var(--sp-3); flex-wrap: wrap; align-items: center; }
 
 .risk-summary-card {
-  border-radius: var(--radius-box);
+  border-radius: var(--radius-card);
   padding: var(--sp-4) var(--sp-5);
   min-width: 220px;
   text-align: right;
 }
-.risk-summary-card.level-critical { background: var(--risk-warning-bg); border: 1px solid var(--risk-warning); }
-.risk-summary-card.level-safe { background: var(--risk-safe-bg); border: 1px solid var(--risk-safe); }
+.risk-summary-card.level-critical { background: var(--risk-warning-bg); border: 1px solid var(--risk-warning-border); }
+.risk-summary-card.level-safe { background: var(--risk-safe-bg); border: 1px solid var(--risk-safe-border); }
 .risk-summary-card .rsc-eyebrow { color: var(--text-secondary); }
 .risk-summary-card .rsc-level { font-size: var(--text-h1); font-weight: 700; margin: var(--sp-1) 0; }
 .risk-summary-card.level-critical .rsc-level { color: var(--risk-warning); }
 .risk-summary-card.level-safe .rsc-level { color: var(--risk-safe); }
 .risk-summary-card .rsc-line { font-size: var(--text-label); color: var(--text-secondary); }
 .risk-summary-card .rsc-line b { color: var(--text-primary); }
+@media (max-width: 639px) {
+  /* §5.4 — Risk Assessment card ต้องตกลงมาอยู่ใต้ชื่อผู้ป่วยทันที เต็มความกว้าง */
+  .patient-header-top { flex-direction: column; align-items: stretch; }
+  .risk-summary-card { min-width: 0; text-align: left; order: 2; }
+}
 
 /* ==========================================================================
-   Visit detail 3-column layout
+   Visit detail 3-column layout — §5.2 (คลินิก → แล็บ → วินิจฉัย บนมือถือ)
    ========================================================================== */
 .visit-detail-grid { display: grid; grid-template-columns: 1fr 1fr 1.2fr; gap: var(--sp-5); }
-@media (max-width: 900px) { .visit-detail-grid { grid-template-columns: 1fr; } }
+@media (max-width: 1023px) { .visit-detail-grid { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 639px) { .visit-detail-grid { grid-template-columns: 1fr; } }
 .kv-row { display: flex; justify-content: space-between; font-size: var(--text-label); padding: 4px 0; border-bottom: 1px solid var(--border); }
 .kv-row:last-child { border-bottom: none; }
-.lab-chip { border-radius: var(--radius-control); padding: var(--sp-2); margin-bottom: var(--sp-2); }
-.lab-chip .lv { font-weight: 700; }
+.lab-chip { border-radius: var(--radius-control); padding: 6px var(--sp-2); margin-bottom: var(--sp-2); border: 1px solid; }
+.lab-chip .lv { font-weight: 700; font-variant-numeric: tabular-nums; }
 .lab-chip .lk { display: block; font-size: 0.6875rem; }
-.lab-chip.safe { background: var(--risk-safe-bg); color: var(--risk-safe); }
-.lab-chip.caution { background: var(--risk-caution-bg); color: var(--risk-caution); }
-.lab-chip.critical { background: var(--risk-critical-bg); color: var(--risk-critical); }
+.lab-chip.safe { background: var(--lab-safe-bg); color: var(--lab-safe); border-color: var(--lab-safe-border); }
+.lab-chip.caution { background: var(--risk-caution-bg); color: var(--risk-caution); border-color: var(--risk-caution-border); }
+.lab-chip.critical { background: var(--lab-critical-bg); color: var(--lab-critical); border-color: var(--lab-critical-border); }
 .lab-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-2); }
 .dx-row { display: flex; justify-content: space-between; align-items: center; padding: var(--sp-2) 0; border-bottom: 1px solid var(--border); font-size: var(--text-label); }
 .dx-row:last-child { border-bottom: none; }
@@ -364,6 +498,9 @@ h1.text-display, .text-display { font-size: var(--text-display); font-weight: 70
 .med-item:last-child { border-bottom: none; }
 .med-item .med-name { font-weight: 700; display: block; }
 .med-item .med-dose { color: var(--text-secondary); }
+
+/* Clinical info sub-card — §3.4 [extrapolated] */
+.subcard { background: var(--surface-subtle); border-radius: var(--radius-subcard); padding: var(--sp-4); }
 
 /* ==========================================================================
    Login page
@@ -375,11 +512,14 @@ h1.text-display, .text-display { font-size: var(--text-display); font-weight: 70
 .login-panel { display: none; }
 .login-panel.active { display: block; }
 .field { margin-bottom: var(--sp-4); }
-.status-banner { border-radius: var(--radius-control); padding: var(--sp-3); font-size: var(--text-label); margin-bottom: var(--sp-4); display: none; }
+.status-banner { border-radius: var(--radius-control); padding: var(--sp-3); font-size: var(--text-label); margin-bottom: var(--sp-4); display: none; border: 1px solid; }
 .status-banner.show { display: block; }
-.status-banner.warn { background: var(--risk-caution-bg); color: var(--risk-caution); border: 1px solid var(--risk-caution); }
-.status-banner.error { background: var(--risk-critical-bg); color: var(--risk-critical); border: 1px solid var(--risk-critical); }
+.status-banner.warn { background: var(--risk-caution-bg); color: var(--risk-caution); border-color: var(--risk-caution-border); }
+.status-banner.error { background: var(--risk-critical-bg); color: var(--risk-critical); border-color: var(--risk-critical-border); }
 .sim-controls { margin-top: var(--sp-6); border-top: 1px dashed var(--border); padding-top: var(--sp-4); }
+@media (max-width: 639px) {
+  .login-tab { min-height: 44px; }
+}
 
 /* ==========================================================================
    Criteria review page
@@ -387,9 +527,12 @@ h1.text-display, .text-display { font-size: var(--text-display); font-weight: 70
 .criteria-table { width: 100%; border-collapse: collapse; font-size: var(--text-label); }
 .criteria-table th, .criteria-table td { padding: var(--sp-3); border-bottom: 1px solid var(--border); text-align: left; }
 .criteria-table thead th { color: var(--text-secondary); font-weight: 600; }
-.status-pill { display: inline-flex; padding: 2px var(--sp-3); border-radius: var(--radius-pill); font-size: 0.75rem; font-weight: 600; }
-.status-pill.pending { background: var(--risk-caution-bg); color: var(--risk-caution); }
-.status-pill.approved { background: var(--risk-safe-bg); color: var(--risk-safe); }
+.status-pill { display: inline-flex; padding: var(--sp-1) var(--sp-3); border-radius: var(--radius-pill); font-size: 0.75rem; font-weight: 600; border: 1px solid; }
+.status-pill.pending { background: var(--risk-caution-bg); color: var(--risk-caution); border-color: var(--risk-caution-border); }
+.status-pill.approved { background: var(--risk-safe-bg); color: var(--risk-safe); border-color: var(--risk-safe-border); }
+@media (max-width: 639px) {
+  .criteria-table { display: block; overflow-x: auto; }
+}
 
 /* ==========================================================================
    Access denied
@@ -398,14 +541,31 @@ h1.text-display, .text-display { font-size: var(--text-display); font-weight: 70
 .denied-icon { font-size: 48px; }
 
 /* ==========================================================================
-   Footer disclaimer — §4.7
+   Footer disclaimer — §6.6 [sourced: ข้อความเทาธรรมดา ไม่มีแถบพื้นหลังเข้ม]
    ========================================================================== */
 .footer-disclaimer {
-  background: var(--surface-footer);
-  color: #9CA3AF;
+  background: transparent;
+  color: var(--text-tertiary);
   text-align: center;
   font-size: var(--text-label);
   padding: var(--sp-4);
+}
+
+/* ==========================================================================
+   Sticky bottom action bar บนมือถือ — §5.2 (ปุ่ม action รองของหน้ารายละเอียดผู้ป่วย)
+   ========================================================================== */
+@media (max-width: 639px) {
+  .patient-actions.bottom-bar-mobile {
+    position: fixed;
+    left: 0; right: 0; bottom: 0;
+    margin: 0;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    padding: var(--sp-2) var(--sp-4);
+    box-shadow: 0 -1px 4px rgba(0,0,0,0.06);
+    z-index: 40;
+    justify-content: center;
+  }
 }
 
 /* ==========================================================================
@@ -414,7 +574,7 @@ h1.text-display, .text-display { font-size: var(--text-display); font-weight: 70
 .journey-group { margin-bottom: var(--sp-8); }
 .journey-group h2 { font-size: var(--text-h1); border-bottom: 1px solid var(--border); padding-bottom: var(--sp-2); }
 .index-links { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--sp-3); }
-.index-links li { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-box); padding: var(--sp-4); }
+.index-links li { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-card); padding: var(--sp-4); box-shadow: var(--shadow-card); }
 .index-links a { font-weight: 700; font-size: var(--text-body); }
 .index-links .desc { display: block; color: var(--text-secondary); font-size: var(--text-label); margin-top: 4px; }
-.index-links .codes { display: block; color: var(--text-muted); font-size: 0.75rem; margin-top: 4px; }
+.index-links .codes { display: block; color: var(--text-tertiary); font-size: 0.75rem; margin-top: 4px; }

@@ -12,7 +12,7 @@
   <strong>Prototype v1</strong>
   <a href="index.html">← สารบัญทุกหน้าจอ</a>
   <span>หน้านี้: เข้าสู่ระบบ (Journey 3)</span>
-  <span class="proto-covers">ครอบคลุม: FR-11, FR-12, FR-13, NFR-06, NFR-07</span>
+  <span class="proto-covers">ครอบคลุม: FR-11, FR-12, FR-13, NFR-06, NFR-07, NFR-08</span>
 </div>
 
 <div class="login-wrap">
@@ -41,6 +41,10 @@
     <div id="banner-no-provider" class="status-banner error">
       ✕ เข้าสู่ระบบด้วย Health ID สำเร็จ แต่ไม่พบข้อมูล Provider ID ผูกกับบัญชีนี้ — บัญชีนี้อาจยังไม่ได้ลงทะเบียน
       Provider ID กับกระทรวงสาธารณสุข กรุณาเข้าสู่ระบบด้วย HosXP แทน หรือติดต่อผู้ดูแลระบบ
+    </div>
+    <div id="banner-hosxp-down" class="status-banner error">
+      ✕ ไม่สามารถเชื่อมต่อฐานข้อมูล HosXP เพื่อตรวจสอบ credential ได้ในขณะนี้ (NFR-08) — กรุณาลองใหม่ภายหลัง
+      หรือติดต่อผู้ดูแลระบบ
     </div>
 
     <!-- Provider ID panel: ไม่มีช่องกรอก Provider ID/รหัสผ่านในหน้านี้ เพราะต้องยืนยันตัวตนบนหน้าเว็บของ
@@ -113,6 +117,7 @@
       <button type="button" class="btn btn-secondary btn-sm" onclick="simulate('provider-down')">จำลอง: ระบบ Health ID ล่ม (NFR-07)</button>
       <button type="button" class="btn btn-secondary btn-sm" onclick="simulate('auth-fail')">จำลอง: ยกเลิก/ยืนยันตัวตนไม่สำเร็จ</button>
       <button type="button" class="btn btn-secondary btn-sm" onclick="simulate('no-provider')">จำลอง: ไม่พบ Provider ID (error 400)</button>
+      <button type="button" class="btn btn-secondary btn-sm" onclick="simulate('hosxp-down')">จำลอง: เชื่อมต่อ HosXP ไม่ได้ (NFR-08)</button>
       <button type="button" class="btn btn-secondary btn-sm" onclick="simulate('reset')">รีเซ็ต</button>
     </div>
   </div>
@@ -138,7 +143,7 @@
 
 <script>
 function hideAllBanners() {
-  ['banner-provider-down', 'banner-auth-fail', 'banner-no-provider'].forEach(function (id) {
+  ['banner-provider-down', 'banner-auth-fail', 'banner-no-provider', 'banner-hosxp-down'].forEach(function (id) {
     document.getElementById(id).classList.remove('show');
   });
 }
@@ -194,9 +199,17 @@ function simulate(kind) {
   } else if (kind === 'no-provider') {
     /* กรณีเฉพาะจากคู่มือ Provider ID: ยืนยันตัวตนที่ Health ID "สำเร็จ" (ได้ access_token แล้ว)
        แต่การตรวจสอบสิทธิ์ Provider ID คืน HTTP 400 "this user has no provider id" — คนละกรณีกับ
-       auth-fail เพราะ Health ID auth ผ่านแล้ว เพียงแต่บัญชีนี้ไม่ได้ผูก Provider ID ไว้ */
-    selectMethod('provider');
+       auth-fail เพราะ Health ID auth ผ่านแล้ว เพียงแต่บัญชีนี้ไม่ได้ผูก Provider ID ไว้ ตาม
+       user-journey.md Journey 3 node E2 ต้องพาผู้ใช้ไปกรอก HosXP ตรงๆ ทันที (ไม่ใช่วนกลับไป
+       เลือกวิธีใหม่แบบ auth-fail) */
+    selectMethod('hosxp');
     document.getElementById('banner-no-provider').classList.add('show');
+  } else if (kind === 'hosxp-down') {
+    /* NFR-08: เชื่อมต่อฐานข้อมูล HOSXP ไม่ได้ระหว่างตรวจสอบ credential login (จุดที่ 3 จาก 3 จุด
+       ที่ backlog.md ระบุไว้ — อีก 2 จุดคือการดึงข้อมูลผู้ป่วย/ประวัติใน patient-list.html และ
+       patient-detail-*.html) */
+    selectMethod('hosxp');
+    document.getElementById('banner-hosxp-down').classList.add('show');
   }
 }
 

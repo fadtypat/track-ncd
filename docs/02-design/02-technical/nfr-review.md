@@ -6,15 +6,17 @@
 [[detailed-design/connect-identify-patient-hosxp|detailed-design/]] **เป็นงานตรวจสอบและรายงานเท่านั้น
 — ไม่มีการแก้ไขเอกสารเชิงเทคนิคใดๆ ในงานนี้**
 
-ตรวจสอบล่าสุด: 2026-08-26 (ครอบคลุม NFR-01–NFR-08 ทั้ง 8 ข้อ รวม NFR-08 ที่เพิ่งถูกเพิ่มเข้า backlog
-ในวันเดียวกันนี้) เทียบกับเอกสารเชิงเทคนิคทั้งหมดที่เพิ่งสร้าง/อัปเดตเสร็จใหม่ในวันเดียวกัน
+ตรวจสอบล่าสุด: 2026-08-27 (ครอบคลุม NFR-01–NFR-08 ทั้ง 8 ข้อ) เทียบกับเอกสารเชิงเทคนิคทั้งหมด — รอบนี้
+ตรวจซ้ำหลังจาก [[api-spec|api-spec.md]] เพิ่ม OP-12/OP-13/OP-14 และ
+[[detailed-design/access-control-audit-log|detailed-design/access-control-audit-log.md]] ถูกอัปเดตให้
+ครอบคลุม OP-12/13/14 เมื่อ 2026-08-26 เพื่อปิดช่องว่าง NFR-02 ที่เคยตรวจพบในรอบก่อนหน้า (2026-08-26)
 
 ## สรุปสถานะ
 
 | รหัส NFR | คำอธิบายสั้น | สถานะ | เอกสาร/ส่วนที่พบ | สิ่งที่ยังขาด | แนะนำให้รันต่อ |
 |---|---|---|---|---|---|
 | NFR-01 | Security: เชื่อมต่อ HOSXP แบบ read-only เท่านั้น | **รองรับแล้ว** | [[architecture#NFR Mapping\|architecture.md § NFR Mapping]], [[architecture#Component Diagram\|§ Component Diagram]] (หลักการ "มีเพียง HOSXP Access Orchestrator และ Authentication เท่านั้นที่เชื่อมตรง"); [[api-spec#OP-03 เข้าสู่ระบบด้วยบัญชี HOSXP\|api-spec.md § OP-03]], [[api-spec#OP-05 ดึงข้อมูลผู้ป่วยตาม HN\|§ OP-05]], [[api-spec#OP-06 ดึงประวัติ visit และผล lab 3 รายการล่าสุด\|§ OP-06]]; [[db-spec#6. Business Rules ที่กระทบโครงสร้างข้อมูล\|db-spec.md § Business Rules]] (ห้าม operation ใดเขียน/แก้ไข/ลบ entity กลุ่ม B); [[detailed-design/connect-identify-patient-hosxp#4. Edge Case และวิธีจัดการ\|detailed-design/connect-identify-patient-hosxp.md § Edge Case]], [[detailed-design/access-control-audit-log#4. Edge Case และวิธีจัดการ\|detailed-design/access-control-audit-log.md § Edge Case]], [[detailed-design/login-provider-id-hosxp\|detailed-design/login-provider-id-hosxp.md OP-03]] | ไม่มี | — |
-| NFR-02 | Security/Privacy: จำกัดสิทธิ์การเข้าถึงข้อมูลผู้ป่วย | **รองรับบางส่วน** | [[architecture#NFR Mapping\|architecture.md § NFR Mapping]] (component รับผิดชอบ = Authentication & Authorization); [[api-spec#OP-04 ตรวจสอบสิทธิ์การเข้าถึงข้อมูลผู้ป่วย\|api-spec.md § OP-04]] (ตรวจสอบสิทธิ์ก่อนทุก request); [[db-spec#2.3 PatientAccessGrant (สิทธิ์การเข้าถึงข้อมูลผู้ป่วย)\|db-spec.md § PatientAccessGrant]]; [[detailed-design/connect-identify-patient-hosxp#4. Edge Case และวิธีจัดการ\|detailed-design/connect-identify-patient-hosxp.md § Edge Case]], [[detailed-design/access-control-audit-log\|detailed-design/access-control-audit-log.md]] | ฝั่ง "ตรวจสอบ/ปฏิเสธสิทธิ์" (OP-04) ออกแบบครบและมี edge case รองรับดี แต่ฝั่ง "กำหนดสิทธิ์" ยังขาดหายทั้งหมด — **ไม่มี operation ใดใน `api-spec.md` ที่สร้าง/ปรับปรุง/เพิกถอน `PatientAccessGrant`** (ไม่มี "มอบสิทธิ์เข้าถึงข้อมูลผู้ป่วย" หรือเทียบเท่า) แม้ `db-spec.md` จะนิยาม entity และ attribute "สถานะสิทธิ์" (มีผลใช้งาน/ถูกเพิกถอน) ไว้ชัดเจนแล้วก็ตาม ทำให้ไม่มีทางกำหนดจริงว่าใครมีสิทธิ์เข้าถึงผู้ป่วยรายใดได้ในระดับ operation contract — ช่องว่างนี้ถูกตรวจพบและบันทึกไว้แล้วเองใน [[detailed-design/access-control-audit-log#3. State Diagram — PatientAccessGrant.สถานะสิทธิ์\|detailed-design/access-control-audit-log.md § หมายเหตุช่องว่างที่พบระหว่างออกแบบ]] | **`sync-api-db`** — เพิ่ม operation จัดการ `PatientAccessGrant` ให้ครบวงจร (สร้าง/ปรับปรุง/เพิกถอนสิทธิ์) |
+| NFR-02 | Security/Privacy: จำกัดสิทธิ์การเข้าถึงข้อมูลผู้ป่วย | **รองรับแล้ว** | [[architecture#NFR Mapping\|architecture.md § NFR Mapping]] (component รับผิดชอบ = Authentication & Authorization); [[api-spec#OP-04 ตรวจสอบสิทธิ์การเข้าถึงข้อมูลผู้ป่วย\|api-spec.md § OP-04]] (ฝั่ง enforcement — ตรวจสอบสิทธิ์ก่อนทุก request), [[api-spec#OP-12 มอบสิทธิ์เข้าถึงข้อมูลผู้ป่วย\|§ OP-12]], [[api-spec#OP-13 ปรับปรุงขอบเขตสิทธิ์เข้าถึงข้อมูลผู้ป่วย\|§ OP-13]], [[api-spec#OP-14 เพิกถอนสิทธิ์เข้าถึงข้อมูลผู้ป่วย\|§ OP-14]] (ฝั่ง provisioning — สร้าง/ปรับปรุง/เพิกถอนสิทธิ์ ครบวงจรแล้ว); [[db-spec#2.3 PatientAccessGrant (สิทธิ์การเข้าถึงข้อมูลผู้ป่วย)\|db-spec.md § PatientAccessGrant]], [[db-spec#6. Business Rules ที่กระทบโครงสร้างข้อมูล\|db-spec.md § Business Rules]] ("ถูกเพิกถอน" เป็นสถานะสุดท้าย ห้าม reactivate); [[detailed-design/connect-identify-patient-hosxp#4. Edge Case และวิธีจัดการ\|detailed-design/connect-identify-patient-hosxp.md § Edge Case]], [[detailed-design/access-control-audit-log#1.2 มอบ/ปรับปรุง/เพิกถอนสิทธิ์เข้าถึงข้อมูลผู้ป่วย (Provisioning — OP-12/OP-13/OP-14)\|detailed-design/access-control-audit-log.md § 1.2]], [[detailed-design/access-control-audit-log#3. State Diagram — PatientAccessGrant.สถานะสิทธิ์\|§ 3 State Diagram]], [[detailed-design/access-control-audit-log#4. Edge Case และวิธีจัดการ\|§ 4 Edge Case]] | ไม่มีช่องว่างระดับเอกสารเชิงเทคนิค (architecture/api-spec/db-spec/detailed-design) — หมายเหตุนอกขอบเขตของ NFR review นี้: [[detailed-design/access-control-audit-log|detailed-design/access-control-audit-log.md]] ระบุเองว่า `test-cases/access-control-audit-log.md` ยังไม่มี test case ครอบคลุมฝั่ง provisioning (OP-12/13/14) เป็นช่องว่างด้าน test-plan ไม่ใช่ด้านการออกแบบ | ไม่มี (ด้านออกแบบ) — หากต้องการปิดช่องว่าง test case ฝั่ง provisioning ให้รัน `sync-test-plan` แยกต่างหาก (นอกขอบเขต NFR review นี้) |
 | NFR-03 | Performance: แสดงผลรวดเร็วเพียงพอต่อ workflow ตรวจผู้ป่วย | **รองรับแล้ว** | [[architecture#NFR Mapping\|architecture.md § NFR Mapping]] (จำกัดปริมาณข้อมูลที่ดึงเฉพาะ 3 visit ล่าสุดที่มีผล lab); [[api-spec#OP-06 ดึงประวัติ visit และผล lab 3 รายการล่าสุด\|api-spec.md § OP-06]]; [[detailed-design/visit-history-lab-trend#4. Edge Case และวิธีจัดการ\|detailed-design/visit-history-lab-trend.md § Edge Case]] (แถว NFR-03 ระบุชัดว่าดึงเฉพาะ LabResult ของ 3 visit ที่ถูกเลือกเท่านั้น) | ไม่มีตัวเลข SLA เจาะจง (เช่น เวลาตอบสนองสูงสุดกี่วินาที) แต่เป็นเรื่องที่ต้องรอ [[technology-stack]] ตามที่ [[architecture#ประเด็นรอตัดสินใจ\|architecture.md § ประเด็นรอตัดสินใจ]] ระบุไว้แล้วอย่างมีเหตุผล — ไม่ถือเป็นช่องว่างของการออกแบบระดับ logical ปัจจุบัน | — (รอ `technology-stack.md` ตามที่ระบุไว้แล้ว ไม่ใช่ช่องว่างที่ต้อง sync เพิ่มตอนนี้) |
 | NFR-04 | Reliability/Data Accuracy: เกณฑ์คลินิกต้องผ่านการรับรองจากบุคลากรทางการแพทย์ | **รองรับแล้ว** | [[architecture#NFR Mapping\|architecture.md § NFR Mapping]]; [[api-spec#OP-07 วิเคราะห์ความเสี่ยงโรคแทรกซ้อนของ visit\|api-spec.md § OP-07]], [[api-spec#OP-08 ดึงรายการเกณฑ์ทางคลินิกเพื่อทบทวน\|§ OP-08]], [[api-spec#OP-10 รับรองเกณฑ์ทางคลินิก\|§ OP-10]]; [[db-spec#6. Business Rules ที่กระทบโครงสร้างข้อมูล\|db-spec.md § Business Rules]] (สถานะเกณฑ์เริ่มต้นต้องเป็น "รอรับรอง" เสมอ); [[detailed-design/clinical-risk-criteria#3. State Diagram — ClinicalCriteria.สถานะการรับรอง\|detailed-design/clinical-risk-criteria.md § State Diagram]], [[detailed-design/complication-risk-analysis#4. Edge Case และวิธีจัดการ\|detailed-design/complication-risk-analysis.md § Edge Case]] (ยืนยันว่า OP-07 กรองเฉพาะเกณฑ์สถานะ "รับรองแล้ว") | ไม่มี | — |
 | NFR-05 | Auditability: บันทึก log การเข้าถึงข้อมูลผู้ป่วย | **รองรับแล้ว** | [[architecture#NFR Mapping\|architecture.md § NFR Mapping]]; [[api-spec#OP-11 บันทึก audit log การเข้าถึงข้อมูลผู้ป่วย\|api-spec.md § OP-11]]; [[db-spec#2.6 AuditLogEntry (บันทึกการเข้าถึงข้อมูลผู้ป่วย)\|db-spec.md § AuditLogEntry]] (append-only, ไม่มี operation ใดแก้ไข/ลบ); [[detailed-design/access-control-audit-log#4. Edge Case และวิธีจัดการ\|detailed-design/access-control-audit-log.md § Edge Case]], [[detailed-design/connect-identify-patient-hosxp#1. Sequence Diagram\|detailed-design/connect-identify-patient-hosxp.md § Sequence Diagram]] (เรียก OP-11 ทั้งกรณีสำเร็จและถูกปฏิเสธ) | ไม่มี | — |
@@ -24,24 +26,30 @@
 
 ## รายละเอียดช่องว่างที่พบ (Gap ที่ต้องติดตาม)
 
-### NFR-02 — ไม่มี operation กำหนด/เพิกถอนสิทธิ์เข้าถึงข้อมูลผู้ป่วย
+ไม่พบช่องว่างระดับเอกสารเชิงเทคนิค (architecture/api-spec/db-spec/detailed-design) ในรอบตรวจสอบนี้
+(2026-08-27) — NFR ทั้ง 8 ข้อ (NFR-01–NFR-08) มีสถานะ **รองรับแล้ว** ทั้งหมด
 
-- **อาการ**: [[db-spec#2.3 PatientAccessGrant (สิทธิ์การเข้าถึงข้อมูลผู้ป่วย)|db-spec.md § PatientAccessGrant]]
+### ประวัติ: NFR-02 — ไม่มี operation กำหนด/เพิกถอนสิทธิ์เข้าถึงข้อมูลผู้ป่วย (ปิดแล้ว 2026-08-26)
+
+- **อาการเดิม (ตรวจพบครั้งแรก 2026-08-26)**: [[db-spec#2.3 PatientAccessGrant (สิทธิ์การเข้าถึงข้อมูลผู้ป่วย)|db-spec.md § PatientAccessGrant]]
   นิยาม entity และ attribute "สถานะสิทธิ์" (มีผลใช้งาน/ถูกเพิกถอน) ไว้ครบ และ
   [[api-spec#OP-04 ตรวจสอบสิทธิ์การเข้าถึงข้อมูลผู้ป่วย|api-spec.md § OP-04]] มี operation สำหรับ
-  **อ่าน**ค่านี้เพื่อตรวจสอบสิทธิ์ก่อนทุก request แต่ไล่ทั้ง 11 operation ใน [[api-spec|api-spec.md]]
-  แล้วไม่พบ operation ใดที่**สร้าง/ปรับปรุง/เพิกถอน** PatientAccessGrant เลย
-- **ผลกระทบต่อเจตนารมณ์ของ NFR-02**: NFR-02 ต้องการ "จำกัดสิทธิ์การเข้าถึงข้อมูลผู้ป่วย" ซึ่งมี 2 ฝั่ง
-  คือ (ก) การตรวจสอบ/บังคับใช้สิทธิ์ (enforcement) และ (ข) การกำหนดว่าใครมีสิทธิ์อะไร (provisioning)
-  — ปัจจุบันออกแบบรองรับเฉพาะฝั่ง (ก) เท่านั้น ฝั่ง (ข) ยังไม่มีเอกสารเชิงเทคนิคใดรองรับเลย
-- **จุดที่ตรวจพบ/บันทึกไว้ก่อนหน้าแล้ว**:
-  [[detailed-design/access-control-audit-log#3. State Diagram — PatientAccessGrant.สถานะสิทธิ์|detailed-design/access-control-audit-log.md § 3]]
-  (หมายเหตุช่องว่างที่พบระหว่างออกแบบ) — ยืนยันตรงกับผลตรวจสอบรอบนี้
-- **คำแนะนำ**: รัน **`sync-api-db`** เพื่อพิจารณาเพิ่ม operation จัดการ PatientAccessGrant (เช่น
-  "มอบสิทธิ์เข้าถึงข้อมูลผู้ป่วย" / "เพิกถอนสิทธิ์เข้าถึงข้อมูลผู้ป่วย") ให้ [[api-spec|api-spec.md]]
-  ครบวงจรทั้ง enforcement และ provisioning — **ไม่ใช่การเพิ่ม FR/NFR ใหม่** (สเปกต้นทางไม่ได้ระบุกลไก
-  การมอบสิทธิ์เป็น requirement แยกต่างหาก NFR-02 เพียงต้องการให้ "จำกัดสิทธิ์" ได้จริงเท่านั้น) แต่เป็น
-  ช่องว่างระดับ operation contract ที่ควรเติมให้ครบก่อนจะถือว่า NFR-02 ได้รับการออกแบบรองรับสมบูรณ์
+  **อ่าน**ค่านี้เพื่อตรวจสอบสิทธิ์ก่อนทุก request แต่ไม่พบ operation ใดที่**สร้าง/ปรับปรุง/เพิกถอน**
+  PatientAccessGrant เลย — ฝั่ง provisioning ขาดหายทั้งหมด มีเฉพาะฝั่ง enforcement
+- **การปิดช่องว่าง (2026-08-26)**: [[api-spec|api-spec.md]] เพิ่ม
+  [[api-spec#OP-12 มอบสิทธิ์เข้าถึงข้อมูลผู้ป่วย|OP-12]] (สร้าง),
+  [[api-spec#OP-13 ปรับปรุงขอบเขตสิทธิ์เข้าถึงข้อมูลผู้ป่วย|OP-13]] (ปรับปรุงขอบเขตสิทธิ์) และ
+  [[api-spec#OP-14 เพิกถอนสิทธิ์เข้าถึงข้อมูลผู้ป่วย|OP-14]] (เพิกถอน) พร้อม
+  [[detailed-design/access-control-audit-log#1.2 มอบ/ปรับปรุง/เพิกถอนสิทธิ์เข้าถึงข้อมูลผู้ป่วย (Provisioning — OP-12/OP-13/OP-14)|detailed-design/access-control-audit-log.md § 1.2]]
+  (sequence diagram เต็ม), [[detailed-design/access-control-audit-log#3. State Diagram — PatientAccessGrant.สถานะสิทธิ์|§ 3 State Diagram]]
+  และ [[detailed-design/access-control-audit-log#4. Edge Case และวิธีจัดการ|§ 4 Edge Case]] (ครอบคลุม
+  กรณีสร้างซ้ำ, ข้อมูลไม่ครบ, ไม่พบสิทธิ์, ปรับปรุง/เพิกถอนซ้ำรายการที่ "ถูกเพิกถอน" แล้ว)
+- **ตรวจสอบซ้ำรอบนี้ (2026-08-27)**: ยืนยันว่า OP-12/13/14 และเอกสารประกอบครบถ้วน ครอบคลุมทั้ง
+  enforcement (OP-04) และ provisioning (OP-12/13/14) แล้ว ถือว่า NFR-02 **รองรับแล้ว** — ไม่มีช่องว่าง
+  ระดับเอกสารเชิงเทคนิคเหลืออยู่
+- **หมายเหตุนอกขอบเขต**: [[detailed-design/access-control-audit-log|detailed-design/access-control-audit-log.md]]
+  ระบุเองว่า `test-cases/access-control-audit-log.md` ยังไม่มี test case ครอบคลุมฝั่ง provisioning —
+  เป็นช่องว่างด้าน test-plan (แนะนำ `sync-test-plan`) ไม่ใช่ช่องว่างด้านการออกแบบที่ NFR review นี้ดูแล
 
 ## เอกสารอ้างอิง
 

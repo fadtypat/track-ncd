@@ -12,7 +12,7 @@
   <strong>Prototype v1</strong>
   <a href="index.html">← สารบัญทุกหน้าจอ</a>
   <span>หน้านี้: รายละเอียดผู้ป่วย — พบความเสี่ยง (Journey 1, branch L)</span>
-  <span class="proto-covers">ครอบคลุม: FR-02–FR-09, FR-10, NFR-01, NFR-03, NFR-05</span>
+  <span class="proto-covers">ครอบคลุม: FR-02–FR-09, FR-10, FR-15, NFR-01, NFR-03, NFR-05, NFR-08</span>
 </div>
 
 <div class="container">
@@ -24,15 +24,15 @@
       <h1 class="text-display">สมชาย ใจดี</h1>
       <div class="patient-actions">
         <button type="button" class="btn btn-secondary btn-sm" onclick="alert('Copy link (จำลอง): คัดลอก URL หน้านี้ — ไม่ฝังข้อมูลลับใน query string')">🔗 Copy link</button>
-        <button type="button" class="btn btn-secondary btn-sm" onclick="alert('Sync to HosXP (จำลอง — read-only เท่านั้น, NFR-01)')">🔄 Sync to HosXP</button>
-        <button type="button" class="btn btn-secondary btn-sm" onclick="window.location.href='patient-list.html'">🔎 เปิดผ่าน Lookup</button>
+        <button type="button" class="btn btn-secondary-tint-sky btn-sm" onclick="alert('Sync to HosXP (จำลอง — read-only เท่านั้น, NFR-01)')">🔄 Sync to HosXP</button>
+        <button type="button" class="btn btn-secondary-tint-indigo btn-sm" onclick="window.location.href='patient-list.html'">🔎 เปิดผ่าน Lookup</button>
       </div>
       <p class="patient-meta">HN HN-6500123 · เลขบัตร 1100700234567 · ชาย · อายุ 66 ปี</p>
       <p class="patient-meta">โทร: 081-234-5678 · 12/3 ถ.สุขุมวิท อ.เมือง จ.ชลบุรี</p>
       <div class="patient-tags">
         <span class="badge badge-disease">เบาหวาน+ความดัน</span>
-        <span class="badge badge-disease">+ ไขมันสูง (DLP)</span>
-        <span class="text-muted">ประวัติครอบครัว: บิดาเป็นเบาหวาน มารดาเป็นความดัน</span>
+        <span class="badge badge-disease-secondary">+ ไขมันสูง (DLP)</span>
+        <span class="badge badge-neutral">ประวัติครอบครัว: บิดาเป็นเบาหวาน มารดาเป็นความดัน</span>
       </div>
     </div>
 
@@ -50,9 +50,16 @@
         <h2 class="text-h2" style="margin:0;">🔗 จับ HN จาก HosXP</h2>
         <span class="help-icon" title="กรอก HN แล้วกดเปิดประวัติเพื่อดูผู้ป่วยรายอื่น">?</span>
       </div>
+      <div id="banner-hosxp-down-detail" class="status-banner error">
+        ✕ ไม่สามารถเชื่อมต่อฐานข้อมูล HosXP เพื่อดึงข้อมูล visit/ผลแล็บล่าสุดได้ในขณะนี้ (NFR-08) — กรุณาลองใหม่ภายหลัง
+        หรือติดต่อผู้ดูแลระบบ
+      </div>
       <div class="lookup-row">
         <input class="input" type="text" value="HN-6500123">
         <button type="button" class="btn btn-primary" onclick="window.location.href='patient-list.html'">เปิดประวัติ</button>
+      </div>
+      <div style="margin-top: var(--sp-3);">
+        <button type="button" class="btn btn-secondary btn-sm" onclick="simulateHosxpDownDetail()">จำลอง: เชื่อมต่อ HosXP ไม่ได้ (NFR-08)</button>
       </div>
     </div>
     <div class="callout callout-info">
@@ -90,8 +97,8 @@
           <div class="rm-track"><div class="rm-fill critical" style="width:60%"></div></div>
         </div>
         <div class="risk-meter">
-          <div class="rm-head"><span class="name">แผลเบาหวานที่เท้า (Foot Ulcer)</span><span class="pct safe">23%</span></div>
-          <div class="rm-track"><div class="rm-fill safe" style="width:23%"></div></div>
+          <div class="rm-head"><span class="name">แผลเบาหวานที่เท้า (Foot Ulcer)</span><span class="pct unknown">ข้อมูลไม่เพียงพอสำหรับประเมิน</span></div>
+          <div class="rm-track unknown"></div>
         </div>
       </div>
     </div>
@@ -123,6 +130,7 @@
     </div>
   </div>
 
+  <div id="clinical-data-section">
   <div class="card">
     <h2 class="text-h1">แนวโน้ม 3 visit ล่าสุด</h2>
     <p class="section-desc">เปรียบเทียบค่าสำคัญระหว่าง visit เพื่อดูการเปลี่ยนแปลง (FR-06)</p>
@@ -297,6 +305,15 @@
       </div>
     </div>
   </div>
+  </div>
+
+  <div id="clinical-data-unavailable" class="card" style="display:none;">
+    <h2 class="text-h1">แนวโน้ม 3 visit ล่าสุด &amp; รายละเอียดการตรวจแต่ละ visit</h2>
+    <div class="status-banner error show">
+      ✕ ไม่สามารถเชื่อมต่อฐานข้อมูล HosXP เพื่อดึงข้อมูล visit/ผลแล็บล่าสุดได้ในขณะนี้ (NFR-08) — กรุณาลองใหม่ภายหลัง
+      หรือติดต่อผู้ดูแลระบบ
+    </div>
+  </div>
 
   <div class="callout callout-note">
     <h3>🔒 บันทึกการเข้าถึง (Audit Log)</h3>
@@ -315,6 +332,14 @@ function showVisit(n) {
   document.querySelectorAll('.visit-tab').forEach(function (tab, idx) {
     tab.classList.toggle('active', (idx + 1) === n);
   });
+}
+
+/* NFR-08: จำลองเชื่อมต่อ HosXP ไม่ได้ — สลับส่วนแนวโน้ม/รายละเอียด visit/ผลแล็บ
+   เป็นข้อความ error ที่ชัดเจน แทนการปล่อยให้หน้าจอค้างหรือแสดงข้อมูลเก่าเงียบๆ */
+function simulateHosxpDownDetail() {
+  document.getElementById('banner-hosxp-down-detail').classList.add('show');
+  document.getElementById('clinical-data-section').style.display = 'none';
+  document.getElementById('clinical-data-unavailable').style.display = 'block';
 }
 </script>
 
