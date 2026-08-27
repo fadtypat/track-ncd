@@ -65,6 +65,7 @@ docs/
 - `/audit-backlog`, `/sync-feature-journey`, `/sync-technical-spec` (รวม architecture → api-spec/db-spec → detailed-design → nfr-review), `/sync-test-plan`, `/sync-phase-plan`, `/build-prototype` — ตรวจสอบและ sync เอกสารแต่ละชั้นให้ตรงกับชั้นก่อนหน้า
 - `/run-requirements-phase`, `/run-technical-phase`, `/run-prototype-phase` — รวมหลายขั้นตอนที่เกี่ยวข้องกันไว้ในคำสั่งเดียว
 - `/audit-pipeline` — ตรวจสอบความสอดคล้องทั้งสายงานตั้งแต่ spec ถึงปลายทางในคำสั่งเดียว
+- `/select-tech-stack` — ช่วยเลือก tech stack ที่เหมาะสมผ่านการสัมภาษณ์ผู้ใช้แบบเข้มข้นหลายรอบ (บริบททีม/deployment/แพลตฟอร์ม) แล้วเขียนผลลง `technology-stack.md` — ต้องรัน `/run-technical-phase` (มี `architecture.md` แล้ว) ก่อนเสมอ ไม่ใช่ skill แบบ sync-ตามชั้นก่อนหน้าเหมือนตัวอื่น เพราะต้องอาศัยข้อมูลจากผู้ใช้โดยตรงที่ไม่มีอยู่ในเอกสารใดๆ
 
 ### ข้อจำกัดที่รู้อยู่แล้ว: บาง subagent อาจไม่มีเครื่องมือ AskUserQuestion จริงในการรัน
 
