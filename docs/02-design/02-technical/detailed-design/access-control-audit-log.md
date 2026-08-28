@@ -20,8 +20,8 @@
 OP-13/OP-14 เอง มากกว่าจะซ้ำ sequence เต็มของฟีเจอร์อื่น (ดู [[connect-identify-patient-hosxp]]
 สำหรับ sequence แบบเห็นบริบทเต็มของ Journey 1) ตรงกับ test case ใน
 [[../../../03-testing/01-test-plan/test-cases/access-control-audit-log|test-cases/access-control-audit-log.md]]
-(ปัจจุบัน test case ยังครอบคลุมเฉพาะฝั่ง enforcement/audit — ฝั่ง provisioning ยังไม่มี test case
-รองรับ ดูรายละเอียดที่ท้าย log ของงานนี้)
+(ครอบคลุมทั้งฝั่ง enforcement/audit — OP-04/OP-11 — ผ่าน TC-06-01 ถึง TC-06-05 และฝั่ง provisioning —
+OP-12/OP-13/OP-14 — ผ่าน TC-06-06 ถึง TC-06-14 ที่เพิ่มเข้ามาแล้ว)
 
 ## 1. Sequence Diagram
 
@@ -191,7 +191,7 @@ stateDiagram-v2
 - [[../nfr-review#NFR-02 — ไม่มี operation กำหนด/เพิกถอนสิทธิ์เข้าถึงข้อมูลผู้ป่วย|nfr-review.md § NFR-02]]
   — รายงานที่ตรวจพบช่องว่างซึ่งปิดแล้วด้วย OP-12–OP-14 (ดู [[#3. State Diagram — PatientAccessGrant.สถานะสิทธิ์]])
 - [[../../../03-testing/01-test-plan/test-cases/access-control-audit-log|test-cases/access-control-audit-log.md]]
-  — หมายเหตุ: ปัจจุบันยังไม่มี test case ครอบคลุมฝั่ง provisioning (OP-12/13/14) แนะนำให้รัน
-  `test-writer` เพิ่มเติม
+  — ครอบคลุมทั้งฝั่ง enforcement/audit (TC-06-01–TC-06-05) และฝั่ง provisioning OP-12/13/14
+  (TC-06-06–TC-06-14)
 - [[connect-identify-patient-hosxp]] — บริบทเต็มของ OP-04/OP-11 ใน flow จริง (ฟีเจอร์ 1)
 - [[login-provider-id-hosxp]] — จุดเชื่อมต่อ HOSXP แบบ read-only อีกจุดที่ NFR-01 ครอบคลุม (ฟีเจอร์ 7)

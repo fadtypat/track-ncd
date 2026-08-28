@@ -51,7 +51,7 @@ Journey 2 (ทบทวน/รับรองเกณฑ์ทางคลิ�
 | รหัส NFR | ด้าน | ประเภทการทดสอบ |
 |---|---|---|
 | NFR-01 | Security | Security Testing — ตรวจสอบว่าทุก query กับ HOSXP เป็น read-only เท่านั้น (ตรวจสอบระดับ code review/query log เมื่อมีซอร์สโค้ดจริง) |
-| NFR-02 | Security / Privacy | Security Testing (Access Control) — ทดสอบสิทธิ์เข้าถึงข้อมูลผู้ป่วยตามบัญชีผู้ใช้ |
+| NFR-02 | Security / Privacy | Security Testing (Access Control) — ทดสอบทั้งฝั่ง enforcement (สิทธิ์เข้าถึงข้อมูลผู้ป่วยตามบัญชีผู้ใช้ — OP-04) และฝั่ง provisioning (มอบ/ปรับปรุง/เพิกถอนสิทธิ์แบบ self-service — OP-12/OP-13/OP-14 รวม edge case เพิกถอนซ้ำและปรับปรุงรายการที่ไม่มีอยู่จริง) |
 | NFR-03 | Performance | Performance Testing — วัดเวลาตอบสนองของหน้าจอประวัติ 3 visit ล่าสุด (เกณฑ์ตัวเลขที่ชัดเจนรอกำหนดพร้อม tech stack) |
 | NFR-04 | Reliability / Data Accuracy | Reliability Testing — ตรวจสอบว่าเกณฑ์ที่ยังไม่ผ่านการรับรองไม่ถูกนำไปใช้วิเคราะห์จริง |
 | NFR-05 | Auditability | Audit Log Testing — ตรวจสอบความครบถ้วนของ log การเข้าถึงข้อมูล (ทั้งสำเร็จและถูกปฏิเสธ) |
@@ -85,6 +85,9 @@ browser/device matrix, test automation framework) ได้ ณ ตอนนี�
 - ต้องมีบัญชีทดสอบอย่างน้อย: (ก) มี Provider ID ผูกอยู่, (ข) ยืนยันตัวตน Health ID ได้แต่ไม่มี
   Provider ID ผูก, (ค) บัญชี HOSXP ที่มีสิทธิ์เข้าถึงผู้ป่วยบางราย และ (ง) บัญชี HOSXP ที่ไม่มีสิทธิ์
   เข้าถึงผู้ป่วยบางราย (สำหรับทดสอบ NFR-02)
+- ต้องมีข้อมูลทดสอบ PatientAccessGrant ครบทั้ง 2 สถานะสำหรับทดสอบฝั่ง provisioning ของ NFR-02
+  (OP-12/OP-13/OP-14): อย่างน้อย 1 รายการสถานะ "มีผลใช้งาน" (ทดสอบมอบสิทธิ์ซ้ำ/ปรับปรุง/เพิกถอน) และ
+  อย่างน้อย 1 รายการสถานะ "ถูกเพิกถอน" อยู่แล้วล่วงหน้า (ทดสอบปฏิเสธปรับปรุง/เพิกถอนซ้ำ)
 
 ## Entry Criteria (เกณฑ์เริ่มทดสอบ)
 
@@ -127,7 +130,7 @@ browser/device matrix, test automation framework) ได้ ณ ตอนนี�
 | 3 | ประวัติการรักษาและผลแล็บ 3 visit ล่าสุด | [[test-cases/visit-history-lab-trend]] | FR-03, FR-04, FR-05, FR-06, NFR-03, NFR-08* | 7 (+ NFR-08 AC-2*) |
 | 4 | เกณฑ์ทางคลินิกสำหรับตรวจจับความเสี่ยงโรคแทรกซ้อน NCDs | [[test-cases/clinical-risk-criteria]] | FR-07, NFR-04 | 4 |
 | 5 | วิเคราะห์และแจ้งเตือนความเสี่ยงโรคแทรกซ้อนอัตโนมัติ | [[test-cases/complication-risk-analysis]] | FR-08, FR-09, FR-15 | 5 |
-| 6 | ควบคุมสิทธิ์เข้าถึงข้อมูลและบันทึกการตรวจสอบย้อนหลัง | [[test-cases/access-control-audit-log]] | NFR-01, NFR-02, NFR-05 | 5 |
+| 6 | ควบคุมสิทธิ์เข้าถึงข้อมูลและบันทึกการตรวจสอบย้อนหลัง | [[test-cases/access-control-audit-log]] | NFR-01, NFR-02, NFR-05 | 14 (NFR-02 ครอบคลุม AC-1–AC-2 ฝั่ง enforcement และ AC-3–AC-11 ฝั่ง provisioning OP-12/13/14) |
 | 7 | เข้าสู่ระบบด้วย Provider ID กระทรวงสาธารณสุขหรือ HOSXP | [[test-cases/login-provider-id-hosxp]] | FR-11, FR-12, FR-13, NFR-06, NFR-07, NFR-08* | 8 (+ NFR-08 AC-3*) |
 
 \* NFR-08 มี AC เต็มเขียนไว้ที่เดียวใน [[acceptance-criteria#1. เชื่อมต่อและระบุตัวผู้ป่วยจาก HOSXP|ฟีเจอร์ 1]]
@@ -136,5 +139,6 @@ browser/device matrix, test automation framework) ได้ ณ ตอนนี�
 "จำนวน AC ที่ครอบคลุม" ของฟีเจอร์ 1 (6 รายการ) นับ NFR-08 ครบทั้ง 3 AC ไว้แล้ว จึงไม่นับซ้ำในแถว
 ฟีเจอร์ 3/7 (นับเฉพาะ AC ที่เขียนไว้ในแต่ละฟีเจอร์เองเป็นตัวเลขหลัก)
 
-รวมทั้งหมด 36 AC (นับ NFR-08 ทั้ง 3 AC ครั้งเดียวที่ฟีเจอร์ 1) ครอบคลุมครบทุกรหัส FR/NFR ใน
+รวมทั้งหมด 45 AC (นับ NFR-08 ทั้ง 3 AC ครั้งเดียวที่ฟีเจอร์ 1; นับ NFR-02 ครบทั้ง 11 AC ที่ฟีเจอร์ 6
+รวมฝั่ง provisioning OP-12/13/14 ที่เพิ่มเข้ามาเมื่อ 2026-08-28) ครอบคลุมครบทุกรหัส FR/NFR ใน
 [[backlog]] และทุก heading ใน [[feature-list]]
