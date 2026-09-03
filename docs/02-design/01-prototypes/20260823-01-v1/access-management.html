@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>จัดการสิทธิ์เข้าถึงข้อมูลผู้ป่วย — ระบบ NCDs</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="proto-bar">
+  <strong>Prototype v1</strong>
+  <a href="index.html">← สารบัญทุกหน้าจอ</a>
+  <span>หน้านี้: จัดการสิทธิ์เข้าถึงข้อมูลผู้ป่วย (ฝั่ง provisioning ของ Journey 1 / ฟีเจอร์ 6)</span>
+  <span class="proto-covers">ครอบคลุม: NFR-02 (OP-12, OP-13, OP-14)</span>
+</div>
+
+<div class="container">
+
+  <div class="card">
+    <div class="eyebrow">ฟีเจอร์ 6 · ควบคุมสิทธิ์เข้าถึงข้อมูล</div>
+    <h1 class="text-h1" style="margin-top:6px; font-size: var(--text-display);">จัดการสิทธิ์เข้าถึงข้อมูลผู้ป่วย</h1>
+    <p class="section-desc" style="margin-top:6px;">
+      มอบ/ปรับปรุง/เพิกถอนสิทธิ์ให้แพทย์หรือพยาบาลคนอื่นเข้าถึงข้อมูลผู้ป่วยรายใดรายหนึ่งได้ (self-service —
+      ผู้ใช้บทบาท "แพทย์/พยาบาลคลินิก NCD" คนใดก็ได้เท่ากัน ไม่มี approval workflow) เข้าสู่ระบบอยู่ในฐานะ
+      <strong>dr.somchai</strong>
+    </p>
+  </div>
+
+  <!-- OP-12: มอบสิทธิ์ -->
+  <div class="card">
+    <div class="card-title-row">
+      <h2 class="text-h2">มอบสิทธิ์ให้ผู้ใช้อื่น (OP-12)</h2>
+    </div>
+    <div id="grant-banner" class="status-banner"></div>
+    <div class="grid-3">
+      <div class="field">
+        <label class="field-label">ผู้ใช้ที่จะรับสิทธิ์</label>
+        <input class="input" id="grant-user" value="nurse.malee">
+      </div>
+      <div class="field">
+        <label class="field-label">HN ผู้ป่วย</label>
+        <input class="input" id="grant-hn" value="HN-6500456">
+      </div>
+      <div class="field">
+        <label class="field-label">ขอบเขตสิทธิ์</label>
+        <input class="input" id="grant-scope" value="คลินิก NCD อายุรกรรม">
+      </div>
+    </div>
+    <button type="button" class="btn btn-primary" onclick="submitGrant()">มอบสิทธิ์</button>
+    <p class="text-muted" style="margin-top: var(--sp-2);">
+      หมายเหตุ: การมอบสิทธิ์ไม่ตรวจสอบ HN กับฐานข้อมูล HosXP ในขั้นตอนนี้ — ความถูกต้องของ HN จะถูกตรวจสอบภายหลังตอนเปิดข้อมูลผู้ป่วยจริง (FR-14)
+    </p>
+  </div>
+
+  <!-- ตารางสิทธิ์ปัจจุบัน -->
+  <div class="card">
+    <h2 class="text-h2">รายการสิทธิ์ทั้งหมด</h2>
+    <div id="revoke-banner" class="status-banner"></div>
+    <div class="table-scroll">
+    <table class="criteria-table">
+      <thead>
+        <tr>
+          <th>รหัสสิทธิ์</th>
+          <th>ผู้ใช้</th>
+          <th>HN ผู้ป่วย</th>
+          <th>ขอบเขตสิทธิ์</th>
+          <th>ผู้มอบ/เพิกถอน</th>
+          <th>สถานะ</th>
+          <th>การดำเนินการ</th>
+        </tr>
+      </thead>
+      <tbody id="grants-body">
+        <tr id="row-grant-1" data-status="active">
+          <td>GRANT-00001</td>
+          <td>dr.somchai</td>
+          <td>HN-6500123</td>
+          <td id="scope-grant-1">คลินิก NCD อายุรกรรม</td>
+          <td class="text-muted">มอบโดย dr.somchai<br>2026-08-20 09:00</td>
+          <td id="status-grant-1"><span class="status-pill approved">มีผลใช้งาน</span></td>
+          <td>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button type="button" class="btn btn-secondary btn-sm" onclick="startEdit('grant-1')">แก้ไขขอบเขต</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="revokeGrant('grant-1')">เพิกถอน</button>
+            </div>
+          </td>
+        </tr>
+        <tr id="row-grant-2" data-status="revoked">
+          <td>GRANT-00002</td>
+          <td>nurse.malee</td>
+          <td>HN-6500789</td>
+          <td id="scope-grant-2">คลินิก NCD ต่อมไร้ท่อ</td>
+          <td class="text-muted">มอบโดย dr.somchai · 2026-08-25 10:30<br>เพิกถอนโดย dr.somchai · 2026-08-30 14:00</td>
+          <td id="status-grant-2"><span class="status-pill revoked">ถูกเพิกถอน</span></td>
+          <td>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button type="button" class="btn btn-secondary btn-sm" onclick="startEdit('grant-2')">แก้ไขขอบเขต</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="revokeGrant('grant-2')">เพิกถอน</button>
+            </div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+    </div>
+  </div>
+
+  <!-- ค้นหาด้วยรหัสสิทธิ์ (edge case: ไม่พบ) -->
+  <div class="card">
+    <h2 class="text-h2">ปรับปรุง/เพิกถอนสิทธิ์ด้วยรหัสสิทธิ์โดยตรง</h2>
+    <p class="section-desc">ตัวอย่างกรณีระบุรหัสสิทธิ์ที่ไม่มีอยู่จริงในระบบ (OP-13 / OP-14 edge case)</p>
+    <div class="grid-2">
+      <div>
+        <label class="field-label">รหัสสิทธิ์ (ปรับปรุงขอบเขต — OP-13)</label>
+        <div class="lookup-row">
+          <input class="input" id="lookup-edit-id" value="GRANT-99999">
+          <button type="button" class="btn btn-secondary" onclick="lookupEdit()">ปรับปรุง</button>
+        </div>
+      </div>
+      <div>
+        <label class="field-label">รหัสสิทธิ์ (เพิกถอน — OP-14)</label>
+        <div class="lookup-row">
+          <input class="input" id="lookup-revoke-id" value="GRANT-88888">
+          <button type="button" class="btn btn-secondary" onclick="lookupRevoke()">เพิกถอน</button>
+        </div>
+      </div>
+    </div>
+    <div id="lookup-banner" class="status-banner" style="margin-top: var(--sp-4);"></div>
+  </div>
+
+</div>
+
+<div class="footer-disclaimer">This is a non-commercial demo prototype — ยังไม่ใช่ระบบที่ใช้งานจริง</div>
+
+<script>
+/* จำลอง PatientAccessGrant ในหน่วยความจำฝั่งหน้าจอเท่านั้น (ไม่มี backend จริงใน prototype นี้) */
+var grants = {
+  'grant-1': { user: 'dr.somchai', hn: 'HN-6500123', scope: 'คลินิก NCD อายุรกรรม', status: 'active' },
+  'grant-2': { user: 'nurse.malee', hn: 'HN-6500789', scope: 'คลินิก NCD ต่อมไร้ท่อ', status: 'revoked' }
+};
+var nextId = 3;
+
+function escapeHtml(str) {
+  var div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+/* html: เนื้อหาที่ผ่านการ escape ค่าที่มาจาก input ผู้ใช้แล้ว (ยกเว้น markup คงที่ เช่น <a>) */
+function showBanner(elId, type, html) {
+  var el = document.getElementById(elId);
+  el.className = 'status-banner show ' + type;
+  el.innerHTML = html;
+}
+
+function hasActiveGrant(user, hn, excludeId) {
+  for (var id in grants) {
+    if (id === excludeId) continue;
+    if (grants[id].user === user && grants[id].hn === hn && grants[id].status === 'active') return true;
+  }
+  return false;
+}
+
+/* OP-12: มอบสิทธิ์ */
+function submitGrant() {
+  var user = document.getElementById('grant-user').value.trim();
+  var hn = document.getElementById('grant-hn').value.trim();
+  var scope = document.getElementById('grant-scope').value.trim();
+
+  if (!user) {
+    showBanner('grant-banner', 'error', 'กรุณาระบุ "ผู้ใช้ที่จะรับสิทธิ์" ก่อนยืนยันการมอบสิทธิ์ (ไม่มีการสร้างสิทธิ์ใดๆ)');
+    return;
+  }
+  if (!hn || !scope) {
+    showBanner('grant-banner', 'error', 'กรุณาระบุ HN ผู้ป่วยและขอบเขตสิทธิ์ให้ครบก่อนยืนยันการมอบสิทธิ์');
+    return;
+  }
+  if (hasActiveGrant(user, hn, null)) {
+    showBanner('grant-banner', 'error', 'มีสิทธิ์ "มีผลใช้งาน" ของผู้ใช้และ HN คู่นี้อยู่แล้ว — กรุณาใช้ "แก้ไขขอบเขต" ของรายการเดิมแทนการมอบสิทธิ์ใหม่');
+    return;
+  }
+
+  var id = 'grant-' + nextId;
+  var displayId = 'GRANT-' + String(nextId).padStart(5, '0');
+  nextId++;
+  grants[id] = { user: user, hn: hn, scope: scope, status: 'active' };
+
+  var safeUser = escapeHtml(user);
+  var safeHn = escapeHtml(hn);
+  var safeScope = escapeHtml(scope);
+
+  var tbody = document.getElementById('grants-body');
+  var row = document.createElement('tr');
+  row.id = 'row-' + id;
+  row.setAttribute('data-status', 'active');
+  row.innerHTML =
+    '<td>' + displayId + '</td>' +
+    '<td>' + safeUser + '</td>' +
+    '<td>' + safeHn + '</td>' +
+    '<td id="scope-' + id + '">' + safeScope + '</td>' +
+    '<td class="text-muted">มอบโดย dr.somchai<br>เมื่อสักครู่</td>' +
+    '<td id="status-' + id + '"><span class="status-pill approved">มีผลใช้งาน</span></td>' +
+    '<td><div style="display:flex; gap:6px; flex-wrap:wrap;">' +
+      '<button type="button" class="btn btn-secondary btn-sm" onclick="startEdit(\'' + id + '\')">แก้ไขขอบเขต</button>' +
+      '<button type="button" class="btn btn-secondary btn-sm" onclick="revokeGrant(\'' + id + '\')">เพิกถอน</button>' +
+    '</div></td>';
+  tbody.appendChild(row);
+
+  showBanner('grant-banner', 'success', 'มอบสิทธิ์สำเร็จ: ' + safeUser + ' เข้าถึง HN ' + safeHn + ' ได้แล้ว (สถานะ "มีผลใช้งาน", ผู้มอบสิทธิ์ = dr.somchai)');
+}
+
+/* OP-13: แก้ไขขอบเขตสิทธิ์ (แบบ inline ในตาราง) */
+function startEdit(id) {
+  var g = grants[id];
+  if (g.status === 'revoked') {
+    showBanner('revoke-banner', 'error', 'ไม่สามารถแก้ไขขอบเขตสิทธิ์รายการนี้ได้ — สิทธิ์นี้อยู่ในสถานะ "ถูกเพิกถอน" ซึ่งเป็นสถานะสุดท้าย ย้อนกลับไม่ได้ หากต้องการมอบสิทธิ์อีกครั้งให้ใช้แบบฟอร์ม "มอบสิทธิ์ให้ผู้ใช้อื่น" (OP-12) ด้านบนแทน');
+    return;
+  }
+  var cell = document.getElementById('scope-' + id);
+  cell.innerHTML =
+    '<input class="input" id="edit-input-' + id + '" value="' + escapeHtml(g.scope) + '" style="margin-bottom:6px;">' +
+    '<button type="button" class="btn btn-primary btn-sm" onclick="saveEdit(\'' + id + '\')">บันทึก</button>';
+}
+
+function saveEdit(id) {
+  var input = document.getElementById('edit-input-' + id);
+  var newScope = input.value.trim();
+  if (!newScope) { return; }
+  grants[id].scope = newScope;
+  document.getElementById('scope-' + id).textContent = newScope;
+  showBanner('revoke-banner', 'success', 'ปรับปรุงขอบเขตสิทธิ์สำเร็จ: เปลี่ยนเป็น "' + escapeHtml(newScope) + '" แล้ว (สถานะสิทธิ์ยังคงเป็น "มีผลใช้งาน" เหมือนเดิม)');
+}
+
+/* OP-14: เพิกถอนสิทธิ์ */
+function revokeGrant(id) {
+  var g = grants[id];
+  var safeUser = escapeHtml(g.user);
+  var safeHn = escapeHtml(g.hn);
+  if (g.status === 'revoked') {
+    showBanner('revoke-banner', 'error', 'ไม่สามารถเพิกถอนซ้ำได้ — สิทธิ์ของ ' + safeUser + ' กับ HN ' + safeHn + ' ถูกเพิกถอนไปแล้วก่อนหน้านี้ (ผู้เพิกถอน/เวลาที่เพิกถอนยังคงเป็นค่าจากครั้งแรก ไม่ถูกเขียนทับ)');
+    return;
+  }
+  g.status = 'revoked';
+  document.getElementById('status-' + id).innerHTML = '<span class="status-pill revoked">ถูกเพิกถอน</span>';
+  var row = document.getElementById('row-' + id);
+  row.setAttribute('data-status', 'revoked');
+  showBanner('revoke-banner', 'success',
+    'เพิกถอนสิทธิ์สำเร็จ: ' + safeUser + ' จะไม่สามารถเข้าถึงข้อมูลผู้ป่วย HN ' + safeHn + ' ได้อีก มีผลทันที — ' +
+    'ลองเปิด <a href="access-denied.html">ตัวอย่างหน้าจอที่ ' + safeUser + ' จะเห็นเมื่อพยายามเข้าถึงอีกครั้ง →</a>');
+}
+
+/* ค้นหาด้วยรหัสสิทธิ์ที่ไม่มีอยู่จริง — edge case ไม่พบ */
+function lookupEdit() {
+  var idText = document.getElementById('lookup-edit-id').value.trim();
+  showBanner('lookup-banner', 'error', 'ไม่พบสิทธิ์ตามรหัส "' + escapeHtml(idText) + '" — ไม่มีการดำเนินการปรับปรุงใดๆ');
+}
+function lookupRevoke() {
+  var idText = document.getElementById('lookup-revoke-id').value.trim();
+  showBanner('lookup-banner', 'error', 'ไม่พบสิทธิ์ตามรหัส "' + escapeHtml(idText) + '" — ไม่มีการดำเนินการเปลี่ยนสถานะใดๆ');
+}
+</script>
+
+</body>
+</html>

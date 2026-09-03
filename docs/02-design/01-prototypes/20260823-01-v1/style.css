@@ -530,6 +530,8 @@ h1.text-display, .text-display { font-size: var(--text-display); font-weight: 70
 .status-pill { display: inline-flex; padding: var(--sp-1) var(--sp-3); border-radius: var(--radius-pill); font-size: 0.75rem; font-weight: 600; border: 1px solid; }
 .status-pill.pending { background: var(--risk-caution-bg); color: var(--risk-caution); border-color: var(--risk-caution-border); }
 .status-pill.approved { background: var(--risk-safe-bg); color: var(--risk-safe); border-color: var(--risk-safe-border); }
+.status-pill.revoked { background: var(--risk-critical-bg); color: var(--risk-critical); border-color: var(--risk-critical-border); }
+.status-banner.success { background: var(--risk-safe-bg); color: var(--risk-safe); border-color: var(--risk-safe-border); }
 @media (max-width: 639px) {
   .criteria-table { display: block; overflow-x: auto; }
 }

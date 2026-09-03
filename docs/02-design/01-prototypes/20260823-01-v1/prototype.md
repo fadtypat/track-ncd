@@ -15,6 +15,7 @@ Clickable HTML Prototype เวอร์ชันแรกของ [[../../../0
 | `patient-detail-risk.html`   | Journey 1 — branch พบความเสี่ยง (node L)    | ฟีเจอร์ 2, 3, 4, 5                              | FR-02–FR-09, FR-10, FR-15, NFR-01, NFR-03, NFR-05, NFR-08 |
 | `patient-detail-normal.html` | Journey 1 — branch ไม่พบความเสี่ยง (node M) | ฟีเจอร์ 2, 3, 4, 5                              | FR-02–FR-09, FR-10, NFR-01, NFR-03, NFR-05, NFR-08 |
 | `access-denied.html`         | Journey 1 — branch ไม่มีสิทธิ์ (node C)     | ฟีเจอร์ 6                                       | NFR-02 |
+| `access-management.html`     | Journey 1 (cross-cutting, ไม่ผูก node เดียว) | ฟีเจอร์ 6                                       | NFR-02 (OP-12, OP-13, OP-14) |
 | `criteria-review.html`       | Journey 2                                   | ฟีเจอร์ 4                                       | FR-07, NFR-04 |
 | `index.html`                 | —                                           | —                                                | รวมลิงก์ทุกหน้า |
 
@@ -217,3 +218,60 @@ class เช่นเดียวกับหน้า risk
 ไม่แก้ JS logic ใดๆ ในทุกไฟล์ (login OAuth flow, HN lookup, visit tab switching, criteria
 approve/reject, HosXP-down simulation ทั้งหมดคงเดิมทุกจุด), ไม่แก้เนื้อหาข้อมูลผู้ป่วยจำลอง, ไม่แก้
 `DESIGN.md`
+
+## อัปเดต 2026-09-03 — เพิ่มหน้าจอ `access-management.html` ปิดช่องว่าง NFR-02 (provisioning)
+
+รัน `/audit-pipeline` ตรวจสอบทั้งสายงานเอกสาร (spec/backlog/feature-list/user-journey/test-plan/
+เอกสารเชิงเทคนิค) พบว่าทุกชั้น up to date ต่อกันครบแล้ว **ยกเว้น prototype** — `prototype-auditor`
+พบว่าเวอร์ชันนี้ยังไม่มีหน้าจอ/flow รองรับฝั่ง **provisioning** ของ [[../../feature-list#6. ควบคุมสิทธิ์เข้าถึงข้อมูลและบันทึกการตรวจสอบย้อนหลัง|ฟีเจอร์ 6]]
+(NFR-02) ได้แก่ [[../../02-technical/api-spec#OP-12 มอบสิทธิ์เข้าถึงข้อมูลผู้ป่วย|OP-12]]
+(มอบสิทธิ์), [[../../02-technical/api-spec#OP-13 ปรับปรุงขอบเขตสิทธิ์เข้าถึงข้อมูลผู้ป่วย|OP-13]]
+(ปรับปรุงขอบเขต), [[../../02-technical/api-spec#OP-14 เพิกถอนสิทธิ์เข้าถึงข้อมูลผู้ป่วย|OP-14]]
+(เพิกถอน) ซึ่งถูกเพิ่มเข้า `api-spec.md`/`db-spec.md` ตั้งแต่ 2026-08-26 แต่ prototype ยังไม่เคย
+ตามทัน (ตาราง mapping เดิมระบุว่า `access-denied.html` ครอบคลุม NFR-02 ทั้งหมด ทั้งที่หน้านั้นมีแค่
+ฝั่ง enforcement/deny เท่านั้น)
+
+### กระบวนการ AskUserQuestion-fallback (ซ้ำรูปแบบเดิมที่เคยเกิดขึ้นก่อนหน้านี้)
+
+`prototype-writer` วิเคราะห์เอกสารต้นทางครบถ้วน (ยืนยันว่า gate เอกสารทุกชั้นผ่าน, `DESIGN.md`
+มี token ครบ) และเสนอแผน scope ละเอียดเป็นรายงานข้อความ แต่รายงานว่าไม่มีเครื่องมือ
+`AskUserQuestion` ในการรันนี้ (เหมือนที่เคยเกิดขึ้นหลายครั้งก่อนหน้านี้ในโปรเจกต์นี้) จึงปฏิเสธเขียนไฟล์
+ต่อ — coordinator นำแผนไปถาม “ยืนยันแผน / ปรับขอบเขต / ยกเลิก” ผ่าน `AskUserQuestion` ของตัวเองใน
+เทรดหลัก ผู้ใช้ยืนยันแผนตามที่เสนอ (Recommended) coordinator จึงเขียนไฟล์ตามแผนที่ subagent
+เสนอไว้ทุกประการในเทรดหลักเอง (ตามข้อยกเว้นที่บันทึกไว้ใน `CLAUDE.md`)
+
+### สิ่งที่แก้ไข
+
+**ไฟล์ใหม่ `access-management.html`** — หน้าจอเดียวจำลอง PatientAccessGrant ในหน่วยความจำฝั่งหน้าจอ
+(ไม่มี backend จริง เหมือน `criteria-review.html`) ครอบคลุม OP-12/13/14 แบบ end-to-end อ้างอิงรายละเอียด
+ทุกกรณีจาก [[../../../03-testing/01-test-plan/test-cases/access-control-audit-log|test-cases/access-control-audit-log.md]]
+แถว TC-06-06 ถึง TC-06-14 (ฝั่ง provisioning):
+- ฟอร์มมอบสิทธิ์ (OP-12) ค่าเริ่มต้นตรงกับ TC-06-06 (`nurse.malee` / `HN-6500456` / "คลินิก NCD
+  อายุรกรรม") — กดยืนยันครั้งแรกสำเร็จ, กดซ้ำทันทีแสดง error ปฏิเสธสิทธิ์ซ้ำซ้อนตาม TC-06-07,
+  ปล่อยช่อง "ผู้ใช้ที่จะรับสิทธิ์" ว่างแล้วกดยืนยันแสดง validation error ตาม TC-06-08
+- ตารางสิทธิ์ทั้งหมด seed 2 แถว: `GRANT-00001` (dr.somchai/HN-6500123, มีผลใช้งาน) และ
+  `GRANT-00002` (nurse.malee/HN-6500789, **ถูกเพิกถอนไว้ล่วงหน้า**) — แถวหลังใช้สาธิตกรณีแก้ไข/
+  เพิกถอนซ้ำบนสิทธิ์ที่ถูกเพิกถอนแล้วตาม TC-06-11/TC-06-14 ได้ทันทีโดยไม่ต้องเพิกถอนเองก่อน
+- ปุ่ม "แก้ไขขอบเขต" ต่อแถว (OP-13) เปลี่ยนเป็นช่อง input + ปุ่มบันทึกแบบ inline ตาม TC-06-09
+- ปุ่ม "เพิกถอน" ต่อแถว (OP-14) เมื่อเพิกถอนแถวที่มาจากฟอร์มด้านบนสำเร็จ (TC-06-06 → เพิกถอน) จะแสดง
+  ลิงก์ไปหน้า `access-denied.html` เพื่อสาธิตว่ามีผลทันที ตาม TC-06-12
+- มินิฟอร์มค้นหาด้วยรหัสสิทธิ์ที่ไม่มีอยู่จริง (`GRANT-99999` สำหรับ OP-13, `GRANT-88888` สำหรับ
+  OP-14) แสดง error "ไม่พบสิทธิ์" ตาม TC-06-10/TC-06-13
+
+**`style.css`** — เพิ่ม 2 class ผสมจาก token เดิมเท่านั้น (ไม่มีสีใหม่): `.status-pill.revoked`
+(ใช้ `--risk-critical*` เหมือน `.badge-risk-critical`) และ `.status-banner.success` (ใช้
+`--risk-safe*` เหมือน `.status-pill.approved`)
+
+**`index.html`** — เพิ่มรายการลิงก์ `access-management.html` ในกลุ่ม Journey 1
+
+**`patient-detail-risk.html`, `patient-detail-normal.html`** — เพิ่มลิงก์ไป `access-management.html`
+หนึ่งบรรทัดในกล่อง "🔒 บันทึกการเข้าถึง (Audit Log)" เดิม ไม่แก้เนื้อหาอื่นในกล่อง
+
+**`prototype.md`** — เพิ่มแถว `access-management.html` ในตาราง mapping ต้นไฟล์ (หัวข้อ "สถานะฟีเจอร์
+ที่ยังไม่มีหน้าจอเฉพาะ" เดิมพูดถึง NFR-05 การดู audit log ย้อนหลังคนละเรื่องกับช่องว่างนี้ จึงไม่ต้อง
+แก้ไข)
+
+### สิ่งที่**ไม่แตะ**
+
+ไม่แก้ `login.html`, `patient-list.html`, `criteria-review.html`, JS logic เดิมของทุกหน้า,
+`DESIGN.md`, และเอกสารอื่นนอกเหนือจากโฟลเดอร์ prototype เวอร์ชันนี้
