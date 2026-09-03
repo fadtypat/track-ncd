@@ -8,15 +8,15 @@ Clickable HTML Prototype เวอร์ชันแรกของ [[../../../0
 
 ## Journey / ฟีเจอร์ ↔ ไฟล์
 
-| ไฟล์ | Journey | ฟีเจอร์ ([[../../feature-list|feature-list]]) | รหัส FR/NFR |
-|---|---|---|---|
-| `login.html` | Journey 3 — เข้าสู่ระบบ | ฟีเจอร์ 7 | FR-11, FR-12, FR-13, NFR-06, NFR-07, NFR-08 |
-| `patient-list.html` | Journey 1 (จุดเริ่มต้น) | ฟีเจอร์ 1 (บางส่วน) | FR-01, FR-10, FR-14, NFR-08 |
-| `patient-detail-risk.html` | Journey 1 — branch พบความเสี่ยง (node L) | ฟีเจอร์ 2, 3, 4, 5 | FR-02–FR-09, FR-10, FR-15, NFR-01, NFR-03, NFR-05, NFR-08 |
-| `patient-detail-normal.html` | Journey 1 — branch ไม่พบความเสี่ยง (node M) | ฟีเจอร์ 2, 3, 4, 5 | FR-02–FR-09, FR-10, NFR-01, NFR-03, NFR-05, NFR-08 |
-| `access-denied.html` | Journey 1 — branch ไม่มีสิทธิ์ (node C) | ฟีเจอร์ 6 | NFR-02 |
-| `criteria-review.html` | Journey 2 | ฟีเจอร์ 4 | FR-07, NFR-04 |
-| `index.html` | — | — | รวมลิงก์ทุกหน้า |
+| ไฟล์                         | Journey                                     | ฟีเจอร์ ([[../../feature-list | feature-list]])                                           | รหัส FR/NFR |
+| ---------------------------- | ------------------------------------------- | ----------------------------- | --------------------------------------------------------- | ----------- |
+| `login.html`                 | Journey 3 — เข้าสู่ระบบ                     | ฟีเจอร์ 7                     | FR-11, FR-12, FR-13, NFR-06, NFR-07, NFR-08               |             |
+| `patient-list.html`          | Journey 1 (จุดเริ่มต้น)                     | ฟีเจอร์ 1 (บางส่วน)           | FR-01, FR-10, FR-14, NFR-08                               |             |
+| `patient-detail-risk.html`   | Journey 1 — branch พบความเสี่ยง (node L)    | ฟีเจอร์ 2, 3, 4, 5            | FR-02–FR-09, FR-10, FR-15, NFR-01, NFR-03, NFR-05, NFR-08 |             |
+| `patient-detail-normal.html` | Journey 1 — branch ไม่พบความเสี่ยง (node M) | ฟีเจอร์ 2, 3, 4, 5            | FR-02–FR-09, FR-10, NFR-01, NFR-03, NFR-05, NFR-08        |             |
+| `access-denied.html`         | Journey 1 — branch ไม่มีสิทธิ์ (node C)     | ฟีเจอร์ 6                     | NFR-02                                                    |             |
+| `criteria-review.html`       | Journey 2                                   | ฟีเจอร์ 4                     | FR-07, NFR-04                                             |             |
+| `index.html`                 | —                                           | —                             | รวมลิงก์ทุกหน้า                                           |             |
 
 ## สถานะฟีเจอร์ที่ยังไม่มีหน้าจอเฉพาะ
 
