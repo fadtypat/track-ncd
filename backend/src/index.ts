@@ -1,7 +1,7 @@
 import "dotenv/config";
 import express from "express";
 import { countNcdGroups } from "./repositories/ncdGroups.repository";
-import { listPatientsBasic } from "./repositories/hosxpPatients.repository";
+import { listPatientsBasic, getPatientDetail } from "./repositories/hosxpPatients.repository";
 
 const app = express();
 const port = process.env.PORT ?? 8080;
@@ -40,6 +40,26 @@ app.get("/patients", async (_req, res) => {
   try {
     const patients = await listPatientsBasic();
     res.json({ patients });
+  } catch (error) {
+    res.status(500).json({
+      status: "error",
+      message: error instanceof Error ? error.message : String(error),
+    });
+  }
+});
+
+/**
+ * รายละเอียดผู้ป่วย 1 คน (visit ล่าสุด 3 รายการ + ผลแล็บ) — ยังไม่มี risk score/badge
+ * เพราะ OP-06 (complication-risk-analysis) ยังไม่ implement ในเฟสนี้
+ */
+app.get("/patients/:hn", async (req, res) => {
+  try {
+    const patient = await getPatientDetail(req.params.hn);
+    if (!patient) {
+      res.status(404).json({ status: "error", message: `ไม่พบผู้ป่วย HN ${req.params.hn}` });
+      return;
+    }
+    res.json(patient);
   } catch (error) {
     res.status(500).json({
       status: "error",

@@ -121,7 +121,7 @@ function renderPatients(patients) {
         '<div class="patient-tags" style="margin-top:0;">' + (tags || '<span class="text-muted">ไม่มีรหัสวินิจฉัย</span>') + '</div>' +
         '<div class="footer-row">' +
           '<span class="text-muted">visit ล่าสุด: ' + escapeHtml(p.lastVisitDate || 'ไม่มีข้อมูล') + '</span>' +
-          '<a href="#" onclick="alert(\'หน้ารายละเอียดผู้ป่วยรายนี้ยังไม่เชื่อมต่อข้อมูลจริง (นอกขอบเขตของงานนี้) — ตัวอย่างหน้ารายละเอียดดูได้ที่ patient-detail-risk.html / patient-detail-normal.html\'); return false;">ดูประวัติ →</a>' +
+          '<a href="patient-detail-risk.html?hn=' + encodeURIComponent(p.hn) + '">ดูประวัติ →</a>' +
         '</div>' +
       '</div>'
     );
