@@ -22,103 +22,30 @@
     <h1 class="text-display" style="margin-top:6px;">🏥 ระบบแสดงประวัติการรักษา &amp; วิเคราะห์โรคแทรกซ้อน NCDs</h1>
     <p class="section-desc" style="margin-top:6px;">ดูประวัติผู้ป่วย 3 visit รวมล่าสุด พร้อมผลแล็บ และวิเคราะห์ความเสี่ยงโรคแทรกซ้อน (Retinopathy, Nephropathy, Neuropathy, CVD, Stroke, Foot Ulcer) อัตโนมัติจากข้อมูล HosXP</p>
 
-    <div class="stat-tile-grid" style="margin-top: var(--sp-5);">
+    <div class="stat-tile-grid" style="margin-top: var(--sp-5);" id="patient-stats">
       <div class="stat-tile tone-primary">
-        <span class="num">3</span>
-        <span class="label">ผู้ป่วย NCDs</span>
-      </div>
-      <div class="stat-tile tone-critical">
-        <span class="num">2</span>
-        <span class="label">เสี่ยงสูง/สูงมาก</span>
+        <span class="num" id="stat-total">—</span>
+        <span class="label">ผู้ป่วยทั้งหมด (ข้อมูลจริงจาก Firestore)</span>
       </div>
       <div class="stat-tile tone-purple">
-        <span class="num">2</span>
-        <span class="label">CKD ≥ Stage 3</span>
+        <span class="num" id="stat-male">—</span>
+        <span class="label">เพศชาย</span>
+      </div>
+      <div class="stat-tile tone-purple">
+        <span class="num" id="stat-female">—</span>
+        <span class="label">เพศหญิง</span>
       </div>
     </div>
   </div>
 
   <h2 class="section-eyebrow">รายชื่อผู้ป่วยในระบบ</h2>
-  <div class="patient-grid" style="margin-bottom: var(--sp-6);">
-
-    <div class="card patient-card">
-      <div class="row-top">
-        <span class="hn">HN HN-6500789</span>
-        <span class="badge badge-risk-safe">เสี่ยงต่ำ</span>
-      </div>
-      <p class="name">วิภาวดี รักษ์ดี</p>
-      <p class="meta">หญิง · อายุ 45 ปี</p>
-      <div class="patient-tags" style="margin-top:0;">
-        <span class="badge badge-disease">เบาหวาน (DM)</span>
-        <span class="badge badge-ckd">CKD stage 1</span>
-      </div>
-      <div class="mini-stats">
-        <div class="mini-stat safe"><span class="v">6.2%</span><span class="k">HbA1c</span></div>
-        <div class="mini-stat safe"><span class="v">105</span><span class="k">FBS</span></div>
-        <div class="mini-stat safe"><span class="v">118/74</span><span class="k">BP</span></div>
-      </div>
-      <div class="footer-row">
-        <span class="text-muted">visit ล่าสุด: 2025-12-15</span>
-        <a href="patient-detail-normal.html">ดูประวัติ →</a>
-      </div>
-      <div class="actions">
-        <button type="button" class="btn btn-secondary btn-sm" onclick="alert('เปิดแท็บใหม่ (จำลอง): patient-detail-normal.html')">🗗 เปิดแท็บใหม่</button>
-        <button type="button" class="btn btn-secondary-tint-sky btn-sm" onclick="alert('Sync to HosXP (จำลอง — read-only เท่านั้น, NFR-01)')">🔄 Sync to HosXP</button>
-      </div>
-    </div>
-
-    <div class="card patient-card">
-      <div class="row-top">
-        <span class="hn">HN HN-6500456</span>
-        <span class="badge badge-risk-warning">เสี่ยงสูง</span>
-      </div>
-      <p class="name">ประนอม สุขสันต์</p>
-      <p class="meta">หญิง · อายุ 71 ปี</p>
-      <div class="patient-tags" style="margin-top:0;">
-        <span class="badge badge-disease">ไตเรื้อรัง (CKD)</span>
-        <span class="badge badge-ckd">CKD stage 4</span>
-      </div>
-      <div class="mini-stats">
-        <div class="mini-stat safe"><span class="v">6.5%</span><span class="k">HbA1c</span></div>
-        <div class="mini-stat safe"><span class="v">124</span><span class="k">FBS</span></div>
-        <div class="mini-stat critical"><span class="v">148/88</span><span class="k">BP</span></div>
-      </div>
-      <div class="footer-row">
-        <span class="text-muted">visit ล่าสุด: 2025-11-15</span>
-        <a href="patient-detail-risk.html">ดูประวัติ →</a>
-      </div>
-      <div class="actions">
-        <button type="button" class="btn btn-secondary btn-sm" onclick="alert('เปิดแท็บใหม่ (จำลอง): patient-detail-risk.html')">🗗 เปิดแท็บใหม่</button>
-        <button type="button" class="btn btn-secondary-tint-sky btn-sm" onclick="alert('Sync to HosXP (จำลอง — read-only เท่านั้น, NFR-01)')">🔄 Sync to HosXP</button>
-      </div>
-    </div>
-
-    <div class="card patient-card">
-      <div class="row-top">
-        <span class="hn">HN HN-6500123</span>
-        <span class="badge badge-risk-warning">เสี่ยงสูง</span>
-      </div>
-      <p class="name">สมชาย ใจดี</p>
-      <p class="meta">ชาย · อายุ 66 ปี</p>
-      <div class="patient-tags" style="margin-top:0;">
-        <span class="badge badge-disease">เบาหวาน+ความดัน</span>
-        <span class="badge badge-ckd">CKD stage 3</span>
-      </div>
-      <div class="mini-stats">
-        <div class="mini-stat critical"><span class="v">8.0%</span><span class="k">HbA1c</span></div>
-        <div class="mini-stat critical"><span class="v">156</span><span class="k">FBS</span></div>
-        <div class="mini-stat critical"><span class="v">148/90</span><span class="k">BP</span></div>
-      </div>
-      <div class="footer-row">
-        <span class="text-muted">visit ล่าสุด: 2025-10-25</span>
-        <a href="patient-detail-risk.html">ดูประวัติ →</a>
-      </div>
-      <div class="actions">
-        <button type="button" class="btn btn-secondary btn-sm" onclick="alert('เปิดแท็บใหม่ (จำลอง): patient-detail-risk.html')">🗗 เปิดแท็บใหม่</button>
-        <button type="button" class="btn btn-secondary-tint-sky btn-sm" onclick="alert('Sync to HosXP (จำลอง — read-only เท่านั้น, NFR-01)')">🔄 Sync to HosXP</button>
-      </div>
-    </div>
-
+  <p class="text-muted" style="margin-top: calc(-1 * var(--sp-3)); margin-bottom: var(--sp-4);">
+    ดึงจาก Firestore (<code>hosxpPatients</code>) ผ่าน <code>GET http://localhost:8080/patients</code> จริง —
+    เป็นข้อมูลพื้นฐานเท่านั้น (ยังไม่มี risk score/badge/CKD stage เพราะ OP-06 ยังไม่ implement)
+  </p>
+  <div id="patient-status" class="status-banner error" style="margin-bottom: var(--sp-4);"></div>
+  <div class="patient-grid" style="margin-bottom: var(--sp-6);" id="patient-grid">
+    <p class="text-muted">กำลังโหลดข้อมูลผู้ป่วยจาก backend...</p>
   </div>
 
   <div class="grid-2">
@@ -162,6 +89,65 @@
 <div class="footer-disclaimer">This is a non-commercial demo prototype — ยังไม่ใช่ระบบที่ใช้งานจริง</div>
 
 <script>
+// เฟสนี้ยังไม่มี OP-04/routing จริง — เรียก backend dev server ตรงๆ (ต้องรัน `npm run dev` ใน backend/ ก่อน)
+var PATIENTS_API = 'http://localhost:8080/patients';
+
+function escapeHtml(str) {
+  var div = document.createElement('div');
+  div.textContent = str == null ? '' : String(str);
+  return div.innerHTML;
+}
+
+function renderPatients(patients) {
+  var grid = document.getElementById('patient-grid');
+  if (!patients.length) {
+    grid.innerHTML = '<p class="text-muted">ไม่พบข้อมูลผู้ป่วยใน Firestore</p>';
+    return;
+  }
+
+  document.getElementById('stat-total').textContent = patients.length;
+  document.getElementById('stat-male').textContent = patients.filter(function (p) { return p.sex === 'ชาย'; }).length;
+  document.getElementById('stat-female').textContent = patients.filter(function (p) { return p.sex === 'หญิง'; }).length;
+
+  grid.innerHTML = patients.map(function (p) {
+    var tags = p.diagnosisCodes.map(function (code) {
+      return '<span class="badge badge-disease">' + escapeHtml(code) + '</span>';
+    }).join('');
+    return (
+      '<div class="card patient-card">' +
+        '<div class="row-top"><span class="hn">HN ' + escapeHtml(p.hn) + '</span></div>' +
+        '<p class="name">' + escapeHtml(p.fullName) + '</p>' +
+        '<p class="meta">' + escapeHtml(p.sex) + ' · อายุ ' + (p.age == null ? 'ไม่ทราบ' : escapeHtml(p.age) + ' ปี') + '</p>' +
+        '<div class="patient-tags" style="margin-top:0;">' + (tags || '<span class="text-muted">ไม่มีรหัสวินิจฉัย</span>') + '</div>' +
+        '<div class="footer-row">' +
+          '<span class="text-muted">visit ล่าสุด: ' + escapeHtml(p.lastVisitDate || 'ไม่มีข้อมูล') + '</span>' +
+          '<a href="#" onclick="alert(\'หน้ารายละเอียดผู้ป่วยรายนี้ยังไม่เชื่อมต่อข้อมูลจริง (นอกขอบเขตของงานนี้) — ตัวอย่างหน้ารายละเอียดดูได้ที่ patient-detail-risk.html / patient-detail-normal.html\'); return false;">ดูประวัติ →</a>' +
+        '</div>' +
+      '</div>'
+    );
+  }).join('');
+}
+
+function loadPatients() {
+  var statusEl = document.getElementById('patient-status');
+  fetch(PATIENTS_API)
+    .then(function (res) {
+      if (!res.ok) throw new Error('backend ตอบกลับ HTTP ' + res.status);
+      return res.json();
+    })
+    .then(function (data) {
+      statusEl.classList.remove('show');
+      renderPatients(data.patients || []);
+    })
+    .catch(function (err) {
+      statusEl.textContent = '✕ โหลดข้อมูลผู้ป่วยจาก backend ไม่สำเร็จ (' + err.message + ') — ตรวจสอบว่ารัน `npm run dev` ใน backend/ อยู่ที่ http://localhost:8080 หรือไม่';
+      statusEl.classList.add('show');
+      document.getElementById('patient-grid').innerHTML = '';
+    });
+}
+
+loadPatients();
+
 var KNOWN_PATIENTS = {
   'HN-6500789': 'patient-detail-normal.html',
   'HN-6500456': 'patient-detail-risk.html',
