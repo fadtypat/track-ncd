@@ -17,7 +17,7 @@ sequenceDiagram
     actor Staff as แพทย์/พยาบาลคลินิก NCD<br/>(ผู้รับรองเกณฑ์)
     participant Client as ฝั่งไคลเอนต์ (Client)<br/>หน้าจอจัดการเกณฑ์
     participant Criteria as Clinical Criteria Management<br/>(OP-08/09/10)
-    participant AppDB as Application Data Store
+    participant AppDB as Application Data Store<br/>tech: Cloud Firestore
 
     Staff->>Client: เปิดหน้าจอกำหนด/ทบทวนเกณฑ์กลุ่มโรค NCDs (FR-07)
     Client->>Criteria: OP-08 ดึงรายการเกณฑ์ทางคลินิกเพื่อทบทวน
@@ -95,3 +95,6 @@ stateDiagram-v2
 - [[../../user-journey#Journey 2: บุคลากรทางการแพทย์ทบทวนและรับรองเกณฑ์ความเสี่ยงโรคแทรกซ้อน NCDs|user-journey.md § Journey 2]]
 - [[../../../03-testing/01-test-plan/test-cases/clinical-risk-criteria|test-cases/clinical-risk-criteria.md]]
 - [[complication-risk-analysis]] — ผู้ใช้เกณฑ์ที่รับรองแล้วในการวิเคราะห์จริง (ฟีเจอร์ 5)
+- [[../technology-stack]] — ผลการตัดสินใจ technology stack ที่เอกสารนี้อ้างอิงชื่อ stack จริง (Cloud Firestore)
+- [[firestore-data-model]] — โครงสร้าง collection `clinicalCriteria` และ `ncdGroups` ใน Cloud
+  Firestore ที่เก็บ ClinicalCriteria/NCDGroup ของฟีเจอร์นี้จริง

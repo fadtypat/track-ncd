@@ -11,7 +11,7 @@
 **enforcement** (ตรวจสอบ/บังคับใช้สิทธิ์ก่อนเข้าถึงข้อมูลผู้ป่วย — OP-04) และ (ข) **provisioning**
 (กำหนด/ปรับปรุง/เพิกถอนว่าใครมีสิทธิ์เข้าถึงผู้ป่วยรายใด — OP-12/OP-13/OP-14 เพิ่มเข้ามาใน
 [[../api-spec|api-spec.md]] เมื่อ 2026-08-26 เพื่อปิดช่องว่างที่
-[[../nfr-review#NFR-02 — ไม่มี operation กำหนด/เพิกถอนสิทธิ์เข้าถึงข้อมูลผู้ป่วย|nfr-review.md § NFR-02]]
+[[../nfr-review#ประวัติ: NFR-02 — ไม่มี operation กำหนด/เพิกถอนสิทธิ์เข้าถึงข้อมูลผู้ป่วย (ปิดแล้ว 2026-08-26)|nfr-review.md § NFR-02]]
 เคยตรวจพบ — ดูหมายเหตุที่ [[#3. State Diagram — PatientAccessGrant.สถานะสิทธิ์]] ว่าช่องว่างนี้ปิดแล้ว)
 ส่วนการบันทึก audit log (OP-11) เป็น **cross-cutting concern** ตาม
 [[../architecture#Logical Components และขอบเขตความรับผิดชอบ|architecture.md § Component "ส่วนบันทึก audit log"]]
@@ -23,6 +23,12 @@ OP-13/OP-14 เอง มากกว่าจะซ้ำ sequence เต็ม
 (ครอบคลุมทั้งฝั่ง enforcement/audit — OP-04/OP-11 — ผ่าน TC-06-01 ถึง TC-06-05 และฝั่ง provisioning —
 OP-12/OP-13/OP-14 — ผ่าน TC-06-06 ถึง TC-06-14 ที่เพิ่มเข้ามาแล้ว)
 
+> **อัปเดตเมื่อ 2026-09-08**: [[../technology-stack]] ตัดสินใจครบทุกแกนแล้วเมื่อ 2026-09-07 — กลไก
+> session token ที่ OP-04 ใช้ตรวจสอบ "ผู้ใช้ปัจจุบัน" คือ **Firebase Authentication**
+> ([[../technology-stack]] § 2.7) และที่เก็บข้อมูลของระบบ (PatientAccessGrant/AuditLogEntry) คือ
+> **Cloud Firestore** ([[../technology-stack]] § 2.4) เอกสารนี้ถูกปรับปรุงให้อ้างอิงชื่อ stack จริง
+> ในจุดที่เกี่ยวข้องแล้ว (ไม่กระทบ business rule เดิม)
+
 ## 1. Sequence Diagram
 
 ### 1.1 ตรวจสอบสิทธิ์และบันทึก Audit Log (Enforcement — OP-04/OP-11)
@@ -30,11 +36,12 @@ OP-12/OP-13/OP-14 — ผ่าน TC-06-06 ถึง TC-06-14 ที่เพ�
 ```mermaid
 sequenceDiagram
     participant Caller as Operation ใดๆ ที่เข้าถึงข้อมูลผู้ป่วย<br/>(เช่น ก่อน OP-05/OP-06/OP-07)
-    participant Auth as Authentication & Authorization<br/>(OP-04)
+    participant Auth as Authentication & Authorization<br/>(OP-04)<br/>tech: Firebase Authentication
     participant Audit as Audit Logging<br/>(OP-11)
-    participant AppDB as Application Data Store
+    participant AppDB as Application Data Store<br/>tech: Cloud Firestore
 
     Caller->>Auth: OP-04 ตรวจสอบสิทธิ์ (HN, ผู้ใช้ปัจจุบัน)
+    Auth->>Auth: ตรวจสอบว่า session token (ออกโดย Firebase Authentication) ยังใช้งานได้<br/>(สถานะ "ใช้งานอยู่") ก่อนตรวจสอบ PatientAccessGrant ต่อ
     Auth->>AppDB: อ่าน PatientAccessGrant ของผู้ใช้ปัจจุบันที่ HN นี้<br/>(เฉพาะรายการสถานะ "มีผลใช้งาน")
     AppDB-->>Auth: ผลตรวจสอบ (มีสิทธิ์ / ไม่มีสิทธิ์)
 
@@ -65,7 +72,7 @@ sequenceDiagram
     actor Staff as แพทย์/พยาบาลคลินิก NCD<br/>(ผู้มอบสิทธิ์)
     participant Client as ฝั่งไคลเอนต์ (Client)<br/>หน้าจอจัดการสิทธิ์
     participant Auth as Authentication & Authorization<br/>(OP-12/13/14)
-    participant AppDB as Application Data Store
+    participant AppDB as Application Data Store<br/>tech: Cloud Firestore
 
     Staff->>Client: ระบุผู้ใช้ที่จะรับสิทธิ์ + HN ผู้ป่วย + ขอบเขตสิทธิ์ (NFR-02)
     Client->>Auth: OP-12 มอบสิทธิ์เข้าถึงข้อมูลผู้ป่วย
@@ -152,7 +159,7 @@ stateDiagram-v2
 > attribute "สถานะสิทธิ์" ไว้ชัดเจน แต่ [[../api-spec|api-spec.md]] มีเฉพาะ
 > [[../api-spec#OP-04 ตรวจสอบสิทธิ์การเข้าถึงข้อมูลผู้ป่วย|OP-04]] สำหรับ**อ่าน**ค่านี้ ไม่มี
 > operation ที่สร้าง/ปรับปรุง/เพิกถอนได้จริง (ตรงกับที่
-> [[../nfr-review#NFR-02 — ไม่มี operation กำหนด/เพิกถอนสิทธิ์เข้าถึงข้อมูลผู้ป่วย|nfr-review.md § NFR-02]]
+> [[../nfr-review#ประวัติ: NFR-02 — ไม่มี operation กำหนด/เพิกถอนสิทธิ์เข้าถึงข้อมูลผู้ป่วย (ปิดแล้ว 2026-08-26)|nfr-review.md § NFR-02]]
 > เคยตรวจพบ) — ช่องว่างนี้ถูกปิดแล้วเมื่อ [[../api-spec|api-spec.md]] เพิ่ม
 > [[../api-spec#OP-12 มอบสิทธิ์เข้าถึงข้อมูลผู้ป่วย|OP-12]],
 > [[../api-spec#OP-13 ปรับปรุงขอบเขตสิทธิ์เข้าถึงข้อมูลผู้ป่วย|OP-13]] และ
@@ -188,10 +195,15 @@ stateDiagram-v2
 - [[../db-spec#2.3 PatientAccessGrant (สิทธิ์การเข้าถึงข้อมูลผู้ป่วย)|db-spec.md § PatientAccessGrant]],
   [[../db-spec#2.6 AuditLogEntry (บันทึกการเข้าถึงข้อมูลผู้ป่วย)|db-spec.md § AuditLogEntry]]
 - [[../../feature-list#6. ควบคุมสิทธิ์เข้าถึงข้อมูลและบันทึกการตรวจสอบย้อนหลัง|feature-list.md § ฟีเจอร์ 6]]
-- [[../nfr-review#NFR-02 — ไม่มี operation กำหนด/เพิกถอนสิทธิ์เข้าถึงข้อมูลผู้ป่วย|nfr-review.md § NFR-02]]
+- [[../nfr-review#ประวัติ: NFR-02 — ไม่มี operation กำหนด/เพิกถอนสิทธิ์เข้าถึงข้อมูลผู้ป่วย (ปิดแล้ว 2026-08-26)|nfr-review.md § NFR-02]]
   — รายงานที่ตรวจพบช่องว่างซึ่งปิดแล้วด้วย OP-12–OP-14 (ดู [[#3. State Diagram — PatientAccessGrant.สถานะสิทธิ์]])
 - [[../../../03-testing/01-test-plan/test-cases/access-control-audit-log|test-cases/access-control-audit-log.md]]
   — ครอบคลุมทั้งฝั่ง enforcement/audit (TC-06-01–TC-06-05) และฝั่ง provisioning OP-12/13/14
   (TC-06-06–TC-06-14)
 - [[connect-identify-patient-hosxp]] — บริบทเต็มของ OP-04/OP-11 ใน flow จริง (ฟีเจอร์ 1)
 - [[login-provider-id-hosxp]] — จุดเชื่อมต่อ HOSXP แบบ read-only อีกจุดที่ NFR-01 ครอบคลุม (ฟีเจอร์ 7)
+- [[../technology-stack]] — ผลการตัดสินใจ technology stack ที่เอกสารนี้อ้างอิงชื่อ stack จริง (Firebase Authentication, Cloud Firestore)
+- [[firestore-data-model]] — โครงสร้าง collection `patientAccessGrants`/`auditLogEntries` ใน Cloud
+  Firestore ที่ OP-04/OP-11/OP-12/OP-13/OP-14 ในเอกสารนี้ใช้ พร้อม composite index ที่ query pattern
+  ของ operation เหล่านี้ต้องใช้ (ตรวจสอบสิทธิ์ตาม granteeUserId/patientHN, ค้นหา audit log ตาม
+  patientHN/accessedByUserId)

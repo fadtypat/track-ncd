@@ -7,6 +7,12 @@
 ขั้นตอนที่ 7-10 ตรงกับ test case ใน
 [[../../../03-testing/01-test-plan/test-cases/visit-history-lab-trend|test-cases/visit-history-lab-trend.md]]
 
+> **อัปเดตเมื่อ 2026-09-08**: [[../technology-stack]] ตัดสินใจครบทุกแกนแล้วเมื่อ 2026-09-07 —
+> การเชื่อมต่อ HOSXP ของ OP-06 ผ่าน driver `mysql2` พร้อม timeout 5 วินาที/retry 2 ครั้ง
+> ([[../technology-stack]] § 2.5, § 2.10) เอกสารนี้ถูกปรับปรุงให้อ้างอิงชื่อ stack จริงในจุดที่
+> เกี่ยวข้องแล้ว (ไม่กระทบ business rule เดิม — FR-01/FR-14 ที่แก้ไขเมื่อวันนี้ไม่กระทบฟีเจอร์นี้โดยตรง
+> เพราะฟีเจอร์นี้เริ่มหลัง OP-05 สำเร็จแล้วเท่านั้น)
+
 ## 1. Sequence Diagram
 
 Precondition: [[connect-identify-patient-hosxp|OP-05 สำเร็จแล้ว]] (พบผู้ป่วยและแสดงข้อมูลพื้นฐานแล้ว)
@@ -15,12 +21,12 @@ Precondition: [[connect-identify-patient-hosxp|OP-05 สำเร็จแล้
 sequenceDiagram
     actor User as แพทย์/พยาบาล
     participant Client as ฝั่งไคลเอนต์ (Client)
-    participant GW as HOSXP Access Orchestrator<br/>(OP-06)
+    participant GW as HOSXP Access Orchestrator<br/>(OP-06)<br/>tech: driver mysql2, timeout 5s/retry 2
     participant HOSXP as ฐานข้อมูล HOSXP<br/>(ภายนอก, read-only)
 
     Client->>GW: OP-06 ดึงประวัติ visit และผล lab ตาม HN
     GW->>HOSXP: อ่าน Visit ทั้งหมดของผู้ป่วยแบบ read-only (FR-03)
-    alt เชื่อมต่อ HOSXP ไม่สำเร็จระหว่างดึงประวัติ/ผลแล็บ
+    alt เชื่อมต่อ HOSXP ไม่สำเร็จระหว่างดึงประวัติ/ผลแล็บ (ครบ 5 วินาที + retry 2 ครั้งแล้วยังไม่สำเร็จ)
         HOSXP-->>GW: connection error / timeout
         GW-->>Client: แจ้งเตือนเชื่อมต่อ HOSXP ไม่ได้แทนการแสดงประวัติเปล่า (NFR-08)
         Client-->>User: แสดงข้อความแจ้งเตือน
@@ -90,3 +96,4 @@ stateDiagram-v2
 - [[../../../03-testing/01-test-plan/test-cases/visit-history-lab-trend|test-cases/visit-history-lab-trend.md]]
 - [[connect-identify-patient-hosxp]] — precondition ของฟีเจอร์นี้ (ฟีเจอร์ 1)
 - [[complication-risk-analysis]] — ใช้ผล lab จากฟีเจอร์นี้เป็น input (ฟีเจอร์ 5)
+- [[../technology-stack]] — ผลการตัดสินใจ technology stack ที่เอกสารนี้อ้างอิงชื่อ stack จริง (driver `mysql2`, timeout/retry)

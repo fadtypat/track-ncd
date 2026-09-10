@@ -1,0 +1,130 @@
+# Firestore Data Model (Cloud Firestore Schema)
+
+เอกสารนี้แปลง entity เชิง logical ใน [[../db-spec|db-spec.md]] § 2 (Entity ที่ระบบนี้เป็นเจ้าของ)
+ให้เป็นโครงสร้างข้อมูลจริงของ **Cloud Firestore** ตามที่ [[../technology-stack|technology-stack.md]]
+§ 2.4 ตัดสินใจไว้ (NoSQL document store) — เป็นเอกสารเสริมข้ามฟีเจอร์ (cross-cutting) ไม่ใช่ detailed
+design ต่อฟีเจอร์เดียวแบบไฟล์อื่นในโฟลเดอร์นี้ เพราะโครงสร้าง collection ครอบคลุมหลายฟีเจอร์พร้อมกัน
+(ฟีเจอร์ 6, 7 และจุดเชื่อมโยงกับฟีเจอร์อื่นผ่าน `patientHN`)
+
+> **ขอบเขตเอกสาร**: ไม่ทดแทน [[../db-spec|db-spec.md]] — db-spec.md ยังคงเป็นแหล่งอ้างอิง logical
+> model หลัก (attribute/ความสัมพันธ์/business rule) เอกสารนี้เพิ่มเฉพาะ**การตัดสินใจที่ผูกกับ
+> Firestore โดยเฉพาะ** (โครงสร้าง collection/subcollection, กลยุทธ์ denormalize, composite index,
+> รูปแบบ document ID) ตามที่ [[../technology-stack|technology-stack.md]] § 4 แนะนำให้ทำต่อหลัง
+> ตัดสินใจ tech stack — Entity กลุ่ม B (Patient, Visit, LabResult) และกลุ่ม C
+> (RiskAssessmentResult) **ไม่มี collection ใน Firestore** เพราะกลุ่ม B อ่านสดจาก HOSXP ผ่าน driver
+> `mysql2` เสมอ ([[../db-spec#1. ภาพรวมโดเมนข้อมูล|db-spec.md § 1]], NFR-01) และกลุ่ม C คำนวณสด
+> ไม่ persist ([[../db-spec#4. Entity คำนวณชั่วคราว (ไม่ persist ถาวรโดยไม่จำเป็น)|db-spec.md § 4]])
+
+## 1. โครงสร้าง Collection
+
+```
+users/{userId}
+  ├── fullName: string
+  ├── clinicalRole: string
+  ├── providerId: string | null
+  ├── hosxpUsername: string | null
+  ├── accountStatus: "active" | "suspended"
+  └── loginSessions/{sessionId}            ← subcollection
+        ├── loginMethod: "provider_id" | "hosxp"
+        ├── loggedInAt: timestamp
+        └── status: "active" | "ended"
+
+patientAccessGrants/{grantId}              ← top-level (ไม่ nest ใต้ users)
+  ├── granteeUserId: string
+  ├── grantorUserId: string
+  ├── patientHN: string                     ← logical ref ไป HOSXP เท่านั้น
+  ├── scope: string
+  ├── status: "active" | "revoked"
+  ├── grantedAt: timestamp
+  ├── revokedByUserId: string | null
+  └── revokedAt: timestamp | null
+
+clinicalCriteria/{criteriaId}
+  ├── ncdGroupId: string
+  ├── labParameter: string
+  ├── comparisonOperator: "gt" | "lt" | "gte" | "lte"
+  ├── thresholdValue: number
+  ├── unit: string
+  ├── relatedComplicationName: string
+  ├── certificationStatus: "pending" | "certified"
+  ├── certifiedByUserId: string | null
+  ├── certifiedAt: timestamp | null
+  └── lastUpdatedAt: timestamp
+
+ncdGroups/{groupId}                         ← lookup คงที่ 6 รายการ
+  ├── name: string
+  └── icd10Range: string
+
+auditLogEntries/{entryId}                   ← top-level, append-only
+  ├── patientHN: string
+  ├── accessedByUserId: string
+  ├── accessedAt: timestamp
+  ├── result: "success" | "denied"
+  └── reason: string | null
+```
+
+| Collection (Firestore) | Entity เชิง logical ใน db-spec.md | Attribute mapping |
+|---|---|---|
+| `users` | [[../db-spec#2.1 User (ผู้ใช้ระบบ)\|User]] | field ตรงตัวทุก attribute |
+| `users/{userId}/loginSessions` | [[../db-spec#2.2 LoginSession (เซสชันการเข้าสู่ระบบ)\|LoginSession]] | "ผู้ใช้" ไม่ต้องมี field แยกเพราะเป็น parent ของ subcollection อยู่แล้ว |
+| `patientAccessGrants` | [[../db-spec#2.3 PatientAccessGrant (สิทธิ์การเข้าถึงข้อมูลผู้ป่วย)\|PatientAccessGrant]] | field ตรงตัวทุก attribute |
+| `clinicalCriteria` | [[../db-spec#2.5 ClinicalCriteria (เกณฑ์ทางคลินิก)\|ClinicalCriteria]] | field ตรงตัวทุก attribute |
+| `ncdGroups` | [[../db-spec#2.4 NCDGroup (กลุ่มโรค NCDs)\|NCDGroup]] | field ตรงตัวทุก attribute |
+| `auditLogEntries` | [[../db-spec#2.6 AuditLogEntry (บันทึกการเข้าถึงข้อมูลผู้ป่วย)\|AuditLogEntry]] | field ตรงตัวทุก attribute |
+
+## 2. เหตุผลออกแบบเฉพาะของ Firestore (NoSQL)
+
+- **`patientAccessGrants` เป็น top-level ไม่ nest ใต้ `users`**: ต้อง query ได้ 2 ทิศทางเท่ากันตาม
+  [[../api-spec#OP-04 ตรวจสอบสิทธิ์การเข้าถึงข้อมูลผู้ป่วย|OP-04]] (สิทธิ์ทั้งหมดของ user นี้ —
+  `where granteeUserId ==`) และ [[../api-spec#OP-14 เพิกถอนสิทธิ์เข้าถึงข้อมูลผู้ป่วย|OP-14]] เชิง
+  บริหาร (ใครมีสิทธิ์เข้าถึง HN นี้บ้าง — `where patientHN ==`) การ nest ใต้ user จะทำให้ query
+  ทิศทางที่สองทำไม่ได้โดยตรงใน Firestore
+- **`loginSessions` เป็น subcollection ของ `users`**: ไม่มี operation ใดต้อง query ข้าม user
+  (ต่างจาก audit log ที่ [[../api-spec#OP-11 บันทึก audit log การเข้าถึงข้อมูลผู้ป่วย|OP-11]]/การ
+  ตรวจสอบย้อนหลังต้อง query ข้าม user ได้) การเก็บใกล้ user เจ้าของช่วยลดจำนวน field ที่ต้อง
+  denormalize และลบ session ทั้งหมดของ user ได้ง่ายเมื่อบัญชีถูกระงับ
+- **ไม่ denormalize ข้อมูลผู้ป่วย (ชื่อ/อายุ) เข้าไปใน `patientAccessGrants`/`auditLogEntries`**:
+  แม้ pattern NoSQL ทั่วไปมักแนะนำ denormalize เพื่อลดจำนวน read แต่ Patient เป็นข้อมูลภายนอกจาก
+  HOSXP ที่ระบบไม่มีสิทธิ์เขียน/sync กลับ ([[../../../01-requirements/backlog|NFR-01]]) การ
+  denormalize จะทำให้ชื่อ/ข้อมูลเก่าค้าง (stale) เมื่อ HOSXP มีการแก้ไข — สอดคล้องกับที่
+  [[../technology-stack#2.9 Caching: ไม่มี caching layer แยก|technology-stack.md § 2.9]] เลือกดึง
+  ข้อมูลสดทุกครั้งอยู่แล้ว จึงเก็บเฉพาะ `patientHN` แล้วค่อยไปดึงรายละเอียดจาก HOSXP ตอน query
+- **`RiskAssessmentResult` ไม่มี collection**: [[../db-spec#4.1 RiskAssessmentResult (ผลการวิเคราะห์ความเสี่ยง)|db-spec.md § 4.1]]
+  ยืนยันชัดว่าเป็นผลคำนวณชั่วคราว ไม่ persist — ถ้าในอนาคตมีการเพิ่ม FR ให้เก็บประวัติผลวิเคราะห์
+  ย้อนหลัง (ดู [[../db-spec#7. ประเด็นรอตัดสินใจ|db-spec.md § 7]]) ต้องเพิ่ม collection `riskAssessmentResults`
+  ที่นี่ในภายหลัง
+- **`ncdGroups`/`clinicalCriteria` แยก collection กัน แม้เป็น lookup ขนาดเล็ก**: เพราะ
+  ClinicalCriteria ถูกแก้ไข/รับรองผ่าน [[../api-spec#OP-09 กำหนด/ปรับปรุงเกณฑ์ทางคลินิก|OP-09]]/
+  [[../api-spec#OP-10 รับรองเกณฑ์ทางคลินิก|OP-10]] บ่อยกว่า NCDGroup มาก (ข้อมูลอ้างอิง ICD-10 คงที่)
+  แยก collection ช่วยไม่ต้องอ่าน/เขียนข้อมูลที่ไม่เกี่ยวข้องกัน
+
+## 3. Composite Index ที่ต้องสร้างเพิ่ม
+
+Firestore ไม่ auto-create composite index ให้ ต้องประกาศล่วงหน้าก่อน deploy จริงสำหรับ query ที่ใช้
+มากกว่า 1 field ร่วมกับการเรียงลำดับ/ความไม่เท่ากัน:
+
+| Collection | Field ที่ต้องทำ composite index | Query ที่ต้องใช้ |
+|---|---|---|
+| `patientAccessGrants` | `granteeUserId` (ASC) + `status` (ASC) | [[../api-spec#OP-04 ตรวจสอบสิทธิ์การเข้าถึงข้อมูลผู้ป่วย\|OP-04]]: สิทธิ์ที่ "มีผลใช้งาน" ของผู้ใช้ปัจจุบัน |
+| `patientAccessGrants` | `patientHN` (ASC) + `status` (ASC) | ตรวจสอบสิทธิ์ซ้ำก่อนสร้างใน [[../api-spec#OP-12 มอบสิทธิ์เข้าถึงข้อมูลผู้ป่วย\|OP-12]] |
+| `auditLogEntries` | `patientHN` (ASC) + `accessedAt` (DESC) | ตรวจสอบย้อนหลังว่าใครเข้าถึงผู้ป่วยรายนี้บ้าง ([[../../../01-requirements/backlog|NFR-05]]) |
+| `auditLogEntries` | `accessedByUserId` (ASC) + `accessedAt` (DESC) | ตรวจสอบย้อนหลังว่าผู้ใช้รายนี้เข้าถึงผู้ป่วยรายใดบ้าง |
+
+## 4. รูปแบบ Document ID
+
+| Collection | รูปแบบ ID | เหตุผล |
+|---|---|---|
+| `users` | Firebase Authentication UID | ใช้ UID เดียวกับที่ [[../technology-stack#2.7 Session/Authentication: Firebase Authentication|technology-stack.md § 2.7]] ออกให้ตอน login เพื่อผูก document กับบัญชีโดยตรง ไม่ต้องเก็บ mapping แยก |
+| `users/{userId}/loginSessions`, `patientAccessGrants`, `auditLogEntries` | Firestore auto-ID | ไม่มี natural key — รหัสเซสชัน/รหัสสิทธิ์/รหัสรายการ log ใน db-spec.md เป็นเพียง identifier เชิง logical ที่ auto-ID ทำหน้าที่แทนได้ |
+| `ncdGroups` | slug คงที่ (เช่น `diabetes`, `hypertension`, `ckd`, `heart-disease`, `stroke`, `copd`) | เป็น lookup ที่อ้างอิงตรงบ่อยจาก `clinicalCriteria.ncdGroupId` — slug อ่านง่ายกว่า auto-ID เวลา debug |
+| `clinicalCriteria` | Firestore auto-ID | เกณฑ์เพิ่ม/แก้ไขได้เรื่อยๆ ตาม [[../api-spec#OP-09 กำหนด/ปรับปรุงเกณฑ์ทางคลินิก|OP-09]] ไม่มี natural key คงที่ |
+
+## เอกสารอ้างอิง
+
+- [[../db-spec]] — logical model หลักที่เอกสารนี้แปลงมาเป็นโครงสร้าง Firestore จริง
+- [[../technology-stack#2.4 Database engine: Cloud Firestore|technology-stack.md § 2.4]] — ที่มาของ
+  การเลือก Cloud Firestore
+- [[../api-spec]] — operation ที่กำหนด query pattern ซึ่งเป็นที่มาของ composite index ใน § 3
+- [[access-control-audit-log]] — sequence diagram ของ OP-04/OP-11/OP-12/OP-13/OP-14 ที่ query
+  collection `patientAccessGrants`/`auditLogEntries` ตามที่ออกแบบไว้ที่นี่
+- [[login-provider-id-hosxp]] — sequence diagram ที่เขียน `users/{userId}/loginSessions`
