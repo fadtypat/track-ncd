@@ -35,3 +35,18 @@ export async function createCriteria(data: ClinicalCriteria): Promise<string> {
   const ref = await collection().add(data);
   return ref.id;
 }
+
+export async function getCriteriaById(
+  id: string
+): Promise<(ClinicalCriteria & { id: string }) | null> {
+  const doc = await collection().doc(id).get();
+  if (!doc.exists) return null;
+  return { id: doc.id, ...(doc.data() as ClinicalCriteria) };
+}
+
+export async function updateCriteria(
+  id: string,
+  data: Partial<ClinicalCriteria>
+): Promise<void> {
+  await collection().doc(id).update(data);
+}
