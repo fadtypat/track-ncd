@@ -8,11 +8,29 @@
 [[../../01-requirements/01-spec/20260822-01-ncd-visit-history-complication-risk-hosxp]])
 เขียนคู่กับ [[api-spec|api-spec.md]] เสมอ เพื่อให้ field ที่ operation ใช้ตรงกับ attribute ที่นี่
 
-> **หมายเหตุสำคัญเรื่องขอบเขตเอกสาร**: ตรวจสอบแล้วเมื่อ 2026-08-26 ว่า [[technology-stack]]
-> ยังไม่มีไฟล์/เนื้อหาใดๆ เอกสารนี้จึงเขียนในระดับ **logical** ล้วนๆ — ชนิดข้อมูลของทุก attribute
-> ใช้คำอธิบายเชิงตรรกะเท่านั้น ("ข้อความ", "ตัวเลข", "วันที่-เวลา", "จริง/เท็จ", "อ้างอิงถึง Entity อื่น",
-> "ข้อความคงที่ (enum)") **ไม่ระบุ SQL type ใดๆ และไม่ระบุว่าเป็นฐานข้อมูลแบบ SQL หรือ NoSQL**
-> ประเด็นเชิงเทคนิคที่ต้องตัดสินใจภายหลังรวบรวมไว้ในหัวข้อ [[#ประเด็นรอตัดสินใจ]] ท้ายเอกสาร
+> **หมายเหตุสำคัญเรื่องขอบเขตเอกสาร (อัปเดตเมื่อ 2026-09-08)**: [[technology-stack]] ถูกตัดสินใจ
+> ครบทุกแกนแล้วเมื่อ 2026-09-07 (Cloud Firestore เป็น Application Data Store, driver `mysql2`
+> เชื่อมต่อ HOSXP, Firebase Authentication เป็นกลไก session) เอกสารนี้ยังคงเขียนโมเดลข้อมูลใน
+> ระดับ **logical** เป็นหลัก — ชนิดข้อมูลของทุก attribute ยังคงใช้คำอธิบายเชิงตรรกะเท่านั้น ("ข้อความ",
+> "ตัวเลข", "วันที่-เวลา", "จริง/เท็จ", "อ้างอิงถึง Entity อื่น", "ข้อความคงที่ (enum)") **ไม่ระบุ SQL
+> type ใดๆ** (Cloud Firestore เป็น NoSQL document store อยู่แล้ว จึงไม่มี SQL type ให้ระบุ) แต่ได้
+> เพิ่มการอ้างอิงชื่อ technology จริงในจุดที่เกี่ยวข้องโดยตรง (เช่น กลไก session ของ LoginSession,
+> ที่เก็บข้อมูลของแต่ละ entity) ดูตารางสรุปประเด็นที่ตอบครบแล้วที่ [[#7. ประเด็นรอตัดสินใจ]] ท้ายเอกสาร
+>
+> **อัปเดตเมื่อ 2026-09-08 (สำคัญ)**: FR-01/FR-14 ถูกแก้ไขเนื้อหาจริงเมื่อ 2026-09-08 เป็น "ผู้ใช้
+> กรอก/ค้นหา HN ของผู้ป่วยเองในระบบนี้โดยตรง เป็นวิธีเดียว ไม่มีกลไกรับค่าอัตโนมัติจาก HOSXP"
+> (ยืนยันแล้ว — ดู [[../../05-log/20260908-log|05-log/20260908-log.md]]) — ตรวจสอบแล้วว่าเอกสารนี้
+> ไม่มี attribute ใดที่อ้างอิงกลไก "รับค่า HN อัตโนมัติจาก HOSXP" อยู่แล้ว (Patient.HN เป็นเพียงค่าที่
+> ใช้อ้างอิง ไม่ผูกกับช่องทางรับค่าใดช่องทางหนึ่ง) จึงไม่ต้องแก้ไข attribute ใดๆ ใน § 3.1 Patient —
+> พบเพียง wikilink ไปยัง [[../feature-list]] ที่ชื่อหัวข้อฟีเจอร์ 1 เปลี่ยนไปแล้ว ได้แก้ไขให้ตรงในจุด
+> ที่พบด้านล่าง
+>
+> **อัปเดตเมื่อ 2026-09-08 (เพิ่มเติม)**: เพิ่มเอกสาร
+> [[detailed-design/firestore-data-model|detailed-design/firestore-data-model.md]] ซึ่งแปลง entity
+> ในกลุ่ม A (§ 2 ด้านล่าง) ให้เป็นโครงสร้าง collection/document จริงของ Cloud Firestore (composite
+> index, denormalization strategy, document ID) — เอกสารนี้ (db-spec.md) ยังคงเป็น**แหล่งอ้างอิง
+> logical model หลัก**เหมือนเดิม ไม่เปลี่ยนแนวทาง ส่วนรายละเอียดที่ผูกกับ Firestore โดยเฉพาะให้ดูที่
+> เอกสารนั้นแทน
 
 ## 1. ภาพรวมโดเมนข้อมูล
 
@@ -22,8 +40,8 @@
 
 | กลุ่ม | เจ้าของข้อมูลจริง | Entity ในกลุ่มนี้ |
 |---|---|---|
-| A. ข้อมูลที่ระบบนี้เป็นเจ้าของ (Application Data Store) | ระบบนี้ | User, LoginSession, PatientAccessGrant, ClinicalCriteria, NCDGroup, AuditLogEntry |
-| B. ข้อมูลอ้างอิงจากภายนอก (HOSXP, read-only) | HOSXP (ระบบเดิมของโรงพยาบาล — ระบบนี้**ไม่มีสิทธิ์เขียน/แก้ไข**) | Patient, Visit, LabResult |
+| A. ข้อมูลที่ระบบนี้เป็นเจ้าของ (Application Data Store — Cloud Firestore, [[technology-stack]] § 2.4, โครงสร้าง collection จริงดู [[detailed-design/firestore-data-model|firestore-data-model.md]]) | ระบบนี้ | User, LoginSession, PatientAccessGrant, ClinicalCriteria, NCDGroup, AuditLogEntry |
+| B. ข้อมูลอ้างอิงจากภายนอก (HOSXP, read-only ผ่าน driver `mysql2`, [[technology-stack]] § 2.5) | HOSXP (ระบบเดิมของโรงพยาบาล — ระบบนี้**ไม่มีสิทธิ์เขียน/แก้ไข**) | Patient, Visit, LabResult |
 | C. ผลลัพธ์คำนวณชั่วคราว (ไม่ persist ถาวรโดยไม่จำเป็น) | คำนวณสดโดย Risk Analysis Engine | RiskAssessmentResult |
 
 Entity ในกลุ่ม B **ไม่ใช่ entity ที่ระบบนี้ออกแบบ schema เอง** — เป็นรูปร่างข้อมูลเชิง logical
@@ -32,6 +50,10 @@ Entity ในกลุ่ม B **ไม่ใช่ entity ที่ระบบ
 ที่ operation ใน [[api-spec]] ต้องใช้จริงเท่านั้น
 
 ## 2. Entity ที่ระบบนี้เป็นเจ้าของ (Application Data Store)
+
+> โครงสร้าง collection/document จริงของ Cloud Firestore สำหรับ entity ในหัวข้อนี้ทั้งหมด (composite
+> index, denormalization strategy, document ID) ดูที่
+> [[detailed-design/firestore-data-model|detailed-design/firestore-data-model.md]]
 
 ### 2.1 User (ผู้ใช้ระบบ)
 
@@ -63,9 +85,12 @@ Entity ในกลุ่ม B **ไม่ใช่ entity ที่ระบบ
 
 **ความสัมพันธ์**: User 1 — N LoginSession (ผู้ใช้หนึ่งคนมีได้หลายเซสชันตามช่วงเวลา)
 
-หมายเหตุ: กลไก token/อายุ session/การจัดเก็บ session ยังไม่ตัดสินใจ (ดู
-[[../architecture#ประเด็นรอตัดสินใจ|architecture.md § ประเด็นรอตัดสินใจ]]) — entity นี้ระบุเฉพาะ
-"แนวคิด" เชิง logical ว่าเข้าสู่ระบบสำเร็จแล้วต้องมีบางสิ่งแทนสถานะนั้น ไม่ได้กำหนดกลไกจัดเก็บจริง
+หมายเหตุ (อัปเดตเมื่อ 2026-09-08): กลไก token/อายุ session/การจัดเก็บ session ตัดสินใจแล้วว่าใช้
+**Firebase Authentication** เป็นผู้ออก/จัดการ session token ให้อัตโนมัติ ([[technology-stack]] § 2.7)
+— ยังคงต้องเขียน custom provider เพิ่มเติมสำหรับเส้นทาง Provider ID กระทรวงสาธารณสุขและ HOSXP เพราะ
+ทั้งสองไม่ใช่ built-in provider ของ Firebase Authentication entity นี้จึงยังคงระบุเฉพาะ "แนวคิด"
+เชิง logical (attribute ที่ต้องมี) โดยไม่ลงรายละเอียดโครงสร้าง token จริงของ Firebase ซึ่งเป็นงานของ
+ชั้น `detailed-design/` ต่อไป
 
 ### 2.3 PatientAccessGrant (สิทธิ์การเข้าถึงข้อมูลผู้ป่วย)
 
@@ -152,7 +177,7 @@ operation ใดใน [[api-spec]] ที่สร้าง/แก้ไข/ล
 
 ### 3.1 Patient (ผู้ป่วย)
 
-รองรับ [[../feature-list#1. เชื่อมต่อและระบุตัวผู้ป่วยจาก HOSXP|ฟีเจอร์ 1]],
+รองรับ [[../feature-list#1. กรอก/ค้นหา HN เพื่อระบุตัวผู้ป่วยและเชื่อมต่อข้อมูล HOSXP|ฟีเจอร์ 1]],
 [[../feature-list#2. ข้อมูลพื้นฐานผู้ป่วยประกอบการตรวจ|ฟีเจอร์ 2]]
 ([[../../01-requirements/backlog|FR-01, FR-02, FR-10, FR-14]])
 
@@ -364,12 +389,18 @@ erDiagram
 
 ## 7. ประเด็นรอตัดสินใจ
 
-รายการต่อไปนี้เป็นการตัดสินใจเชิงเทคนิคที่**ยังไม่เกิดขึ้น** เนื่องจาก [[technology-stack]] ยังไม่มี
-เนื้อหา (ตรวจสอบล่าสุด 2026-08-26) — ให้ผู้ตัดสินใจเรื่อง tech stack กลับมาอ้างอิงหัวข้อนี้:
+**อัปเดตเมื่อ 2026-09-08**: 2 รายการแรกด้านล่างได้รับการตัดสินใจแล้วผ่าน [[technology-stack]]
+(สัมภาษณ์ผู้ใช้จริงเมื่อ 2026-09-07) — ไม่ใช่ประเด็นที่ยังรออีกต่อไป:
 
-- **Database engine / รูปแบบการจัดเก็บของ Application Data Store** และวิธีเชื่อมต่อ/ไดรเวอร์เชื่อมต่อ
-  ฐานข้อมูล HOSXP แบบ read-only (สืบเนื่องจาก [[../architecture#ประเด็นรอตัดสินใจ|architecture.md § ประเด็นรอตัดสินใจ]])
-- **กลไก session/token ของ LoginSession** (รูปแบบ session, อายุ session, การจัดเก็บ) — ยังไม่ตัดสินใจ
+| รายการเดิม | คำตอบที่ได้ |
+|---|---|
+| Database engine / รูปแบบการจัดเก็บของ Application Data Store และวิธีเชื่อมต่อ/ไดรเวอร์เชื่อมต่อฐานข้อมูล HOSXP แบบ read-only | **Cloud Firestore** (NoSQL document store, managed) สำหรับ Application Data Store + driver **`mysql2`** (รองรับทั้ง MySQL/MariaDB) สำหรับเชื่อมต่อ HOSXP ([[technology-stack]] § 2.4, § 2.5) |
+| กลไก session/token ของ LoginSession (รูปแบบ session, อายุ session, การจัดเก็บ) | **Firebase Authentication** + custom provider สำหรับ Provider ID/HOSXP ที่ไม่ใช่ built-in provider ([[technology-stack]] § 2.7) |
+
+รายการต่อไปนี้**ยังไม่ตัดสินใจ** และ**ไม่ใช่ประเด็นที่ขึ้นกับ [[technology-stack]]** (ยืนยันแล้วที่
+[[technology-stack]] § 3 — เป็นการตัดสินใจเชิงข้อมูล/requirement ที่ต้องผ่าน `detailed-design`/
+`requirement-writer` แทน):
+
 - **รูปแบบที่แน่นอนของ "ขอบเขตสิทธิ์" ใน PatientAccessGrant**: เป็นสิทธิ์ระดับรายผู้ป่วยทีละคน
   หรือสิทธิ์ระดับคลินิก/แผนกที่ครอบคลุมผู้ป่วยหลายคนพร้อมกัน — สเปกระบุเพียงว่า "จำกัดสิทธิ์การเข้าถึง
   ข้อมูลผู้ป่วยรายบุคคล" ([[../../01-requirements/backlog|NFR-02]]) แต่ไม่ได้ลงรายละเอียดโมเดลสิทธิ์
@@ -378,6 +409,10 @@ erDiagram
   ดูประวัติผลวิเคราะห์ย้อนหลัง (ต่างจาก AuditLogEntry ที่ต้อง persist ตาม NFR-05 ชัดเจน) — ถ้ามี
   ความต้องการนี้เกิดขึ้นในอนาคต ต้องเพิ่ม FR ใหม่ผ่าน `requirement-writer` ก่อน แล้วจึงออกแบบการ
   persist entity นี้เพิ่มเติม
+
+รายการต่อไปนี้**ตอบแล้ว** (ไม่ใช่ประเด็นเชิง tech stack เช่นกัน — เป็นการยืนยันนโยบายเชิงข้อมูล/
+ความปลอดภัยโดยตรงกับผู้ใช้ผ่าน `AskUserQuestion` เมื่อ 2026-08-28 ก่อนหน้ารอบนี้):
+
 - **RBAC ระดับที่ละเอียดกว่า role เดียว "แพทย์/พยาบาลคลินิก NCD"**: สเปกไม่ได้แยกสิทธิ์ "ผู้รับรอง
   เกณฑ์" ([[../feature-list#4. เกณฑ์ทางคลินิกสำหรับตรวจจับความเสี่ยงโรคแทรกซ้อน NCDs|ฟีเจอร์ 4]])
   ออกจากผู้ใช้ทั่วไปอย่างเป็นทางการในระดับ FR/NFR ปัจจุบัน entity User จึงไม่มี attribute แยกสิทธิ์นี้
@@ -404,3 +439,5 @@ erDiagram
 - [[nfr-review]] — รายงานตรวจสอบ NFR ที่ตรวจพบช่องว่าง NFR-02 ซึ่งเป็นที่มาของ attribute ผู้มอบสิทธิ์/ผู้เพิกถอนสิทธิ์
 - [[detailed-design/access-control-audit-log]] — บันทึกช่องว่างเดียวกันไว้ก่อนหน้าใน § 3 State Diagram
 - [[technology-stack]] — จุดที่จะกำหนดรายละเอียดเชิงเทคนิคที่ระบุไว้ใน [[#ประเด็นรอตัดสินใจ]]
+- [[detailed-design/firestore-data-model]] — โครงสร้าง collection/document จริงของ Cloud Firestore
+  ที่แปลงมาจาก entity กลุ่ม A ในเอกสารนี้ (composite index, denormalization strategy, document ID)

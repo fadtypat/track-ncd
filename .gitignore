@@ -2,3 +2,21 @@
 .obsidian/workspace-mobile.json
 .DS_Store
 Thumbs.db
+
+# Raw HOSXP data dump — มี PHI จริง (ชื่อ-สกุลผู้ป่วย, วันเกิด, ประวัติแพ้ยา) ห้าม commit เด็ดขาด
+trackncd.sql
+
+# Backend (Node.js + Firebase Admin SDK) — ดู backend/.env.example
+backend/node_modules/
+backend/dist/
+backend/.env
+backend/.env.local
+backend/serviceAccountKey.json
+backend/*firebase-adminsdk*.json
+
+# Frontend (React, เฟสถัดไป)
+frontend/node_modules/
+frontend/dist/
+frontend/build/
+frontend/.env
+frontend/.env.local

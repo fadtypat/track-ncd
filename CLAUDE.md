@@ -4,7 +4,34 @@
 
 ## สถานะของโปรเจกต์
 
-โปรเจกต์นี้**ยังไม่มีซอร์สโค้ด** — เป็นพื้นที่ทำงานด้าน requirements/design สำหรับระบบจัดการงานภายในโครงการที่ยังไม่ได้เริ่มพัฒนาจริง จึงยังไม่มีคำสั่ง build, lint หรือ test ให้รัน งานทั้งหมดที่มีอยู่ตอนนี้อยู่ภายใต้โฟลเดอร์ `docs/` ความคืบหน้าของแต่ละขั้นตอน (requirements/design/testing) ไม่เท่ากัน — บางไฟล์มีเนื้อหาแล้ว บางไฟล์/โฟลเดอร์ยังว่างรอเนื้อหาอยู่ ให้ตรวจสถานะจริงของแต่ละไฟล์ก่อนอ้างอิงหรือแก้ไข อย่าเชื่อคำอธิบายสถานะที่เขียนไว้ในเอกสารฉบับเก่า **อย่าสมมติ** ว่ามี tech stack, framework หรือขั้นตอน build อยู่แล้ว จนกว่าจะปรากฏจริงในโปรเจกต์ (`docs/02-design/02-technical/technology-stack.md` คือจุดที่จะกำหนดเรื่องนี้เมื่อมีการตัดสินใจแล้ว)
+โปรเจกต์นี้เริ่มมีซอร์สโค้ดจริงแล้ว (ตั้งแต่ 2026-09-08) — งานด้าน requirements/design ยังคงอยู่ภายใต้
+โฟลเดอร์ `docs/` ตามเดิมทั้งหมด ส่วนซอร์สโค้ดจริงอยู่ที่ `backend/` (Node.js + TypeScript + Express +
+Firebase Admin SDK เชื่อมต่อ Cloud Firestore ตามที่ `docs/02-design/02-technical/technology-stack.md`
+ตัดสินใจไว้) และ `firebase/` (Firebase project config — `firestore.rules`, `firestore.indexes.json`)
+— `frontend/` (React) ยังไม่สร้าง เป็นงานเฟสถัดไป ดูรายละเอียดเฟสแรกที่วางไว้ที่
+`C:\Users\patch\.claude\plans\mighty-honking-quiche.md`
+
+ความคืบหน้าของแต่ละขั้นตอนเอกสาร (requirements/design/testing) ไม่เท่ากัน — บางไฟล์มีเนื้อหาแล้ว
+บางไฟล์/โฟลเดอร์ยังว่างรอเนื้อหาอยู่ ให้ตรวจสถานะจริงของแต่ละไฟล์ก่อนอ้างอิงหรือแก้ไข อย่าเชื่อคำอธิบาย
+สถานะที่เขียนไว้ในเอกสารฉบับเก่า **อย่าสมมติ** ว่ามี framework หรือขั้นตอนอื่นนอกเหนือจากที่ระบุไว้ที่นี่
+จนกว่าจะปรากฏจริงในโปรเจกต์ (`docs/02-design/02-technical/technology-stack.md` คือจุดตัดสินใจ tech
+stack เต็มรูปแบบ)
+
+### คำสั่ง Build/Lint/Test/Dev ของ `backend/`
+
+รันจากภายในโฟลเดอร์ `backend/` (ต้องมี `.env` ที่ตั้งค่าตาม `.env.example` ก่อน — ดู service account
+key ที่ `.env.example` อธิบายไว้):
+
+```bash
+npm install          # ติดตั้ง dependencies
+npm run dev           # รัน dev server (ts-node-dev) ที่ http://localhost:8080 — ลอง GET /health
+npm run build         # compile TypeScript -> dist/
+npm start             # รันจาก dist/ ที่ build แล้ว
+npm run seed:ncd-groups  # seed ข้อมูล NCDGroup 6 กลุ่มเข้า Firestore
+```
+
+ยังไม่มีคำสั่ง lint/test แยกต่างหาก (ยังไม่ได้ตั้งค่า ESLint/test framework ในเฟสแรกนี้ — เฟสถัดไปที่
+เริ่ม implement operation จริงควรกลับมาเพิ่ม)
 
 ## ภาพรวมระบบที่กำลังวางแผน
 

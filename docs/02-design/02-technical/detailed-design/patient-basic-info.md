@@ -13,7 +13,7 @@
 sequenceDiagram
     actor User as แพทย์/พยาบาล
     participant Client as ฝั่งไคลเอนต์ (Client)
-    participant GW as HOSXP Access Orchestrator<br/>(OP-05)
+    participant GW as HOSXP Access Orchestrator<br/>(OP-05)<br/>tech: driver mysql2, timeout 5s/retry 2
     participant HOSXP as ฐานข้อมูล HOSXP<br/>(ภายนอก, read-only)
 
     Note over Client,HOSXP: ต่อเนื่องจาก OP-04 ผ่านแล้ว (ดู [[connect-identify-patient-hosxp]])
@@ -56,3 +56,4 @@ sequenceDiagram
 - [[../../user-journey#Journey 1: แพทย์/พยาบาลดูประวัติการรักษาและผลวิเคราะห์ความเสี่ยงระหว่างตรวจผู้ป่วย NCD|user-journey.md § Journey 1]] ขั้นตอนที่ 6
 - [[../../../03-testing/01-test-plan/test-cases/patient-basic-info|test-cases/patient-basic-info.md]]
 - [[connect-identify-patient-hosxp]] — sequence เต็มของ OP-04/OP-05 ที่ฟีเจอร์นี้อ้างอิงต่อ (ฟีเจอร์ 1)
+- [[../technology-stack]] — ผลการตัดสินใจ technology stack ที่เอกสารนี้อ้างอิงชื่อ stack จริง (driver `mysql2`, timeout/retry)

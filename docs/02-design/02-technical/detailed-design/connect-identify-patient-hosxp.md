@@ -1,6 +1,7 @@
-# Detailed Design: เชื่อมต่อและระบุตัวผู้ป่วยจาก HOSXP
+# Detailed Design: กรอก/ค้นหา HN เพื่อระบุตัวผู้ป่วยและเชื่อมต่อข้อมูล HOSXP
 
-การออกแบบระดับ component ของ [[../../feature-list#1. เชื่อมต่อและระบุตัวผู้ป่วยจาก HOSXP|ฟีเจอร์ 1]]
+การออกแบบระดับ component ของ
+[[../../feature-list#1. กรอก/ค้นหา HN เพื่อระบุตัวผู้ป่วยและเชื่อมต่อข้อมูล HOSXP|ฟีเจอร์ 1]]
 แปลงจาก [[../api-spec#OP-04 ตรวจสอบสิทธิ์การเข้าถึงข้อมูลผู้ป่วย|OP-04]] และ
 [[../api-spec#OP-05 ดึงข้อมูลผู้ป่วยตาม HN|OP-05]] ใน [[../api-spec|api-spec.md]] อ้างอิง entity จาก
 [[../db-spec|db-spec.md]] และ flow จาก
@@ -8,28 +9,39 @@
 ขั้นตอนที่ 1-6 ตรงกับ test case ใน
 [[../../../03-testing/01-test-plan/test-cases/connect-identify-patient-hosxp|test-cases/connect-identify-patient-hosxp.md]]
 
-> ไม่ระบุ framework/protocol/database engine ใดๆ ในเอกสารนี้ (ดูเหตุผลที่
-> [[../api-spec#4. ประเด็นรอตัดสินใจ|api-spec.md § ประเด็นรอตัดสินใจ]] และ
-> [[../architecture#ประเด็นรอตัดสินใจ|architecture.md § ประเด็นรอตัดสินใจ]])
+> **อัปเดตเมื่อ 2026-09-08**: [[../technology-stack]] ตัดสินใจครบทุกแกนแล้วเมื่อ 2026-09-07
+> เอกสารนี้จึงอ้างอิงชื่อ technology จริงในจุดที่เกี่ยวข้องโดยตรง (driver `mysql2`, Cloud Firestore,
+> timeout/retry) เช่นเดียวกับ [[../api-spec]]/[[../db-spec]]/[[../architecture]] — ยังคงไม่ลงรายละเอียด
+> ระดับ implementation ที่ลึกกว่านี้ (เช่น query จริง, error code เจาะจง) นอกจากนี้ **FR-01/FR-14 ถูก
+> แก้ไขเนื้อหาจริงเมื่อ 2026-09-08** เป็น "ผู้ใช้กรอก/ค้นหา HN ของผู้ป่วยเองในระบบนี้โดยตรง เป็นวิธี
+> เดียว ไม่มีกลไกรับค่าอัตโนมัติจาก HOSXP" ([[../technology-stack]] § 2.11 — ดู
+> [[../../../05-log/20260908-log|05-log/20260908-log.md]]) เอกสารนี้ถูกตรวจสอบและแก้ไข Precondition/
+> sequence diagram/edge case ด้านล่างให้ตรงกับเวอร์ชันใหม่นี้แล้ว (เดิมเขียนผิดไว้ว่า HN "ได้รับจาก
+> โปรแกรม HOSXP ที่ใช้งานอยู่จริง") พร้อมแก้ wikilink ไปยัง [[../../feature-list]] ที่ชื่อหัวข้อฟีเจอร์ 1
+> เปลี่ยนไปแล้วให้ตรงกันด้วย
 
 ## 1. Sequence Diagram
 
-Precondition: ผู้ใช้ผ่าน [[login-provider-id-hosxp|Journey 3 (ฟีเจอร์ 7)]] มาแล้ว และมีค่า HN ที่ได้รับ
-จากโปรแกรม HOSXP ที่ใช้งานอยู่จริง ([[../../../01-requirements/backlog|FR-01]])
+Precondition: ผู้ใช้ผ่าน [[login-provider-id-hosxp|Journey 3 (ฟีเจอร์ 7)]] มาแล้ว และอยู่ที่หน้าจอหลัก
+ซึ่งมีช่องกรอก/ค้นหา HN แสดงอยู่เสมอ — **ยังไม่มีค่า HN ใดๆ ก่อนหน้านี้** ผู้ใช้ (แพทย์/พยาบาล) เป็น
+ผู้กรอกหรือค้นหาเลข HN เองโดยตรงในช่องนี้เป็นวิธีเดียวในการระบุตัวผู้ป่วย ไม่มีกลไกรับค่า HN อัตโนมัติ
+จากโปรแกรม HOSXP หรือช่องทางอื่นใด ([[../../../01-requirements/backlog|FR-01]],
+[[../technology-stack]] § 2.11)
 
 ```mermaid
 sequenceDiagram
     actor User as แพทย์/พยาบาล
     participant Client as ฝั่งไคลเอนต์ (Client)
-    participant Auth as Authentication & Authorization<br/>(OP-04)
-    participant GW as HOSXP Access Orchestrator<br/>(OP-05)
+    participant Auth as Authentication & Authorization<br/>(OP-04)<br/>tech: Firebase Authentication
+    participant GW as HOSXP Access Orchestrator<br/>(OP-05)<br/>tech: driver mysql2, timeout 5s/retry 2
     participant HOSXP as ฐานข้อมูล HOSXP<br/>(ภายนอก, read-only)
     participant Audit as Audit Logging<br/>(OP-11)
-    participant AppDB as Application Data Store
+    participant AppDB as Application Data Store<br/>tech: Cloud Firestore
 
-    User->>Client: เปิดหน้าจอผู้ป่วยจาก HOSXP พร้อมค่า HN (FR-01)
+    User->>Client: กรอก/ค้นหาเลข HN ของผู้ป่วยเองในช่องบนหน้าจอหลัก (FR-01)<br/>(ผู้ใช้กรอกเอง ไม่รับค่าจาก HOSXP อัตโนมัติ — technology-stack.md § 2.11)
     Client->>Auth: OP-04 ตรวจสอบสิทธิ์เข้าถึงข้อมูลผู้ป่วยตาม HN
-    Auth->>AppDB: อ่าน PatientAccessGrant ของผู้ใช้ปัจจุบัน
+    Auth->>Auth: ตรวจสอบว่า session token (ออกโดย Firebase Authentication) ยังใช้งานได้<br/>(สถานะ "ใช้งานอยู่") ก่อนตรวจสอบสิทธิ์ต่อ
+    Auth->>AppDB: อ่าน PatientAccessGrant ของผู้ใช้ปัจจุบัน (เฉพาะรายการสถานะ "มีผลใช้งาน")
     AppDB-->>Auth: ผลตรวจสอบสิทธิ์
 
     alt ไม่มีสิทธิ์
@@ -40,8 +52,8 @@ sequenceDiagram
     else มีสิทธิ์
         Auth-->>Client: อนุญาต
         Client->>GW: OP-05 ดึงข้อมูลผู้ป่วยตาม HN
-        GW->>HOSXP: เชื่อมต่อแบบ read-only เพื่อค้นหาผู้ป่วยตาม HN (FR-02, NFR-01)
-        alt เชื่อมต่อ HOSXP ไม่สำเร็จ
+        GW->>HOSXP: เชื่อมต่อแบบ read-only เพื่อค้นหาผู้ป่วยตาม HN (FR-02, NFR-01)<br/>ผ่าน driver mysql2, timeout 5 วินาที/retry 2 ครั้ง
+        alt เชื่อมต่อ HOSXP ไม่สำเร็จ (ครบ 5 วินาที + retry 2 ครั้งแล้วยังไม่สำเร็จ)
             HOSXP-->>GW: connection error / timeout
             GW-->>Client: แจ้งเตือนเชื่อมต่อ HOSXP ไม่ได้ + คำแนะนำเบื้องต้น (NFR-08) หยุดทันที
             Client-->>User: แสดงข้อความแจ้งเตือน
@@ -49,7 +61,8 @@ sequenceDiagram
             HOSXP-->>GW: ผลค้นหาผู้ป่วยตาม HN
             alt ไม่พบผู้ป่วย
                 GW-->>Client: แจ้งเตือนไม่พบข้อมูลผู้ป่วย หยุดการแสดงผลทันที (FR-14)<br/>ไม่เรียกต่อไปยัง OP-06/OP-07
-                Client-->>User: แสดงข้อความไม่พบผู้ป่วย
+                Client-->>User: แสดงข้อความไม่พบผู้ป่วย<br/>ช่องกรอก/ค้นหา HN ยังคงพร้อมใช้งานอยู่บนหน้าจอเดิม (ไม่ reload ทั้งหน้า)
+                Note over Client,User: ผู้ใช้กรอก/ค้นหา HN ใหม่ในช่องเดิมได้ทันที<br/>(วนกลับไปเรียก OP-04/OP-05 ซ้ำด้วย HN ใหม่ — FR-14 อัปเดตเมื่อ 2026-09-08)
             else พบผู้ป่วย
                 GW-->>Client: ข้อมูลพื้นฐานผู้ป่วย (FR-10, ดู [[patient-basic-info]])
                 GW->>Audit: OP-11 บันทึก audit log (ผลลัพธ์ = สำเร็จ) (NFR-05)
@@ -93,8 +106,8 @@ stateDiagram-v2
 | Edge Case | อ้างอิง | วิธีจัดการ |
 |---|---|---|
 | ผู้ใช้ไม่มีสิทธิ์เข้าถึงข้อมูลผู้ป่วยรายนี้ | [[../../../03-testing/01-test-plan/acceptance-criteria#NFR-02 (สูง) — Security/Privacy: จำกัดสิทธิ์การเข้าถึงข้อมูลผู้ป่วย\|acceptance-criteria.md § NFR-02 AC-2]] | OP-04 ปฏิเสธทันที **ไม่คืนข้อมูลผู้ป่วยแม้แต่บางส่วน** ไม่เรียก OP-05 ต่อ และต้องเรียก OP-11 บันทึกความพยายามที่ถูกปฏิเสธ (ดู [[access-control-audit-log]]) |
-| เชื่อมต่อฐานข้อมูล HOSXP ไม่สำเร็จระหว่าง OP-05 | [[../../../03-testing/01-test-plan/acceptance-criteria#NFR-08 (สูง) — Availability/Reliability: แจ้งเตือนเมื่อฐานข้อมูล HOSXP เชื่อมต่อไม่ได้/down\|acceptance-criteria.md § NFR-08 AC-1]] | แสดงข้อความแจ้งเตือนที่ชัดเจนพร้อมคำแนะนำเบื้องต้น หยุดการแสดงผลทันที ไม่เรียก OP-11 (ยังไม่ถือว่าเข้าถึงข้อมูลผู้ป่วยได้จริง) |
-| ไม่พบผู้ป่วยจาก HN ที่ระบุ | [[../../../03-testing/01-test-plan/acceptance-criteria#FR-14 (สูง) — แจ้งเตือนเมื่อไม่พบข้อมูลผู้ป่วยจาก HN\|acceptance-criteria.md § FR-14 AC-1]] | แสดงข้อความแจ้งเตือนชัดเจนว่าไม่พบข้อมูลผู้ป่วย **หยุดการแสดงผลทันที ไม่คืนข้อมูลใดๆ ต่อ** ไม่เรียกต่อไปยัง OP-06/OP-07 เพื่อป้องกันความเสี่ยงแสดงข้อมูลผิดคน |
+| เชื่อมต่อฐานข้อมูล HOSXP ไม่สำเร็จระหว่าง OP-05 (ครบ 5 วินาที + retry 2 ครั้งแล้วยังไม่สำเร็จ — [[../technology-stack]] § 2.10) | [[../../../03-testing/01-test-plan/acceptance-criteria#NFR-08 (สูง) — Availability/Reliability: แจ้งเตือนเมื่อฐานข้อมูล HOSXP เชื่อมต่อไม่ได้/down\|acceptance-criteria.md § NFR-08 AC-1]] | แสดงข้อความแจ้งเตือนที่ชัดเจนพร้อมคำแนะนำเบื้องต้น หยุดการแสดงผลทันที ไม่เรียก OP-11 (ยังไม่ถือว่าเข้าถึงข้อมูลผู้ป่วยได้จริง) |
+| ไม่พบผู้ป่วยจาก HN ที่ระบุ (ผู้ใช้กรอก/ค้นหาเอง — FR-01 อัปเดตเมื่อ 2026-09-08) | [[../../../03-testing/01-test-plan/acceptance-criteria#FR-14 (สูง) — แจ้งเตือนเมื่อไม่พบข้อมูลผู้ป่วยจาก HN\|acceptance-criteria.md § FR-14 AC-1]] | แสดงข้อความแจ้งเตือนชัดเจนว่าไม่พบข้อมูลผู้ป่วย **หยุดการแสดงผลทันที ไม่คืนข้อมูลใดๆ ต่อ** ไม่เรียกต่อไปยัง OP-06/OP-07 เพื่อป้องกันความเสี่ยงแสดงข้อมูลผิดคน **โดยช่องกรอก/ค้นหา HN ต้องยังคงพร้อมใช้งานอยู่บนหน้าจอเดิม (ไม่ reload ทั้งหน้า) เพื่อให้ผู้ใช้กรอก/ค้นหา HN ใหม่ในช่องเดิมได้ทันที** ([[../api-spec#OP-05 ดึงข้อมูลผู้ป่วยตาม HN\|api-spec.md § OP-05]]) |
 | ป้องกันการเขียน/แก้ไขข้อมูลกลับเข้า HOSXP | [[../../../03-testing/01-test-plan/acceptance-criteria#NFR-01 (สูง) — Security: เชื่อมต่อ HOSXP แบบ read-only เท่านั้น\|acceptance-criteria.md § NFR-01 AC-1]] | OP-05 เชื่อมต่อ HOSXP แบบอ่านอย่างเดียวเท่านั้น (บังคับที่ระดับ HOSXP Access Orchestrator ตาม [[../architecture#Component Diagram\|architecture.md § Component Diagram]]) ไม่มี operation ใดใน [[../api-spec]] ที่เขียน/แก้ไข/ลบ Patient |
 
 ## เอกสารอ้างอิง
@@ -105,7 +118,10 @@ stateDiagram-v2
 - [[../db-spec#2.3 PatientAccessGrant (สิทธิ์การเข้าถึงข้อมูลผู้ป่วย)|db-spec.md § PatientAccessGrant]],
   [[../db-spec#3.1 Patient (ผู้ป่วย)|db-spec.md § Patient]],
   [[../db-spec#2.6 AuditLogEntry (บันทึกการเข้าถึงข้อมูลผู้ป่วย)|db-spec.md § AuditLogEntry]]
-- [[../../feature-list#1. เชื่อมต่อและระบุตัวผู้ป่วยจาก HOSXP|feature-list.md § ฟีเจอร์ 1]]
+- [[../../feature-list#1. กรอก/ค้นหา HN เพื่อระบุตัวผู้ป่วยและเชื่อมต่อข้อมูล HOSXP|feature-list.md § ฟีเจอร์ 1]]
+- [[../technology-stack]] — ผลการตัดสินใจ technology stack ที่เอกสารนี้อ้างอิงชื่อ stack จริง (driver `mysql2`, Cloud Firestore, Firebase Authentication, timeout/retry, ช่องทางรับค่า HN)
+- [[firestore-data-model]] — โครงสร้าง collection `patientAccessGrants`/`auditLogEntries` ใน Cloud
+  Firestore ที่ OP-04/OP-11 อ่าน/เขียนจริงในฟีเจอร์นี้
 - [[../../user-journey#Journey 1: แพทย์/พยาบาลดูประวัติการรักษาและผลวิเคราะห์ความเสี่ยงระหว่างตรวจผู้ป่วย NCD|user-journey.md § Journey 1]]
 - [[../../../03-testing/01-test-plan/test-cases/connect-identify-patient-hosxp|test-cases/connect-identify-patient-hosxp.md]]
 - [[patient-basic-info]] — การออกแบบต่อเนื่องเมื่อ OP-05 สำเร็จ (ฟีเจอร์ 2)

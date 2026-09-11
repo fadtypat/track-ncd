@@ -17,7 +17,7 @@ sequenceDiagram
     actor User as แพทย์/พยาบาล
     participant Client as ฝั่งไคลเอนต์ (Client)
     participant Engine as Risk Analysis Engine<br/>(OP-07)
-    participant AppDB as Application Data Store
+    participant AppDB as Application Data Store<br/>tech: Cloud Firestore
 
     Client->>Engine: OP-07 วิเคราะห์ความเสี่ยงโรคแทรกซ้อนของ visit (HN, รหัส visit)
     Engine->>AppDB: อ่าน ClinicalCriteria เฉพาะสถานะ "รับรองแล้ว"<br/>ที่เกี่ยวข้องกับกลุ่มโรค NCDs ของผู้ป่วยรายนี้ (NFR-04)
@@ -96,3 +96,6 @@ stateDiagram-v2
 - [[../../../03-testing/01-test-plan/test-cases/complication-risk-analysis|test-cases/complication-risk-analysis.md]]
 - [[visit-history-lab-trend]] — แหล่ง input ผล lab ของฟีเจอร์นี้ (ฟีเจอร์ 3)
 - [[clinical-risk-criteria]] — lifecycle ของเกณฑ์ที่ฟีเจอร์นี้นำไปใช้ (ฟีเจอร์ 4)
+- [[../technology-stack]] — ผลการตัดสินใจ technology stack ที่เอกสารนี้อ้างอิงชื่อ stack จริง (Cloud Firestore)
+- [[firestore-data-model]] — โครงสร้าง collection `clinicalCriteria` ใน Cloud Firestore ที่ OP-07
+  อ่านมาใช้วิเคราะห์ (RiskAssessmentResult เองไม่มี collection เพราะไม่ persist)
