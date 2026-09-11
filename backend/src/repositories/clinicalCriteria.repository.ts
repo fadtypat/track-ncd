@@ -30,3 +30,8 @@ export async function listCertifiedCriteria(): Promise<
   const snapshot = await collection().where("certificationStatus", "==", "certified").get();
   return snapshot.docs.map((doc) => ({ id: doc.id, ...(doc.data() as ClinicalCriteria) }));
 }
+
+export async function createCriteria(data: ClinicalCriteria): Promise<string> {
+  const ref = await collection().add(data);
+  return ref.id;
+}

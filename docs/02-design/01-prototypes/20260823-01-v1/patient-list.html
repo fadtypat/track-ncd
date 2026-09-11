@@ -41,7 +41,7 @@
   <h2 class="section-eyebrow">รายชื่อผู้ป่วยในระบบ</h2>
   <p class="text-muted" style="margin-top: calc(-1 * var(--sp-3)); margin-bottom: var(--sp-4);">
     ดึงจาก Firestore (<code>hosxpPatients</code>) ผ่าน <code>GET http://localhost:8080/patients</code> จริง —
-    เป็นข้อมูลพื้นฐานเท่านั้น (ยังไม่มี risk score/badge/CKD stage เพราะ OP-06 ยังไม่ implement)
+    เป็นข้อมูลพื้นฐานเท่านั้น (ไม่มี risk score/badge ในรายการนี้ — เปิด "ดูประวัติ" ต่อรายเพื่อดูผลวิเคราะห์ความเสี่ยงจริงจาก OP-07)
   </p>
   <div id="patient-status" class="status-banner error" style="margin-bottom: var(--sp-4);"></div>
   <div class="patient-grid" style="margin-bottom: var(--sp-6);" id="patient-grid">
@@ -63,7 +63,7 @@
         หรือติดต่อผู้ดูแลระบบ
       </div>
       <div class="lookup-row">
-        <input class="input" type="text" id="hn-input" value="HN-6500123" placeholder="เช่น HN-6500123">
+        <input class="input" type="text" id="hn-input" placeholder="เช่น 5111476 (ดู HN จริงได้จากการ์ดผู้ป่วยด้านบน)">
         <button type="button" class="btn btn-primary" onclick="openHN()">เปิดประวัติ</button>
       </div>
       <div style="display:flex; gap: var(--sp-2); flex-wrap: wrap; margin-top: var(--sp-3);">
@@ -109,6 +109,9 @@ function renderPatients(patients) {
   document.getElementById('stat-male').textContent = patients.filter(function (p) { return p.sex === 'ชาย'; }).length;
   document.getElementById('stat-female').textContent = patients.filter(function (p) { return p.sex === 'หญิง'; }).length;
 
+  KNOWN_HNS = {};
+  patients.forEach(function (p) { KNOWN_HNS[p.hn] = true; });
+
   grid.innerHTML = patients.map(function (p) {
     var tags = p.diagnosisCodes.map(function (code) {
       return '<span class="badge badge-disease">' + escapeHtml(code) + '</span>';
@@ -146,13 +149,9 @@ function loadPatients() {
     });
 }
 
-loadPatients();
+var KNOWN_HNS = {}; // เติมจาก Firestore จริงใน renderPatients() — ยังไม่เชื่อมต่อ HOSXP จริง (ทำทีหลังตอนขึ้น production)
 
-var KNOWN_PATIENTS = {
-  'HN-6500789': 'patient-detail-normal.html',
-  'HN-6500456': 'patient-detail-risk.html',
-  'HN-6500123': 'patient-detail-risk.html'
-};
+loadPatients();
 
 function hideLookupBanners() {
   document.getElementById('banner-hn-not-found').classList.remove('show');
@@ -160,13 +159,14 @@ function hideLookupBanners() {
 }
 
 /* FR-01/FR-14: ตรวจสอบ HN ที่กรอกกับผู้ป่วยที่มีอยู่จริงก่อนเปิดประวัติ — ถ้าไม่พบ ต้องแจ้งเตือน
-   ชัดเจนแล้วหยุดทันที ไม่โหลดข้อมูลใดๆ ต่อ (ตาม user-journey.md Journey 1 node FND/NOTFOUND) */
+   ชัดเจนแล้วหยุดทันที ไม่โหลดข้อมูลใดๆ ต่อ (ตาม user-journey.md Journey 1 node FND/NOTFOUND)
+   เฟสนี้ตรวจกับข้อมูลจริงใน Firestore (hosxpPatients) เท่านั้น — ยังไม่เชื่อมต่อ HOSXP จริง
+   (ทำทีหลังตอนขึ้น production ตามที่ยืนยันแล้ว) */
 function openHN() {
   hideLookupBanners();
   var hn = document.getElementById('hn-input').value.trim();
-  var target = KNOWN_PATIENTS[hn];
-  if (target) {
-    window.location.href = target;
+  if (KNOWN_HNS[hn]) {
+    window.location.href = 'patient-detail-risk.html?hn=' + encodeURIComponent(hn);
   } else {
     document.getElementById('banner-hn-not-found').classList.add('show');
   }

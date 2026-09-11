@@ -31,7 +31,8 @@ function mapSex(sex: unknown): string {
 }
 
 /**
- * รายชื่อผู้ป่วยพื้นฐาน (ไม่มี risk score/badge — ยังไม่ได้ implement OP-06)
+ * รายชื่อผู้ป่วยพื้นฐาน (ไม่มี risk score/badge — OP-07 คำนวณต่อ visit เดียว ไม่คุ้มที่จะเรียกซ้ำ
+ * ทุกคนในรายการนี้ ดู GET /patients/:hn/visits/:vn/risk-assessment แยกทีละ visit ที่สนใจ)
  * พร้อมรหัสวินิจฉัยและวันที่ visit ล่าสุดของแต่ละคน
  */
 export async function listPatientsBasic(): Promise<PatientBasic[]> {
@@ -114,7 +115,8 @@ function strOrNull(v: unknown): string | null {
  * รายละเอียดผู้ป่วย 1 คน (ตาม HN) พร้อม visit ล่าสุด 3 รายการ + ผลแล็บของแต่ละ visit
  * (join ชื่อ/หน่วยจาก hosxpLabItems — ค่า reference name/normal range ใช้ที่บันทึกไว้ใน
  * labOrders เอง เพราะเป็นค่าที่ HOSXP บันทึกไว้ ณ เวลาสั่ง lab จริงอยู่แล้ว)
- * ยังไม่มี risk score/badge — ยังไม่ได้ implement OP-06
+ * ไม่มี risk score/badge ในผลลัพธ์นี้ — เรียก OP-07 แยกต่อ visit ที่สนใจ
+ * (services/complicationRiskAnalysis.service.ts) แทน
  *
  * ตั้งใจไม่ include cc/hpi/pmh/symptom (t_opdscreen) — ตรวจพบว่าฟิลด์ free-text เหล่านี้มีชื่อคนจริง
  * ปนอยู่บางแถว (17/1558) แม้ pname/fname/lname จะ anonymize แล้วก็ตาม ผู้ใช้ยืนยันให้ไม่แสดง (PDPA)
@@ -185,4 +187,46 @@ export async function getPatientDetail(hn: string): Promise<PatientDetail | null
     drugAllergy: strOrNull(data.drugAllergy),
     visits,
   };
+}
+
+export interface VisitForRiskAnalysis {
+  vn: string;
+  diagnosisCodes: string[];
+  /** เฉพาะผลแล็บที่ parse เป็นตัวเลขได้ — ค่าที่ parse ไม่ได้ (เช่น "Negative", "3+") ไม่ใช้เปรียบเทียบกับ threshold */
+  numericLabResultsByName: Map<string, number>;
+}
+
+/**
+ * ดึง visit เดียว (ตาม HN + รหัส visit) พร้อมรหัสวินิจฉัยและผลแล็บที่เป็นตัวเลข — ใช้โดย OP-07
+ * (complication-risk-analysis service) เท่านั้น ต่างจาก getPatientDetail ที่ดึง 3 visit ล่าสุด
+ * เพื่อแสดงผลบนหน้าจอ
+ */
+export async function getVisitForRiskAnalysis(
+  hn: string,
+  vn: string
+): Promise<VisitForRiskAnalysis | null> {
+  const visitRef = db.collection("hosxpPatients").doc(hn).collection("visits").doc(vn);
+  const visitDoc = await visitRef.get();
+  if (!visitDoc.exists) return null;
+  const v = visitDoc.data()!;
+
+  const diagnosisCodes = [v.pdx, ...((v.dx as unknown[]) ?? [])].filter(
+    (code): code is string => typeof code === "string" && code.length > 0
+  );
+
+  const labOrdersSnapshot = await visitRef.collection("labOrders").get();
+  const numericLabResultsByName = new Map<string, number>();
+  labOrdersSnapshot.docs.forEach((labDoc) => {
+    const results = (labDoc.data().results as Record<string, unknown>[]) ?? [];
+    results.forEach((r) => {
+      const name = strOrNull(r.labItemNameRef);
+      const rawValue = strOrNull(r.result);
+      if (!name || !rawValue) return;
+      const numericValue = Number(rawValue.replace(/,/g, ""));
+      if (Number.isNaN(numericValue)) return;
+      if (!numericLabResultsByName.has(name)) numericLabResultsByName.set(name, numericValue);
+    });
+  });
+
+  return { vn: visitDoc.id, diagnosisCodes, numericLabResultsByName };
 }

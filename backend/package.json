@@ -9,6 +9,7 @@
     "build": "tsc -p tsconfig.json",
     "start": "node dist/index.js",
     "seed:ncd-groups": "ts-node scripts/seed-ncd-groups.ts",
+    "seed:clinical-criteria": "ts-node scripts/seed-clinical-criteria.ts",
     "import:trackncd": "ts-node scripts/import-trackncd-sql.ts"
   },
   "dependencies": {

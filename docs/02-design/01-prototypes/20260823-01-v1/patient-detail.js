@@ -1,8 +1,10 @@
 /**
  * ใช้ร่วมกันระหว่าง patient-detail-risk.html และ patient-detail-normal.html — ทั้งสองหน้ามี
- * โครงสร้าง element ID เดียวกัน (patient-name, trend-head/body, visit-tabs/panels ฯลฯ) จึงแชร์
- * ไฟล์นี้ได้ อ่าน HN จาก ?hn= แล้วดึงข้อมูลจริงจาก backend GET /patients/:hn — ยังไม่มี risk
- * score/badge เพราะ OP-06 (complication-risk-analysis) ยังไม่ implement ในเฟสนี้
+ * โครงสร้าง element ID เดียวกัน (patient-name, trend-head/body, visit-tabs/panels, risk-summary-card
+ * ฯลฯ) จึงแชร์ไฟล์นี้ได้ อ่าน HN จาก ?hn= แล้วดึงข้อมูลจริงจาก backend GET /patients/:hn (OP-06)
+ * แล้วเรียก GET /patients/:hn/visits/:vn/risk-assessment (OP-07) ต่อสำหรับ visit ล่าสุด เพื่อแสดงผล
+ * วิเคราะห์ความเสี่ยงโรคแทรกซ้อนจริง — เกณฑ์ที่ใช้เปรียบเทียบมาจาก seed script ตัวอย่าง (ดู
+ * backend/scripts/seed-clinical-criteria.ts) ยังไม่ผ่านการรับรองจริงจากบุคลากรทางการแพทย์
  *
  * ตั้งใจไม่แสดง cc/hpi/pmh/symptom (บันทึกอาการแบบ free-text) — ดูเหตุผลที่
  * backend/src/repositories/hosxpPatients.repository.ts (พบชื่อคนจริงหลงเหลืออยู่บางแถวแม้ข้อมูล
@@ -211,6 +213,87 @@
     panelsEl.innerHTML = panelsHtml;
   }
 
+  var STATUS_LABEL = {
+    at_risk: 'เข้าเกณฑ์ความเสี่ยง',
+    not_at_risk: 'ไม่เข้าเกณฑ์',
+    insufficient_data: 'ข้อมูลไม่เพียงพอสำหรับประเมิน',
+  };
+  var STATUS_TONE = {
+    at_risk: 'critical',
+    not_at_risk: 'safe',
+    insufficient_data: 'unknown',
+  };
+  var OPERATOR_SYMBOL = { gt: '>', lt: '<', gte: '≥', lte: '≤' };
+
+  function renderRiskSummary(results) {
+    var levelEl = document.getElementById('risk-summary-level');
+    var lineEl = document.getElementById('risk-summary-line');
+    var cardEl = document.getElementById('risk-summary-card');
+    if (!levelEl || !lineEl || !cardEl) return;
+
+    var atRisk = results.filter(function (r) { return r.status === 'at_risk'; });
+    var insufficient = results.filter(function (r) { return r.status === 'insufficient_data'; });
+
+    cardEl.classList.remove('level-critical', 'level-safe');
+    if (atRisk.length > 0) {
+      cardEl.classList.add('level-critical');
+      levelEl.textContent = 'พบความเสี่ยง ' + atRisk.length + ' รายการ';
+      lineEl.textContent = atRisk.map(function (r) { return r.relatedComplicationName; }).join(', ');
+    } else if (results.length === 0) {
+      levelEl.textContent = 'ไม่มีเกณฑ์ที่เกี่ยวข้อง';
+      lineEl.textContent = 'ไม่พบ ClinicalCriteria สถานะ "รับรองแล้ว" ที่ตรงกับกลุ่มโรค NCDs ของผู้ป่วยรายนี้ (ไม่ใช่ error — ตาม api-spec.md § OP-07)';
+    } else {
+      cardEl.classList.add('level-safe');
+      levelEl.textContent = 'ไม่พบความเสี่ยง';
+      lineEl.textContent = 'ค่าผล lab ของ visit นี้อยู่ในเกณฑ์ปกติเทียบกับเกณฑ์ที่รับรองแล้ว';
+    }
+    if (insufficient.length > 0) {
+      lineEl.textContent += (lineEl.textContent ? ' — ' : '') + insufficient.length + ' เกณฑ์ข้อมูลไม่เพียงพอสำหรับประเมิน';
+    }
+  }
+
+  function renderRiskDetailBody(results) {
+    var bodyEl = document.getElementById('risk-detail-body');
+    if (!bodyEl) return;
+
+    if (!results.length) {
+      bodyEl.innerHTML = '<p class="text-muted">ไม่มี ClinicalCriteria สถานะ "รับรองแล้ว" ที่เกี่ยวข้องกับกลุ่มโรค NCDs ของผู้ป่วยรายนี้</p>';
+      return;
+    }
+
+    bodyEl.innerHTML = results.map(function (r) {
+      var tone = STATUS_TONE[r.status];
+      var detail = r.status === 'at_risk'
+        ? 'ค่า lab: <b>' + escapeHtml(r.causingLabValue) + ' ' + escapeHtml(r.unit) + '</b> (เกณฑ์: ' +
+          escapeHtml(r.labParameter) + ' ' + OPERATOR_SYMBOL[r.comparisonOperator] + ' ' + escapeHtml(r.thresholdValue) + ' ' + escapeHtml(r.unit) + ')'
+        : 'พารามิเตอร์: ' + escapeHtml(r.labParameter) + ' (เกณฑ์: ' + OPERATOR_SYMBOL[r.comparisonOperator] + ' ' + escapeHtml(r.thresholdValue) + ' ' + escapeHtml(r.unit) + ')';
+
+      return '<div class="risk-meter">' +
+        '<div class="rm-head"><span class="name">' + escapeHtml(r.relatedComplicationName || r.labParameter) + '</span>' +
+        '<span class="pct ' + tone + '">' + STATUS_LABEL[r.status] + '</span></div>' +
+        '<p class="text-muted" style="margin:0 0 var(--sp-3) 0; font-size: var(--text-label);">' + detail + '</p>' +
+        '</div>';
+    }).join('');
+  }
+
+  function loadAndRenderRiskAssessment(hn, vn) {
+    fetch(API_BASE + '/patients/' + encodeURIComponent(hn) + '/visits/' + encodeURIComponent(vn) + '/risk-assessment')
+      .then(function (res) {
+        if (!res.ok) throw new Error('backend ตอบกลับ HTTP ' + res.status);
+        return res.json();
+      })
+      .then(function (data) {
+        renderRiskSummary(data.results);
+        renderRiskDetailBody(data.results);
+      })
+      .catch(function (err) {
+        var levelEl = document.getElementById('risk-summary-level');
+        if (levelEl) levelEl.textContent = 'วิเคราะห์ไม่สำเร็จ';
+        var lineEl = document.getElementById('risk-summary-line');
+        if (lineEl) lineEl.textContent = err.message;
+      });
+  }
+
   function init() {
     var hn = qs('hn');
     if (!hn) {
@@ -232,6 +315,12 @@
         renderHeader(patient);
         renderTrendTable(patient.visits);
         renderVisitTabsAndPanels(patient.visits);
+        if (patient.visits.length > 0) {
+          loadAndRenderRiskAssessment(patient.hn, patient.visits[0].vn);
+        } else {
+          renderRiskSummary([]);
+          renderRiskDetailBody([]);
+        }
       })
       .catch(function (err) {
         showError('โหลดข้อมูลผู้ป่วยไม่สำเร็จ (' + err.message + ') — ตรวจสอบว่ารัน `npm run dev` ใน backend/ อยู่ที่ http://localhost:8080 หรือไม่');

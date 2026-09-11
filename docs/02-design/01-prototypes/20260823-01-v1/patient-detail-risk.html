@@ -31,10 +31,10 @@
       <div class="patient-tags" id="patient-tags"></div>
     </div>
 
-    <div class="risk-summary-card" style="background:var(--surface-tint, #F3F4F6); border-color: var(--border);">
+    <div class="risk-summary-card" id="risk-summary-card">
       <div class="rsc-eyebrow eyebrow">Risk Assessment (visit ล่าสุด)</div>
-      <div class="rsc-level" style="color: var(--text-secondary);">ยังไม่พร้อมใช้งาน</div>
-      <div class="rsc-line text-muted">ต้อง implement OP-06 (complication-risk-analysis) ก่อน — เฟสนี้แสดงเฉพาะข้อมูลพื้นฐานจริงจาก Firestore</div>
+      <div class="rsc-level" id="risk-summary-level">กำลังวิเคราะห์...</div>
+      <div class="rsc-line" id="risk-summary-line"></div>
     </div>
   </div>
 
@@ -62,9 +62,10 @@
     </div>
   </div>
 
-  <div class="callout callout-note">
-    <h3>ℹ️ ความเสี่ยงโรคแทรกซ้อน (visit ล่าสุด)</h3>
-    <p>ส่วนนี้ยังไม่พร้อมใช้งาน — ต้อง implement OP-06 (complication-risk-analysis เทียบกับ <a href="criteria-review.html">เกณฑ์ทางคลินิก</a>) ก่อน เฟสนี้ทำได้แค่เชื่อมข้อมูลพื้นฐานจริงจาก Firestore (ด้านล่าง) เท่านั้น</p>
+  <div class="card">
+    <h2 class="text-h1">ความเสี่ยงโรคแทรกซ้อน (visit ล่าสุด)</h2>
+    <p class="section-desc">วิเคราะห์จากผลแล็บของ visit นี้เทียบกับ <a href="criteria-review.html">เกณฑ์ทางคลินิกที่รับรองแล้ว</a> เท่านั้น (OP-07, NFR-04) — เกณฑ์ตัวอย่างที่ seed ไว้ยังไม่ผ่านการรับรองจริงจากบุคลากรทางการแพทย์ (ดู backend/scripts/seed-clinical-criteria.ts)</p>
+    <div id="risk-detail-body"></div>
   </div>
 
   <div id="clinical-data-section">
