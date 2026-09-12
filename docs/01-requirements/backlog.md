@@ -1,8 +1,8 @@
 # Backlog
 
-Backlog รวมรายการความต้องการเชิงฟังก์ชัน (FR) และไม่ใช่เชิงฟังก์ชัน (NFR) จากเอกสารทั้งหมดใน [[20260822-01-ncd-visit-history-complication-risk-hosxp|01-spec]] จัดกลุ่มตามระดับความสำคัญ (สูง = ต้องมีใน MVP)
+Backlog รวมรายการความต้องการเชิงฟังก์ชัน (FR) และไม่ใช่เชิงฟังก์ชัน (NFR) จากเอกสารทั้งหมดใน [[../01-requirements/01-spec/|01-spec/]] (ปัจจุบันมี [[20260822-01-ncd-visit-history-complication-risk-hosxp]] และ [[20260911-01-email-password-self-registration-login]]) จัดกลุ่มตามระดับความสำคัญ (สูง = ต้องมีใน MVP)
 
-หมายเหตุ: นี่คือ backlog ฉบับแรกของโปรเจกต์ ยังไม่เคยมีการตั้งโครงสร้างมาก่อน และยังไม่มีเอกสาร spec อื่นนอกจากฉบับนี้ จึงนำเข้ารายการ FR/NFR ทั้งหมดจากเอกสาร spec ที่มีอยู่จริง (ฉบับเดียว) มาไว้ครบตั้งแต่เริ่มต้น
+หมายเหตุ: นี่คือ backlog ฉบับแรกของโปรเจกต์ ยังไม่เคยมีการตั้งโครงสร้างมาก่อนตอนสร้างครั้งแรกเมื่อ 2026-08-22 จึงนำเข้ารายการ FR/NFR ทั้งหมดจากเอกสาร spec ที่มีอยู่จริงในตอนนั้น (ฉบับเดียว) มาไว้ครบตั้งแต่เริ่มต้น — *อัปเดตเมื่อ 2026-09-11*: เพิ่มรายการ FR-16–FR-19/NFR-09 จากเอกสาร spec ใหม่ [[20260911-01-email-password-self-registration-login]]
 
 ## ระดับความสำคัญ: สูง (MVP)
 
@@ -36,6 +36,11 @@ Backlog รวมรายการความต้องการเชิง
 | รหัส | หัวข้อ | เอกสารอ้างอิง | สถานะ |
 |---|---|---|---|
 | FR-10 | แสดงข้อมูลพื้นฐานของผู้ป่วยประกอบการแสดงผล | [[20260822-01-ncd-visit-history-complication-risk-hosxp#ความต้องการเชิงฟังก์ชัน (Functional Requirements)\|FR-10]] | Backlog |
+| FR-16 | เข้าสู่ระบบด้วย email/password (Firebase Authentication) — ช่องทางเสริมที่ 3 คู่กับ Provider ID/HOSXP | [[20260911-01-email-password-self-registration-login#ความต้องการเชิงฟังก์ชัน (Functional Requirements)\|FR-16]] | Backlog |
+| FR-17 | หน้าสมัครสมาชิก (self-registration) สำหรับบัญชี email/password | [[20260911-01-email-password-self-registration-login#ความต้องการเชิงฟังก์ชัน (Functional Requirements)\|FR-17]] | Backlog |
+| FR-18 | สถานะ pending-approval ของบัญชีที่สมัครใหม่ (ใช้งาน login ไม่ได้จนกว่าจะได้รับการอนุมัติ) | [[20260911-01-email-password-self-registration-login#ความต้องการเชิงฟังก์ชัน (Functional Requirements)\|FR-18]] | Backlog |
+| FR-19 | ผู้ดูแลระบบ (admin) อนุมัติ/ปฏิเสธบัญชีที่สมัครผ่านช่องทาง email/password | [[20260911-01-email-password-self-registration-login#ความต้องการเชิงฟังก์ชัน (Functional Requirements)\|FR-19]] | Backlog |
+| NFR-09 | Security: นโยบายรหัสผ่านขั้นต่ำและป้องกัน brute-force สำหรับบัญชี email/password | [[20260911-01-email-password-self-registration-login#ความต้องการที่ไม่ใช่เชิงฟังก์ชัน (Non-Functional Requirements)\|NFR-09]] | Backlog |
 
 ## ระดับความสำคัญ: ต่ำ
 

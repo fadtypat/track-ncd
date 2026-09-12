@@ -1,8 +1,10 @@
 # Feature List
 
 รายการฟีเจอร์ทั้งหมดของระบบแสดงประวัติการรักษาและวิเคราะห์ความเสี่ยงโรคแทรกซ้อนผู้ป่วย NCDs
-(เชื่อมต่อ HOSXP) จัดกลุ่มจากรหัส FR/NFR ใน [[backlog]] ซึ่งอ้างอิงมาจากเอกสาร spec เดียว
-[[20260822-01-ncd-visit-history-complication-risk-hosxp]]
+(เชื่อมต่อ HOSXP) จัดกลุ่มจากรหัส FR/NFR ใน [[backlog]] ซึ่งปัจจุบันอ้างอิงมาจากเอกสาร spec 2 ฉบับ:
+[[20260822-01-ncd-visit-history-complication-risk-hosxp]] (ฟีเจอร์ 1-7) และ *เพิ่มเมื่อ 2026-09-11*:
+[[20260911-01-email-password-self-registration-login]] (ฟีเจอร์ 8 — ช่องทางเข้าสู่ระบบเสริมด้วย
+email/password พร้อม self-registration และการอนุมัติบัญชี)
 
 ระดับความสำคัญ MoSCoW แมปจากระดับความสำคัญใน backlog ตามกฎตายตัว: สูง → Must have,
 กลาง → Should have, ต่ำ → Could have (ระดับของฟีเจอร์ = ระดับสูงสุดของรหัสที่ฟีเจอร์นั้นครอบคลุม)
@@ -18,6 +20,7 @@
 | 5 | วิเคราะห์และแจ้งเตือนความเสี่ยงโรคแทรกซ้อนอัตโนมัติ | วิเคราะห์ค่าผล lab เทียบเกณฑ์แบบ rule-based แสดง flag/คำเตือนพร้อมสาเหตุ หรือสถานะ "ข้อมูลไม่เพียงพอ" เมื่อผล lab ขาดค่าที่จำเป็น | Must have | FR-08, FR-09, FR-15 | แพทย์/พยาบาลคลินิก NCD |
 | 6 | ควบคุมสิทธิ์เข้าถึงข้อมูลและบันทึกการตรวจสอบย้อนหลัง | จำกัดสิทธิ์เข้าถึงข้อมูลผู้ป่วยเฉพาะผู้มีสิทธิ์ และบันทึก log การเข้าถึงทุกครั้งเพื่อรองรับการตรวจสอบ | Must have | NFR-01, NFR-02, NFR-05 | แพทย์/พยาบาลคลินิก NCD |
 | 7 | เข้าสู่ระบบด้วย Provider ID กระทรวงสาธารณสุขหรือ HOSXP | ให้ผู้ใช้เลือกเข้าสู่ระบบด้วย Provider ID ของกระทรวงฯ หรือ username/password ของ HOSXP ได้อย่างเท่าเทียมทุกครั้ง พร้อมแจ้งเตือนเมื่อเชื่อมต่อ HOSXP ไม่ได้ระหว่าง login | Must have | FR-11, FR-12, FR-13, NFR-06, NFR-07, NFR-08 | แพทย์/พยาบาลคลินิก NCD |
+| 8 | เข้าสู่ระบบด้วย Email/Password (Self-Registration) และการอนุมัติบัญชีโดยผู้ดูแลระบบ | ช่องทางเข้าสู่ระบบเสริมที่ 3 ด้วย email/password ที่ระบบเป็นเจ้าของเอง พร้อมหน้าสมัครสมาชิกและกลไกอนุมัติบัญชีก่อนใช้งานได้จริง | Should have | FR-16, FR-17, FR-18, FR-19, NFR-09 | แพทย์/พยาบาลคลินิก NCD (ผู้ที่ยังไม่มี Provider ID/HOSXP), ผู้ดูแลระบบ (admin) |
 
 ## 1. กรอก/ค้นหา HN เพื่อระบุตัวผู้ป่วยและเชื่อมต่อข้อมูล HOSXP
 
@@ -120,3 +123,18 @@ log การเข้าถึงข้อมูลผู้ป่วยทุ�
 - รหัส FR/NFR ที่เกี่ยวข้อง: [[20260822-01-ncd-visit-history-complication-risk-hosxp#ความต้องการเชิงฟังก์ชัน (Functional Requirements)|FR-11]], [[20260822-01-ncd-visit-history-complication-risk-hosxp#ความต้องการเชิงฟังก์ชัน (Functional Requirements)|FR-12]], [[20260822-01-ncd-visit-history-complication-risk-hosxp#ความต้องการเชิงฟังก์ชัน (Functional Requirements)|FR-13]], [[20260822-01-ncd-visit-history-complication-risk-hosxp#ความต้องการที่ไม่ใช่เชิงฟังก์ชัน (Non-Functional Requirements)|NFR-06]], [[20260822-01-ncd-visit-history-complication-risk-hosxp#ความต้องการที่ไม่ใช่เชิงฟังก์ชัน (Non-Functional Requirements)|NFR-07]], [[20260822-01-ncd-visit-history-complication-risk-hosxp#ความต้องการที่ไม่ใช่เชิงฟังก์ชัน (Non-Functional Requirements)|NFR-08]]
 - บทบาทผู้ใช้: แพทย์/พยาบาลคลินิก NCD
 - ระดับความสำคัญ (MoSCoW): Must have
+
+## 8. เข้าสู่ระบบด้วย Email/Password (Self-Registration) และการอนุมัติบัญชีโดยผู้ดูแลระบบ
+
+*เพิ่มเมื่อ 2026-09-11* — ช่องทางเข้าสู่ระบบเสริมที่ 3 (คู่กับ Provider ID และ HOSXP ในฟีเจอร์ 7)
+สำหรับผู้ใช้ที่ยังไม่มี Provider ID หรือ HOSXP account (เช่น บัญชีทดสอบ/ผู้ดูแลระบบ) โดยผู้ใช้สมัคร
+สมาชิกด้วย email/password ของตนเองผ่านหน้าสมัครสมาชิก ยืนยันตัวตนผ่าน Firebase Authentication
+บัญชีที่สมัครใหม่ทุกบัญชีต้องเข้าสถานะ pending-approval ก่อน ใช้งาน login ไม่ได้จนกว่าผู้ดูแลระบบ
+(บทบาทผู้ใช้ใหม่ในระบบนี้ — เดิมมีบทบาทผู้ใช้เดียวคือแพทย์/พยาบาลคลินิก NCD) จะอนุมัติหรือปฏิเสธ
+พร้อมนโยบายรหัสผ่านขั้นต่ำและการป้องกัน brute-force เนื่องจากเป็นบัญชีประเภทแรกของระบบที่เก็บ
+credential (password) ไว้เอง (FR-13 เดิม เรื่องเลือกวิธีเข้าสู่ระบบอย่างเท่าเทียม ยังคงมีผลเฉพาะระหว่าง
+Provider ID กับ HOSXP เท่านั้นตามเดิม ไม่ครอบคลุมช่องทางเสริมนี้โดยอัตโนมัติ)
+
+- รหัส FR/NFR ที่เกี่ยวข้อง: [[20260911-01-email-password-self-registration-login#ความต้องการเชิงฟังก์ชัน (Functional Requirements)|FR-16]], [[20260911-01-email-password-self-registration-login#ความต้องการเชิงฟังก์ชัน (Functional Requirements)|FR-17]], [[20260911-01-email-password-self-registration-login#ความต้องการเชิงฟังก์ชัน (Functional Requirements)|FR-18]], [[20260911-01-email-password-self-registration-login#ความต้องการเชิงฟังก์ชัน (Functional Requirements)|FR-19]], [[20260911-01-email-password-self-registration-login#ความต้องการที่ไม่ใช่เชิงฟังก์ชัน (Non-Functional Requirements)|NFR-09]]
+- บทบาทผู้ใช้: แพทย์/พยาบาลคลินิก NCD (ผู้ที่ยังไม่มี Provider ID/HOSXP account), ผู้ดูแลระบบ (admin — บทบาทใหม่)
+- ระดับความสำคัญ (MoSCoW): Should have

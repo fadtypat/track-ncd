@@ -9,6 +9,17 @@ import {
   reviewCriteria,
   ValidationError,
 } from "./services/clinicalCriteriaManagement.service";
+import {
+  registerWithEmailPassword,
+  loginWithEmailPassword,
+  ValidationError as AuthValidationError,
+  AuthError,
+} from "./services/emailPasswordAuth.service";
+import {
+  listPendingAccounts,
+  decideAccount,
+  ValidationError as ApprovalValidationError,
+} from "./services/accountApproval.service";
 
 const app = express();
 const port = process.env.PORT ?? 8080;
@@ -203,6 +214,104 @@ app.post("/clinical-criteria/:id/review", async (req, res) => {
     res.json(result);
   } catch (error) {
     if (error instanceof ValidationError) {
+      res.status(error.message.startsWith("ไม่พบ") ? 404 : 400).json({
+        status: "error",
+        message: error.message,
+      });
+      return;
+    }
+    res.status(500).json({
+      status: "error",
+      message: error instanceof Error ? error.message : String(error),
+    });
+  }
+});
+
+/**
+ * OP-15 สมัครสมาชิกด้วย Email/Password (ฟีเจอร์ 8, FR-17/NFR-09) — บัญชีใหม่เป็น
+ * "pending_approval" เสมอ ไม่มีทางลัดให้ login ได้ทันที
+ */
+app.post("/auth/register", async (req, res) => {
+  try {
+    const { email, password } = req.body;
+    const account = await registerWithEmailPassword(email, password);
+    res.status(201).json(account);
+  } catch (error) {
+    if (error instanceof AuthValidationError) {
+      res.status(400).json({ status: "error", message: error.message });
+      return;
+    }
+    res.status(500).json({
+      status: "error",
+      message: error instanceof Error ? error.message : String(error),
+    });
+  }
+});
+
+/**
+ * OP-16 เข้าสู่ระบบด้วย Email/Password (ฟีเจอร์ 8, FR-16/FR-18/NFR-09) — ตรวจ approvalStatus
+ * และ brute-force lockout ก่อนตรวจ password เสมอ (ดู emailPasswordAuth.service.ts)
+ */
+app.post("/auth/login", async (req, res) => {
+  try {
+    const { email, password } = req.body;
+    const result = await loginWithEmailPassword(email, password);
+    res.json(result);
+  } catch (error) {
+    if (error instanceof AuthValidationError) {
+      res.status(400).json({ status: "error", message: error.message });
+      return;
+    }
+    if (error instanceof AuthError) {
+      res.status(401).json({ status: "error", message: error.message });
+      return;
+    }
+    res.status(500).json({
+      status: "error",
+      message: error instanceof Error ? error.message : String(error),
+    });
+  }
+});
+
+/**
+ * OP-17 ดึงรายการบัญชีที่รอการอนุมัติ (ฟีเจอร์ 8, FR-19, บทบาท: ผู้ดูแลระบบ) — ยังไม่มี
+ * authorization middleware ในเฟสนี้เหมือน route อื่นทั้งหมดข้างต้น
+ */
+app.get("/admin/accounts/pending", async (_req, res) => {
+  try {
+    const accounts = await listPendingAccounts();
+    res.json({ accounts });
+  } catch (error) {
+    res.status(500).json({
+      status: "error",
+      message: error instanceof Error ? error.message : String(error),
+    });
+  }
+});
+
+/**
+ * OP-18 พิจารณาบัญชีที่สมัครใหม่ (ฟีเจอร์ 8, FR-19) — 1 operation รวม approve/reject
+ * "ผู้พิจารณา" รับเป็น userId ตรงๆ จาก caller (เหมือน OP-10 certifiedByUserId)
+ */
+app.post("/admin/accounts/:userId/decision", async (req, res) => {
+  try {
+    const { decision, rejectionReason, reviewedByUserId } = req.body;
+    if (decision !== "approved" && decision !== "rejected") {
+      res.status(400).json({
+        status: "error",
+        message: '"decision" ต้องเป็น "approved" หรือ "rejected"',
+      });
+      return;
+    }
+    const account = await decideAccount(
+      req.params.userId,
+      decision,
+      rejectionReason ?? null,
+      reviewedByUserId ?? null
+    );
+    res.json(account);
+  } catch (error) {
+    if (error instanceof ApprovalValidationError) {
       res.status(error.message.startsWith("ไม่พบ") ? 404 : 400).json({
         status: "error",
         message: error.message,

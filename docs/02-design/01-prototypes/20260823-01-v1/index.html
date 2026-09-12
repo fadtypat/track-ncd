@@ -17,13 +17,13 @@
 <div class="container">
   <div class="card">
     <div class="eyebrow">NCDS CLINIC · HOSXP INTEGRATION DEMO</div>
-    <h1 class="text-display" style="margin-top:6px;">🏥 Prototype: ระบบแสดงประวัติการรักษา &amp; วิเคราะห์โรคแทรกซ้อน NCDs</h1>
+    <h1 class="text-display" style="margin-top:6px;">Prototype: ระบบแสดงประวัติการรักษา &amp; วิเคราะห์โรคแทรกซ้อน NCDs</h1>
     <p class="section-desc" style="margin-top:6px;">
       Clickable HTML Prototype เวอร์ชันแรก (v1) สร้างจาก
       <a href="../../feature-list.md">feature-list.md</a>,
       <a href="../../user-journey.md">user-journey.md</a>,
       <a href="../../../01-requirements/backlog.md">backlog.md</a> และ
-      <a href="../../DESIGN.md">DESIGN.md</a> — ครอบคลุมทั้ง 7 ฟีเจอร์และทั้ง 3 journey
+      <a href="../../DESIGN.md">DESIGN.md</a> — ครอบคลุมทั้ง 8 ฟีเจอร์และทั้ง 5 journey
     </p>
   </div>
 
@@ -32,8 +32,30 @@
     <ul class="index-links">
       <li>
         <a href="login.html">เข้าสู่ระบบ (login.html)</a>
-        <span class="desc">เลือกวิธีเข้าสู่ระบบ Provider ID กระทรวงฯ หรือ HosXP อย่างเท่าเทียม พร้อมปุ่มจำลอง "Provider ID ล่ม", "ยืนยันตัวตนไม่สำเร็จ" และ "เชื่อมต่อ HosXP ไม่ได้" เพื่อสาธิตทุก branch</span>
-        <span class="codes">FR-11, FR-12, FR-13, NFR-06, NFR-07, NFR-08</span>
+        <span class="desc">เลือกวิธีเข้าสู่ระบบ Provider ID กระทรวงฯ, HosXP หรือ Email/Password (ช่องทางเสริม) พร้อมปุ่มจำลอง "Provider ID ล่ม", "ยืนยันตัวตนไม่สำเร็จ", "เชื่อมต่อ HosXP ไม่ได้", "บัญชี Email/Password รอการอนุมัติ/ถูกปฏิเสธ/ถูกล็อกจาก brute-force/กรอกผิด" เพื่อสาธิตทุก branch</span>
+        <span class="codes">FR-11, FR-12, FR-13, FR-16, FR-18, FR-19, NFR-06, NFR-07, NFR-08, NFR-09</span>
+      </li>
+    </ul>
+  </div>
+
+  <div class="journey-group">
+    <h2>Journey 4 — ผู้ใช้เข้าสู่ระบบและสมัครสมาชิกด้วย Email/Password (ช่องทางเสริม)</h2>
+    <ul class="index-links">
+      <li>
+        <a href="register.html">สมัครสมาชิก (register.html)</a>
+        <span class="desc">หน้าสมัครสมาชิกสำหรับผู้ที่ยังไม่มี Provider ID/HosXP account (เช่น บัญชีทดสอบ/ผู้ดูแลระบบ) — validation จริง (ฟิลด์ว่าง, email ซ้ำ, ยืนยัน password ไม่ตรงกัน) และปุ่มจำลอง "password ไม่ผ่านนโยบายขั้นต่ำ (NFR-09)" สมัครสำเร็จเข้าสถานะ pending-approval ทันที</span>
+        <span class="codes">FR-17, FR-18, NFR-09</span>
+      </li>
+    </ul>
+  </div>
+
+  <div class="journey-group">
+    <h2>Journey 5 — ผู้ดูแลระบบอนุมัติ/ปฏิเสธบัญชีที่สมัครผ่าน Email/Password</h2>
+    <ul class="index-links">
+      <li>
+        <a href="admin-account-approval.html">อนุมัติบัญชี Email/Password (admin-account-approval.html)</a>
+        <span class="desc">บทบาทผู้ดูแลระบบ (admin) — รายการบัญชี pending-approval, อนุมัติ/ปฏิเสธพร้อมเหตุผลบังคับเมื่อปฏิเสธ, ทดสอบพิจารณาซ้ำบัญชีที่ตัดสินใจไปแล้ว, รหัสผู้ใช้ไม่พบ และรายการว่างเปล่า</span>
+        <span class="codes">FR-19</span>
       </li>
     </ul>
   </div>

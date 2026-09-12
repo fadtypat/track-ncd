@@ -7,7 +7,7 @@ import * as admin from "firebase-admin";
  * (token/session จริงจัดการโดย Firebase Authentication ไม่ใช่ document นี้)
  */
 export interface LoginSession {
-  loginMethod: "provider_id" | "hosxp";
+  loginMethod: "provider_id" | "hosxp" | "email_password";
   loggedInAt: admin.firestore.Timestamp;
   status: "active" | "ended";
 }
