@@ -9,14 +9,40 @@ trackncd.sql
 # Backend (Node.js + Firebase Admin SDK) — ดู backend/.env.example
 backend/node_modules/
 backend/dist/
-backend/.env
-backend/.env.local
-backend/serviceAccountKey.json
-backend/*firebase-adminsdk*.json
 
 # Frontend (React, เฟสถัดไป)
 frontend/node_modules/
 frontend/dist/
 frontend/build/
-frontend/.env
-frontend/.env.local
+
+# ── Secrets / credentials (ทั้ง repo ไม่จำกัดแค่ backend/frontend — กันไว้ล่วงหน้าไม่ว่าจะถูกสร้าง
+#    ที่ path ไหนในอนาคตก็ตาม) ──────────────────────────────────────────────────────────
+# ไฟล์ .env ทุกชนิด ทุกที่ (ยกเว้น .env.example/.env.*.example ที่เป็น template ไม่มีค่าจริง)
+.env
+.env.*
+!.env.example
+!.env.*.example
+!**/.env.example
+!**/.env.*.example
+
+# Firebase service account key (Admin SDK) — ชื่อไฟล์จริงมักมี "firebase-adminsdk" หรือเป็น
+# serviceAccountKey.json ตามที่ .env.example อ้างถึง
+**/serviceAccountKey.json
+**/serviceAccountKey.*.json
+**/*firebase-adminsdk*.json
+**/*-firebase-adminsdk-*.json
+
+# Google/Firebase client config ที่ฝัง key จริง (เมื่อเริ่มทำ frontend/mobile ในเฟสถัดไป)
+**/google-services.json
+**/GoogleService-Info.plist
+
+# กุญแจ/certificate ทั่วไป และไฟล์ credential generic อื่นๆ
+*.pem
+*.key
+*.p12
+*.pfx
+*.pkcs12
+**/credentials.json
+**/*.credentials.json
+secrets/
+.secrets/
