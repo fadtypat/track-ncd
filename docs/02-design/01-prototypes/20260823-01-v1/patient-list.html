@@ -12,7 +12,7 @@
   <strong>Prototype v1</strong>
   <a href="index.html">← สารบัญทุกหน้าจอ</a>
   <span>หน้านี้: Dashboard/รายชื่อผู้ป่วย (Journey 1 — จุดเริ่มต้น)</span>
-  <span class="proto-covers">ครอบคลุม: FR-01, FR-10 (บางส่วน), FR-14, NFR-08</span>
+  <span class="proto-covers">ครอบคลุม: FR-01, FR-10 (บางส่วน), FR-14, NFR-02 (บางส่วน — login gate เท่านั้น ยังไม่กรองตาม PatientAccessGrant), NFR-08</span>
 </div>
 
 <div class="container">
@@ -89,8 +89,18 @@
 <div class="footer-disclaimer">This is a non-commercial demo prototype — ยังไม่ใช่ระบบที่ใช้งานจริง</div>
 
 <script>
-// เฟสนี้ยังไม่มี OP-04/routing จริง — เรียก backend dev server ตรงๆ (ต้องรัน `npm run dev` ใน backend/ ก่อน)
+// เฟสนี้ยังไม่มี routing จริงฝั่ง client — เรียก backend dev server ตรงๆ (ต้องรัน `npm run dev` ใน backend/ ก่อน)
 var PATIENTS_API = 'http://localhost:8080/patients';
+
+/* ต้อง login ก่อนถึงจะเห็นหน้านี้ได้ (ปิดช่องโหว่ที่เคยเปิดสาธารณะไม่ต้อง login) — ยังไม่กรองตาม
+   PatientAccessGrant ของผู้ใช้แต่ละคน (ยืนยันแล้วว่าเป็นขอบเขตที่ต้องการแค่นี้ก่อน) */
+function getSession() {
+  try { return JSON.parse(localStorage.getItem('ncdSession') || 'null'); } catch (e) { return null; }
+}
+var SESSION = getSession();
+if (!SESSION) {
+  window.location.href = 'login.html';
+}
 
 function escapeHtml(str) {
   var div = document.createElement('div');
@@ -133,8 +143,13 @@ function renderPatients(patients) {
 
 function loadPatients() {
   var statusEl = document.getElementById('patient-status');
-  fetch(PATIENTS_API)
+  fetch(PATIENTS_API, { headers: { Authorization: 'Bearer ' + SESSION.idToken } })
     .then(function (res) {
+      if (res.status === 401) {
+        localStorage.removeItem('ncdSession');
+        window.location.href = 'login.html';
+        throw new Error('session หมดอายุ');
+      }
       if (!res.ok) throw new Error('backend ตอบกลับ HTTP ' + res.status);
       return res.json();
     })
@@ -151,7 +166,7 @@ function loadPatients() {
 
 var KNOWN_HNS = {}; // เติมจาก Firestore จริงใน renderPatients() — ยังไม่เชื่อมต่อ HOSXP จริง (ทำทีหลังตอนขึ้น production)
 
-loadPatients();
+if (SESSION) loadPatients();
 
 function hideLookupBanners() {
   document.getElementById('banner-hn-not-found').classList.remove('show');

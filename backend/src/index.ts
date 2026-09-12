@@ -69,8 +69,13 @@ app.get("/health", async (_req, res) => {
  * รายชื่อผู้ป่วยพื้นฐานจาก hosxpPatients (mock data ที่ import จาก trackncd.sql) — ไม่มี risk
  * score/badge ในรายการนี้ (ต้องเรียก OP-07 ต่อ visit ที่สนใจแยกทีละรายการ ดู
  * GET /patients/:hn/visits/:vn/risk-assessment ด้านล่าง)
+ *
+ * ต้อง login ก่อนเรียกได้ (requireAuth) — ตามที่ผู้ใช้ยืนยันแล้วว่าปิดแค่ช่องทางที่เปิดสาธารณะ
+ * โดยไม่ต้อง login เท่านั้น **ไม่กรองตาม PatientAccessGrant ของผู้ใช้แต่ละคน** จึงยังเห็นผู้ป่วย
+ * ทุกคนในระบบเหมือนเดิมเมื่อ login แล้ว (ไม่ใช่การปิดช่องว่าง NFR-02 แบบเต็มรูปแบบ — ดู
+ * nfr-review.md § NFR-02 ที่ยังคงสถานะ "รองรับบางส่วน" ต่อไป)
  */
-app.get("/patients", async (_req, res) => {
+app.get("/patients", requireAuth, async (_req: AuthenticatedRequest, res) => {
   try {
     const patients = await listPatientsBasic();
     res.json({ patients });
