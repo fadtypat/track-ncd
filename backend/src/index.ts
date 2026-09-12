@@ -20,17 +20,26 @@ import {
   decideAccount,
   ValidationError as ApprovalValidationError,
 } from "./services/accountApproval.service";
+import { requireAuth, AuthenticatedRequest } from "./middleware/auth";
+import { assertPatientAccess, logPatientAccessSuccess } from "./services/patientAccessControl.service";
+import {
+  grantAccess,
+  updateGrant,
+  revokeAccess,
+  listGrants,
+  ValidationError as GrantValidationError,
+} from "./services/patientAccessManagement.service";
 
 const app = express();
 const port = process.env.PORT ?? 8080;
 app.use(express.json());
 
-// อนุญาตให้ prototype (static server คนละ origin) เรียก endpoint read-only เหล่านี้ได้ระหว่างพัฒนา
-// (ยังไม่มี OP-04 ตรวจสอบสิทธิ์จริงในเฟสนี้ — ข้อมูลเป็น mock ที่ anonymize แล้วเท่านั้น)
+// อนุญาตให้ prototype (static server คนละ origin) เรียก endpoint เหล่านี้ได้ระหว่างพัฒนา
+// Authorization ต้องอยู่ใน allow-list ด้วย เพราะ OP-04 ตรวจสอบสิทธิ์ผ่าน Bearer token ในนี้
 app.use((req, res, next) => {
   res.header("Access-Control-Allow-Origin", "*");
   res.header("Access-Control-Allow-Methods", "GET, POST, PUT");
-  res.header("Access-Control-Allow-Headers", "Content-Type");
+  res.header("Access-Control-Allow-Headers", "Content-Type, Authorization");
   if (req.method === "OPTIONS") {
     res.sendStatus(204);
     return;
@@ -74,15 +83,25 @@ app.get("/patients", async (_req, res) => {
 });
 
 /**
- * OP-06 ดึงประวัติ visit และผล lab 3 รายการล่าสุด (visit-history-lab-trend.md)
+ * OP-04 ตรวจสอบสิทธิ์การเข้าถึงข้อมูลผู้ป่วย + OP-06 ดึงประวัติ visit และผล lab 3 รายการล่าสุด
+ * (visit-history-lab-trend.md) — ต้องผ่าน requireAuth (ระบุ "ผู้ใช้ปัจจุบัน" จาก token) แล้วต้องมี
+ * PatientAccessGrant ที่ "มีผลใช้งาน" สำหรับ HN นี้ก่อนเสมอ ไม่มีสิทธิ์ = ปฏิเสธทันที ไม่คืนข้อมูลใดๆ
+ * เลย (แม้แต่ 404 กับ HN ที่ไม่มีอยู่จริง — จงใจไม่แยกความต่างเพื่อไม่เปิดเผยว่า HN นั้นมีอยู่จริงหรือไม่)
  */
-app.get("/patients/:hn", async (req, res) => {
+app.get("/patients/:hn", requireAuth, async (req: AuthenticatedRequest, res) => {
   try {
+    const allowed = await assertPatientAccess(req.userId!, req.params.hn);
+    if (!allowed) {
+      res.status(403).json({ status: "error", message: "ไม่มีสิทธิ์เข้าถึงข้อมูลผู้ป่วยรายนี้" });
+      return;
+    }
+
     const patient = await getPatientDetail(req.params.hn);
     if (!patient) {
       res.status(404).json({ status: "error", message: `ไม่พบผู้ป่วย HN ${req.params.hn}` });
       return;
     }
+    await logPatientAccessSuccess(req.userId!, req.params.hn);
     res.json(patient);
   } catch (error) {
     res.status(500).json({
@@ -93,29 +112,40 @@ app.get("/patients/:hn", async (req, res) => {
 });
 
 /**
- * OP-07 วิเคราะห์ความเสี่ยงโรคแทรกซ้อนของ visit
+ * OP-04 + OP-07 วิเคราะห์ความเสี่ยงโรคแทรกซ้อนของ visit
  * (docs/02-design/02-technical/detailed-design/complication-risk-analysis.md) — ใช้เฉพาะ
  * ClinicalCriteria สถานะ "certified" เท่านั้น (NFR-04); ไม่มีเกณฑ์ที่เกี่ยวข้อง = รายการผลว่างเปล่า
- * ไม่ใช่ error state ตามที่ api-spec.md ระบุไว้
+ * ไม่ใช่ error state ตามที่ api-spec.md ระบุไว้ — ต้องผ่าน OP-04 (grant ของ HN นี้) ก่อนเช่นเดียวกับ OP-05/06
  */
-app.get("/patients/:hn/visits/:vn/risk-assessment", async (req, res) => {
-  try {
-    const results = await analyzeVisitComplicationRisk(req.params.hn, req.params.vn);
-    if (results === null) {
-      res.status(404).json({
+app.get(
+  "/patients/:hn/visits/:vn/risk-assessment",
+  requireAuth,
+  async (req: AuthenticatedRequest, res) => {
+    try {
+      const allowed = await assertPatientAccess(req.userId!, req.params.hn);
+      if (!allowed) {
+        res.status(403).json({ status: "error", message: "ไม่มีสิทธิ์เข้าถึงข้อมูลผู้ป่วยรายนี้" });
+        return;
+      }
+
+      const results = await analyzeVisitComplicationRisk(req.params.hn, req.params.vn);
+      if (results === null) {
+        res.status(404).json({
+          status: "error",
+          message: `ไม่พบ visit ${req.params.vn} ของผู้ป่วย HN ${req.params.hn}`,
+        });
+        return;
+      }
+      await logPatientAccessSuccess(req.userId!, req.params.hn);
+      res.json({ results });
+    } catch (error) {
+      res.status(500).json({
         status: "error",
-        message: `ไม่พบ visit ${req.params.vn} ของผู้ป่วย HN ${req.params.hn}`,
+        message: error instanceof Error ? error.message : String(error),
       });
-      return;
     }
-    res.json({ results });
-  } catch (error) {
-    res.status(500).json({
-      status: "error",
-      message: error instanceof Error ? error.message : String(error),
-    });
   }
-});
+);
 
 /**
  * รายการกลุ่มโรค NCDs ทั้ง 6 กลุ่ม (lookup คงที่) — ไม่มีรหัส operation แยกใน api-spec.md
@@ -312,6 +342,91 @@ app.post("/admin/accounts/:userId/decision", async (req, res) => {
     res.json(account);
   } catch (error) {
     if (error instanceof ApprovalValidationError) {
+      res.status(error.message.startsWith("ไม่พบ") ? 404 : 400).json({
+        status: "error",
+        message: error.message,
+      });
+      return;
+    }
+    res.status(500).json({
+      status: "error",
+      message: error instanceof Error ? error.message : String(error),
+    });
+  }
+});
+
+/**
+ * ดึงรายการ PatientAccessGrant ทั้งหมด (ไม่มีรหัส operation แยกใน api-spec.md เหมือน GET /ncd-groups
+ * — access-management.html ใช้แสดง "รายการสิทธิ์ทั้งหมด" ให้ทุกคน login ดูได้ ตรงกับสมมติฐาน
+ * self-service ไม่มี hierarchy พิเศษที่ยืนยันไว้แล้วใน api-spec.md § 5)
+ */
+app.get("/access-grants", requireAuth, async (_req: AuthenticatedRequest, res) => {
+  try {
+    const grants = await listGrants();
+    res.json({ grants });
+  } catch (error) {
+    res.status(500).json({
+      status: "error",
+      message: error instanceof Error ? error.message : String(error),
+    });
+  }
+});
+
+/**
+ * OP-12 มอบสิทธิ์เข้าถึงข้อมูลผู้ป่วย — "ผู้ใช้ที่จะรับสิทธิ์" รับเป็น email (lookup เป็น uid เอง
+ * เพราะมีแค่บัญชี email/password เท่านั้นที่ login ได้จริงในเฟสนี้) "ผู้มอบสิทธิ์" = ผู้ใช้ปัจจุบัน
+ * จาก token เสมอ (ไม่รับจาก body เพื่อกันการปลอมตัวเป็นผู้มอบสิทธิ์คนอื่น)
+ */
+app.post("/access-grants", requireAuth, async (req: AuthenticatedRequest, res) => {
+  try {
+    const { granteeEmail, patientHN, scope } = req.body;
+    const grant = await grantAccess(granteeEmail, req.userId!, patientHN, scope);
+    res.status(201).json(grant);
+  } catch (error) {
+    if (error instanceof GrantValidationError) {
+      res.status(400).json({ status: "error", message: error.message });
+      return;
+    }
+    res.status(500).json({
+      status: "error",
+      message: error instanceof Error ? error.message : String(error),
+    });
+  }
+});
+
+/**
+ * OP-13 ปรับปรุงขอบเขตสิทธิ์เข้าถึงข้อมูลผู้ป่วย — ปรับปรุงได้เฉพาะ "ขอบเขตสิทธิ์" เท่านั้น
+ * ห้ามใช้เปลี่ยนสถานะ (ใช้ /access-grants/:grantId/revoke แทน)
+ */
+app.put("/access-grants/:grantId", requireAuth, async (req: AuthenticatedRequest, res) => {
+  try {
+    const grant = await updateGrant(req.params.grantId, req.body.scope);
+    res.json(grant);
+  } catch (error) {
+    if (error instanceof GrantValidationError) {
+      res.status(error.message.startsWith("ไม่พบ") ? 404 : 400).json({
+        status: "error",
+        message: error.message,
+      });
+      return;
+    }
+    res.status(500).json({
+      status: "error",
+      message: error instanceof Error ? error.message : String(error),
+    });
+  }
+});
+
+/**
+ * OP-14 เพิกถอนสิทธิ์เข้าถึงข้อมูลผู้ป่วย — "ผู้เพิกถอนสิทธิ์" = ผู้ใช้ปัจจุบันจาก token เสมอ
+ * "ถูกเพิกถอน" เป็นสถานะสุดท้าย ไม่มีทางย้อนกลับ
+ */
+app.post("/access-grants/:grantId/revoke", requireAuth, async (req: AuthenticatedRequest, res) => {
+  try {
+    const grant = await revokeAccess(req.params.grantId, req.userId!);
+    res.json(grant);
+  } catch (error) {
+    if (error instanceof GrantValidationError) {
       res.status(error.message.startsWith("ไม่พบ") ? 404 : 400).json({
         status: "error",
         message: error.message,

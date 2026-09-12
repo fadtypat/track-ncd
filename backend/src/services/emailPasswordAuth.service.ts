@@ -103,6 +103,7 @@ export async function registerWithEmailPassword(
 export interface LoginResult {
   sessionId: string;
   userId: string;
+  idToken: string;
 }
 
 const IDENTITY_TOOLKIT_SIGNIN_URL =
@@ -113,10 +114,15 @@ const IDENTITY_TOOLKIT_SIGNIN_URL =
  * sign-in มาแล้วเท่านั้น) — เมื่อไม่มี client app ในเฟสนี้ จึงเรียก Identity Toolkit REST API
  * (บัญชีเดียวกับที่ admin.auth().createUser สร้างไว้) ด้วย Web API key แทน
  */
+/**
+ * คืน idToken จริงเมื่อ password ถูกต้อง (ผู้เรียกส่งต่อให้ client ใช้เป็น Authorization: Bearer
+ * ในการเรียก endpoint ที่ต้อง login ต่อไป — OP-04 ตรวจสอบด้วย admin.auth().verifyIdToken() ค่านี้)
+ * คืน null เมื่อ email/password ไม่ถูกต้อง
+ */
 async function verifyPasswordWithFirebaseAuth(
   email: string,
   password: string
-): Promise<boolean> {
+): Promise<string | null> {
   const apiKey = process.env.FIREBASE_WEB_API_KEY;
   if (!apiKey) {
     throw new Error("FIREBASE_WEB_API_KEY ไม่ได้ตั้งค่า — ดู backend/.env.example");
@@ -127,7 +133,10 @@ async function verifyPasswordWithFirebaseAuth(
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ email, password, returnSecureToken: true }),
   });
-  if (response.ok) return true;
+  if (response.ok) {
+    const body = (await response.json()) as { idToken: string };
+    return body.idToken;
+  }
 
   const body = (await response.json().catch(() => null)) as
     | { error?: { message?: string } }
@@ -138,7 +147,7 @@ async function verifyPasswordWithFirebaseAuth(
     message === "EMAIL_NOT_FOUND" ||
     message.startsWith("INVALID_LOGIN_CREDENTIALS")
   ) {
-    return false;
+    return null;
   }
   throw new Error(`Firebase Authentication ตอบกลับผิดปกติ: ${message || response.status}`);
 }
@@ -176,8 +185,8 @@ export async function loginWithEmailPassword(
     throw new AuthError("บัญชีนี้ถูกล็อกชั่วคราวจากการพยายาม login ผิดหลายครั้ง กรุณาลองใหม่ภายหลัง");
   }
 
-  const passwordCorrect = await verifyPasswordWithFirebaseAuth(email, password);
-  if (!passwordCorrect) {
+  const idToken = await verifyPasswordWithFirebaseAuth(email, password);
+  if (!idToken) {
     const attempts = (user.failedLoginAttempts ?? 0) + 1;
     const update: Partial<User> = { failedLoginAttempts: attempts };
     if (attempts >= MAX_FAILED_ATTEMPTS) {
@@ -197,5 +206,5 @@ export async function loginWithEmailPassword(
 
   await upsertUser(user.id, { failedLoginAttempts: 0, lockedUntil: null });
   const sessionId = await createLoginSession(user.id, "email_password");
-  return { sessionId, userId: user.id };
+  return { sessionId, userId: user.id, idToken };
 }
