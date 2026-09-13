@@ -8,7 +8,24 @@ import { StatCard } from "../components/StatCard";
 import { DonutChart } from "../components/DonutChart";
 import { MockBadge } from "../components/MockBadge";
 import { matchNcdGroups } from "../lib/icd10";
+import { classifyBp, classifyLabValue, type LabTone } from "../lib/labRange";
 import { mockAppointmentStats, mockTodayAppointments, seededRandom } from "../lib/mockDemo";
+
+/**
+ * ป้ายเสี่ยงบนการ์ดรายชื่อ — ไม่ใช่ผลจาก OP-07 (เกณฑ์ certified + rule-based เต็มรูปแบบ ดูหน้า
+ * รายละเอียดผู้ป่วย) แต่เป็นการสรุปเร็วจาก 3 ค่าที่ backend ส่งมาให้แล้วต่อผู้ป่วย (BP/HbA1c/FBS ของ
+ * visit ล่าสุด) ด้วย normalRange เดียวกับที่ใช้กับ lab chip หน้ารายละเอียด — ถ้ามีค่าใดค่าหนึ่งผิดปกติ
+ * ถือว่า "เสี่ยงสูงมาก" ถ้าไม่มีเลยและมีอย่างน้อย 1 ค่าให้ตรวจ ถือว่า "เสี่ยงต่ำ" ไม่แสดงป้ายเมื่อไม่มี
+ * ข้อมูลใดๆ ให้ประเมิน
+ */
+function patientCardRiskTone(patient: PatientBasic): LabTone {
+  const tones: LabTone[] = [classifyBp(patient.bpSystolic, patient.bpDiastolic)];
+  if (patient.hba1c) tones.push(classifyLabValue(patient.hba1c.value, patient.hba1c.normalRange));
+  if (patient.fbs) tones.push(classifyLabValue(patient.fbs.value, patient.fbs.normalRange));
+  if (tones.some((t) => t === "critical")) return "critical";
+  if (tones.some((t) => t === "safe")) return "safe";
+  return "neutral";
+}
 
 const GROUP_COLORS = ["#4F46E5", "#10B981", "#F59E0B", "#F97316", "#8B5CF6", "#F43F5E"];
 const APPOINTMENT_STATUS_LABEL: Record<string, { label: string; className: string }> = {
@@ -266,34 +283,58 @@ export function PatientListPage() {
 
         {!loading && !error && filteredPatients.length > 0 && (
           <div className="patient-grid">
-            {filteredPatients.map((patient) => (
-              <a
-                key={patient.hn}
-                className="card patient-card"
-                href={`/patients/${encodeURIComponent(patient.hn)}`}
-                onClick={(e) => {
-                  e.preventDefault();
-                  navigate(`/patients/${encodeURIComponent(patient.hn)}`);
-                }}
-              >
-                <div className="row-top">
-                  <span className="hn">HN {patient.hn}</span>
-                </div>
-                <p className="name">{patient.fullName || "(ไม่มีชื่อ)"}</p>
-                <p className="meta">
-                  {patient.sex} · อายุ {patient.age ?? "-"} ปี
-                </p>
-                <div className="patient-tags" style={{ marginTop: 0 }}>
-                  <DiseaseBadges diagnosisCodes={patient.diagnosisCodes} ncdGroups={ncdGroups} />
-                </div>
-                <div className="footer-row">
-                  <span className="text-muted">
-                    {patient.lastVisitDate ? `visit ล่าสุด: ${patient.lastVisitDate}` : "ไม่มีประวัติ visit"}
-                  </span>
-                  <span className="view-link">ดูประวัติ →</span>
-                </div>
-              </a>
-            ))}
+            {filteredPatients.map((patient) => {
+              const riskTone = patientCardRiskTone(patient);
+              return (
+                <a
+                  key={patient.hn}
+                  className="card patient-card"
+                  href={`/patients/${encodeURIComponent(patient.hn)}`}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    navigate(`/patients/${encodeURIComponent(patient.hn)}`);
+                  }}
+                >
+                  <div className="row-top">
+                    <span className="hn">HN {patient.hn}</span>
+                    {riskTone !== "neutral" && (
+                      <span className={riskTone === "critical" ? "badge badge-risk-critical" : "badge badge-risk-safe"}>
+                        เสี่ยง {riskTone === "critical" ? "สูงมาก" : "ต่ำ"}
+                      </span>
+                    )}
+                  </div>
+                  <p className="name">{patient.fullName || "(ไม่มีชื่อ)"}</p>
+                  <p className="meta">
+                    {patient.sex} · อายุ {patient.age ?? "-"} ปี
+                  </p>
+                  <div className="patient-tags" style={{ marginTop: 0 }}>
+                    <DiseaseBadges diagnosisCodes={patient.diagnosisCodes} ncdGroups={ncdGroups} />
+                  </div>
+                  <div className="mini-stats">
+                    <div className={`mini-stat ${patient.hba1c ? classifyLabValue(patient.hba1c.value, patient.hba1c.normalRange) : "neutral"}`}>
+                      <span className="v">{patient.hba1c ? `${patient.hba1c.value}%` : "-"}</span>
+                      <span className="k">HBA1C</span>
+                    </div>
+                    <div className={`mini-stat ${patient.fbs ? classifyLabValue(patient.fbs.value, patient.fbs.normalRange) : "neutral"}`}>
+                      <span className="v">{patient.fbs?.value ?? "-"}</span>
+                      <span className="k">FBS</span>
+                    </div>
+                    <div className={`mini-stat ${classifyBp(patient.bpSystolic, patient.bpDiastolic)}`}>
+                      <span className="v">
+                        {patient.bpSystolic ?? "-"}/{patient.bpDiastolic ?? "-"}
+                      </span>
+                      <span className="k">BP</span>
+                    </div>
+                  </div>
+                  <div className="footer-row">
+                    <span className="text-muted">
+                      {patient.lastVisitDate ? `visit ล่าสุด: ${patient.lastVisitDate}` : "ไม่มีประวัติ visit"}
+                    </span>
+                    <span className="view-link">ดูประวัติ →</span>
+                  </div>
+                </a>
+              );
+            })}
           </div>
         )}
       </div>

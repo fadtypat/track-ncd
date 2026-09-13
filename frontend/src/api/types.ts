@@ -1,5 +1,11 @@
 // Shape ตรงกับ response จริงของ backend (ดู backend/src/index.ts + repositories/services ที่เกี่ยวข้อง)
 
+export interface LabSummaryValue {
+  value: string;
+  unit: string | null;
+  normalRange: string | null;
+}
+
 export interface PatientBasic {
   hn: string;
   fullName: string;
@@ -7,6 +13,10 @@ export interface PatientBasic {
   age: number | null;
   lastVisitDate: string | null;
   diagnosisCodes: string[];
+  bpSystolic: number | null;
+  bpDiastolic: number | null;
+  hba1c: LabSummaryValue | null;
+  fbs: LabSummaryValue | null;
 }
 
 export interface VisitLabResult {

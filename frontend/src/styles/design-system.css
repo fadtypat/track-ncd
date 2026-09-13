@@ -304,6 +304,7 @@ h1.text-display, .text-display { font-size: var(--text-display); font-weight: 70
 .mini-stat .k { display: block; font-size: 0.6875rem; }
 .mini-stat.safe { background: var(--lab-safe-bg); color: var(--lab-safe); border-color: var(--lab-safe-border); }
 .mini-stat.critical { background: var(--lab-critical-bg); color: var(--lab-critical); border-color: var(--lab-critical-border); }
+.mini-stat.neutral { background: var(--surface-subtle); color: var(--text-tertiary); border-color: var(--border); }
 .patient-card .footer-row { display: flex; justify-content: space-between; align-items: center; font-size: var(--text-label); }
 .patient-card .footer-row .view-link { font-size: var(--text-label-strong); font-weight: 600; color: var(--primary); }
 .patient-card .actions { display: flex; gap: var(--sp-2); flex-wrap: wrap; }

@@ -30,3 +30,13 @@ export function classifyLabValue(rawValue: string, normalRange: string | null): 
 
   return "neutral";
 }
+
+/**
+ * ไม่มี ClinicalCriteria ที่รับรองแล้วสำหรับ "ความดันโลหิต" โดยตรง (เกณฑ์ทางคลินิกในระบบนี้ผูกกับผล lab
+ * เท่านั้น) จึงใช้ค่ามาตรฐานทั่วไป (≥140/90 mmHg) เพียงเพื่อเลือกสี mini-stat บนการ์ดรายชื่อผู้ป่วยเท่านั้น
+ * — ไม่ใช่การวินิจฉัย ไม่เกี่ยวข้องกับ FR-07/NFR-04 (การวิเคราะห์ความเสี่ยงจริงยังคงใช้เฉพาะ OP-07)
+ */
+export function classifyBp(systolic: number | null, diastolic: number | null): LabTone {
+  if (systolic === null || diastolic === null) return "neutral";
+  return systolic >= 140 || diastolic >= 90 ? "critical" : "safe";
+}
