@@ -1,0 +1,76 @@
+import { useState, type KeyboardEvent, type ReactNode } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { useAuth } from "../auth/AuthContext";
+
+export function AppShell({ children }: { children: ReactNode }) {
+  const { auth, logout } = useAuth();
+  const navigate = useNavigate();
+  const [quickSearch, setQuickSearch] = useState("");
+
+  // ค้นหาด่วนจาก navbar ทุกหน้า — ใช้เฉพาะกรอก HN ตรงๆ (FR-01) ไม่ใช่ค้นหาชื่อแบบ full-text
+  // (การค้นหาด้วยชื่อ/สกุลอยู่ที่ช่องค้นหาในหน้ารายชื่อผู้ป่วยเอง ซึ่งกรองจากข้อมูลที่โหลดมาแล้วจริง)
+  function handleSearchKeyDown(event: KeyboardEvent<HTMLInputElement>) {
+    if (event.key !== "Enter") return;
+    const trimmed = quickSearch.trim();
+    if (!trimmed) return;
+    navigate(`/patients/${encodeURIComponent(trimmed)}`);
+    setQuickSearch("");
+  }
+
+  return (
+    <>
+      <header className="nav-v4">
+        <Link to="/patients" className="brand-v4">
+          <span className="brand-icon">🩺</span>
+          <span>
+            <div className="brand-name">NCD Clinic</div>
+            <div className="brand-eyebrow">HosXP Integration</div>
+          </span>
+        </Link>
+
+        {auth && (
+          <nav className="nav-links">
+            <Link to="/patients">Dashboard</Link>
+            <Link to="/clinical-criteria">เกณฑ์ทางคลินิก</Link>
+            <Link to="/access-management">จัดการสิทธิ์เข้าถึง</Link>
+            <Link to="/admin/accounts">อนุมัติบัญชีผู้สมัคร</Link>
+          </nav>
+        )}
+
+        {auth && (
+          <div className="nav-search">
+            🔍
+            <input
+              placeholder="ค้นหาผู้ป่วยด้วย HN..."
+              value={quickSearch}
+              onChange={(e) => setQuickSearch(e.target.value)}
+              onKeyDown={handleSearchKeyDown}
+            />
+            <kbd>Enter ↵</kbd>
+          </div>
+        )}
+
+        <span className="spacer" />
+        {auth && (
+          <>
+            <span className="user-email">{auth.email}</span>
+            <button
+              type="button"
+              className="btn btn-sm btn-nav-logout"
+              onClick={() => {
+                logout();
+                navigate("/login", { replace: true });
+              }}
+            >
+              ออกจากระบบ
+            </button>
+          </>
+        )}
+      </header>
+      <div className="container">{children}</div>
+      <p className="footer-disclaimer">
+        ข้อมูลตัวอย่างจำลองจาก HosXP · Risk Engine อ้างอิงแนวทาง NCDs Thailand, ADA, KDIGO
+      </p>
+    </>
+  );
+}
