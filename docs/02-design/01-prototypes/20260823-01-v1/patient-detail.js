@@ -324,8 +324,10 @@
       return;
     }
 
-    /* OP-04: 401 = session หมดอายุ/ไม่ถูกต้อง -> เด้งกลับไป login; 403 = login อยู่จริงแต่ไม่มีสิทธิ์
-       เข้าถึงผู้ป่วยรายนี้ (ไม่มี PatientAccessGrant ที่มีผลใช้งาน) -> ไปหน้า access-denied.html */
+    /* OP-04: 401 = session หมดอายุ/ไม่ถูกต้อง -> เด้งกลับไป login (แก้ไขเมื่อ 2026-09-13: NFR-02
+       ผ่อนคลายแล้ว — แพทย์/พยาบาล/ผู้ดูแลระบบที่ login อยู่เห็นข้อมูลผู้ป่วยได้ทุกคนเสมอ ไม่มี
+       PatientAccessGrant มาเกี่ยวข้องกับ endpoint นี้อีกต่อไป จึง backend จะไม่ตอบ 403 จากเส้นทางนี้
+       แล้ว — คงการจัดการ 403 ไว้เป็น fallback เผื่ออนาคตเท่านั้น ไม่ใช่ path ที่ใช้งานจริงแล้ว) */
     fetch(API_BASE + '/patients/' + encodeURIComponent(hn), { headers: authHeaders(session) })
       .then(function (res) {
         if (res.status === 401) {

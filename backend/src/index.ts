@@ -20,8 +20,8 @@ import {
   decideAccount,
   ValidationError as ApprovalValidationError,
 } from "./services/accountApproval.service";
-import { requireAuth, AuthenticatedRequest } from "./middleware/auth";
-import { assertPatientAccess, logPatientAccessSuccess } from "./services/patientAccessControl.service";
+import { requireAuth, requireAdmin, AuthenticatedRequest } from "./middleware/auth";
+import { logPatientAccessSuccess } from "./services/patientAccessControl.service";
 import {
   grantAccess,
   updateGrant,
@@ -70,10 +70,9 @@ app.get("/health", async (_req, res) => {
  * score/badge ในรายการนี้ (ต้องเรียก OP-07 ต่อ visit ที่สนใจแยกทีละรายการ ดู
  * GET /patients/:hn/visits/:vn/risk-assessment ด้านล่าง)
  *
- * ต้อง login ก่อนเรียกได้ (requireAuth) — ตามที่ผู้ใช้ยืนยันแล้วว่าปิดแค่ช่องทางที่เปิดสาธารณะ
- * โดยไม่ต้อง login เท่านั้น **ไม่กรองตาม PatientAccessGrant ของผู้ใช้แต่ละคน** จึงยังเห็นผู้ป่วย
- * ทุกคนในระบบเหมือนเดิมเมื่อ login แล้ว (ไม่ใช่การปิดช่องว่าง NFR-02 แบบเต็มรูปแบบ — ดู
- * nfr-review.md § NFR-02 ที่ยังคงสถานะ "รองรับบางส่วน" ต่อไป)
+ * ต้อง login ก่อนเรียกได้ (requireAuth) — ไม่กรองตาม PatientAccessGrant ของผู้ใช้แต่ละคน จึงเห็น
+ * ผู้ป่วยทุกคนในระบบเมื่อ login แล้ว (ตั้งใจตามนโยบายใหม่ — NFR-02 ผ่อนคลายเป็นระดับรายบทบาทผู้ใช้
+ * เมื่อ 2026-09-13 ดู patientAccessControl.service.ts)
  */
 app.get("/patients", requireAuth, async (_req: AuthenticatedRequest, res) => {
   try {
@@ -89,18 +88,12 @@ app.get("/patients", requireAuth, async (_req: AuthenticatedRequest, res) => {
 
 /**
  * OP-04 ตรวจสอบสิทธิ์การเข้าถึงข้อมูลผู้ป่วย + OP-06 ดึงประวัติ visit และผล lab 3 รายการล่าสุด
- * (visit-history-lab-trend.md) — ต้องผ่าน requireAuth (ระบุ "ผู้ใช้ปัจจุบัน" จาก token) แล้วต้องมี
- * PatientAccessGrant ที่ "มีผลใช้งาน" สำหรับ HN นี้ก่อนเสมอ ไม่มีสิทธิ์ = ปฏิเสธทันที ไม่คืนข้อมูลใดๆ
- * เลย (แม้แต่ 404 กับ HN ที่ไม่มีอยู่จริง — จงใจไม่แยกความต่างเพื่อไม่เปิดเผยว่า HN นั้นมีอยู่จริงหรือไม่)
+ * (visit-history-lab-trend.md) — ต้องผ่าน requireAuth (ระบุ "ผู้ใช้ปัจจุบัน" จาก token, บทบาท
+ * clinician/admin, บัญชี "ใช้งานได้") เท่านั้นก็เพียงพอแล้ว (NFR-02 ผ่อนคลายเมื่อ 2026-09-13 —
+ * ไม่ต้องมี PatientAccessGrant ต่อ HN นี้อีกต่อไป)
  */
 app.get("/patients/:hn", requireAuth, async (req: AuthenticatedRequest, res) => {
   try {
-    const allowed = await assertPatientAccess(req.userId!, req.params.hn);
-    if (!allowed) {
-      res.status(403).json({ status: "error", message: "ไม่มีสิทธิ์เข้าถึงข้อมูลผู้ป่วยรายนี้" });
-      return;
-    }
-
     const patient = await getPatientDetail(req.params.hn);
     if (!patient) {
       res.status(404).json({ status: "error", message: `ไม่พบผู้ป่วย HN ${req.params.hn}` });
@@ -120,19 +113,14 @@ app.get("/patients/:hn", requireAuth, async (req: AuthenticatedRequest, res) => 
  * OP-04 + OP-07 วิเคราะห์ความเสี่ยงโรคแทรกซ้อนของ visit
  * (docs/02-design/02-technical/detailed-design/complication-risk-analysis.md) — ใช้เฉพาะ
  * ClinicalCriteria สถานะ "certified" เท่านั้น (NFR-04); ไม่มีเกณฑ์ที่เกี่ยวข้อง = รายการผลว่างเปล่า
- * ไม่ใช่ error state ตามที่ api-spec.md ระบุไว้ — ต้องผ่าน OP-04 (grant ของ HN นี้) ก่อนเช่นเดียวกับ OP-05/06
+ * ไม่ใช่ error state ตามที่ api-spec.md ระบุไว้ — ต้องผ่าน requireAuth เช่นเดียวกับ OP-05/06 (ไม่ต้องมี
+ * PatientAccessGrant อีกต่อไป เหมือนกัน)
  */
 app.get(
   "/patients/:hn/visits/:vn/risk-assessment",
   requireAuth,
   async (req: AuthenticatedRequest, res) => {
     try {
-      const allowed = await assertPatientAccess(req.userId!, req.params.hn);
-      if (!allowed) {
-        res.status(403).json({ status: "error", message: "ไม่มีสิทธิ์เข้าถึงข้อมูลผู้ป่วยรายนี้" });
-        return;
-      }
-
       const results = await analyzeVisitComplicationRisk(req.params.hn, req.params.vn);
       if (results === null) {
         res.status(404).json({
@@ -309,10 +297,11 @@ app.post("/auth/login", async (req, res) => {
 });
 
 /**
- * OP-17 ดึงรายการบัญชีที่รอการอนุมัติ (ฟีเจอร์ 8, FR-19, บทบาท: ผู้ดูแลระบบ) — ยังไม่มี
- * authorization middleware ในเฟสนี้เหมือน route อื่นทั้งหมดข้างต้น
+ * OP-17 ดึงรายการบัญชีที่รอการอนุมัติ (ฟีเจอร์ 8, FR-19, บทบาท: ผู้ดูแลระบบเท่านั้น) — บังคับ
+ * requireAdmin เมื่อ 2026-09-13 (เดิมเปิดให้เรียกได้โดยไม่ต้อง login เลย ซึ่งขัดกับ api-spec.md
+ * ที่ระบุ "บทบาทที่เรียกได้" ไว้ว่าเฉพาะ admin มาตั้งแต่ต้น)
  */
-app.get("/admin/accounts/pending", async (_req, res) => {
+app.get("/admin/accounts/pending", requireAuth, requireAdmin, async (_req, res) => {
   try {
     const accounts = await listPendingAccounts();
     res.json({ accounts });
@@ -326,11 +315,15 @@ app.get("/admin/accounts/pending", async (_req, res) => {
 
 /**
  * OP-18 พิจารณาบัญชีที่สมัครใหม่ (ฟีเจอร์ 8, FR-19) — 1 operation รวม approve/reject
- * "ผู้พิจารณา" รับเป็น userId ตรงๆ จาก caller (เหมือน OP-10 certifiedByUserId)
+ * "ผู้พิจารณา" รับเป็น userId ตรงๆ จาก caller (เหมือน OP-10 certifiedByUserId) — บังคับ requireAdmin
+ * เมื่อ 2026-09-13 (เดิมเปิดให้เรียกได้โดยไม่ต้อง login เลย)
+ *
+ * *แก้ไขเมื่อ 2026-09-12/13*: รับ "userRole" เพิ่มเติม (clinician/admin) — มีผลเฉพาะกรณีอนุมัติ
+ * เท่านั้น ไม่ระบุ = default "clinician" เสมอ (ดู accountApproval.service.ts)
  */
-app.post("/admin/accounts/:userId/decision", async (req, res) => {
+app.post("/admin/accounts/:userId/decision", requireAuth, requireAdmin, async (req, res) => {
   try {
-    const { decision, rejectionReason, reviewedByUserId } = req.body;
+    const { decision, rejectionReason, reviewedByUserId, userRole } = req.body;
     if (decision !== "approved" && decision !== "rejected") {
       res.status(400).json({
         status: "error",
@@ -342,7 +335,8 @@ app.post("/admin/accounts/:userId/decision", async (req, res) => {
       req.params.userId,
       decision,
       rejectionReason ?? null,
-      reviewedByUserId ?? null
+      reviewedByUserId ?? null,
+      userRole ?? null
     );
     res.json(account);
   } catch (error) {

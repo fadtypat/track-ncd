@@ -13,13 +13,18 @@
 > เกี่ยวข้องแล้ว (ไม่กระทบ business rule เดิม — FR-01/FR-14 ที่แก้ไขเมื่อวันนี้ไม่กระทบฟีเจอร์นี้โดยตรง
 > เพราะฟีเจอร์นี้เริ่มหลัง OP-05 สำเร็จแล้วเท่านั้น)
 
+> **แก้ไขเมื่อ 2026-09-13 (FR-20)**: [[../api-spec#OP-06 ดึงประวัติ visit และผล lab 3 รายการล่าสุด|api-spec.md § OP-06]]
+> เพิ่มบทบาท **ผู้ดูแลระบบ (admin, superuser)** เป็นผู้เรียกได้เพิ่มเติมเทียบเท่าแพทย์/พยาบาล ไม่กระทบ
+> กฎการดึง/กรอง/เลือกประวัติ visit ในเอกสารนี้แต่อย่างใด — รายละเอียดการตรวจสอบสิทธิ์ก่อนถึงฟีเจอร์นี้
+> (OP-04 ซึ่งเลิกตรวจสอบ PatientAccessGrant แล้ว) ดู [[access-control-audit-log]]
+
 ## 1. Sequence Diagram
 
 Precondition: [[connect-identify-patient-hosxp|OP-05 สำเร็จแล้ว]] (พบผู้ป่วยและแสดงข้อมูลพื้นฐานแล้ว)
 
 ```mermaid
 sequenceDiagram
-    actor User as แพทย์/พยาบาล
+    actor User as แพทย์/พยาบาล หรือ<br/>ผู้ดูแลระบบ (admin, superuser — FR-20)
     participant Client as ฝั่งไคลเอนต์ (Client)
     participant GW as HOSXP Access Orchestrator<br/>(OP-06)<br/>tech: driver mysql2, timeout 5s/retry 2
     participant HOSXP as ฐานข้อมูล HOSXP<br/>(ภายนอก, read-only)

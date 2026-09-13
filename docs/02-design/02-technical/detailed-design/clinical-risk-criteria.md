@@ -10,11 +10,18 @@
 ตรงกับ test case ใน
 [[../../../03-testing/01-test-plan/test-cases/clinical-risk-criteria|test-cases/clinical-risk-criteria.md]]
 
+> **แก้ไขเมื่อ 2026-09-13 (FR-20)**: [[../api-spec#OP-08 ดึงรายการเกณฑ์ทางคลินิกเพื่อทบทวน|api-spec.md § OP-08]]–
+> [[../api-spec#OP-10 รับรองเกณฑ์ทางคลินิก|OP-10]] เพิ่มบทบาท **ผู้ดูแลระบบ (admin, superuser)** เป็น
+> ผู้เรียกได้เพิ่มเติม — เป็นสิทธิ์ระดับหน้าจอ/ระบบเท่านั้น ([[../../feature-list#9. สิทธิ์การเข้าถึงระบบแบบ Superuser ของผู้ดูแลระบบ (admin)|feature-list.md § ฟีเจอร์ 9]])
+> **ไม่เปลี่ยนกฎการรับรองเกณฑ์ตาม NFR-04** — ไม่ว่าใครจะเป็นผู้เปิดหน้าจอนี้ การรับรองเกณฑ์ (OP-10)
+> ยังคงต้องผ่านการพิจารณาของบุคลากรทางการแพทย์ที่มีความรู้เฉพาะทางเหมือนเดิมทุกประการ sequence diagram
+> ด้านล่างจึงปรับเฉพาะ actor ให้ครอบคลุมทั้งสองบทบาท ไม่แก้ไข business rule ใดๆ
+
 ## 1. Sequence Diagram
 
 ```mermaid
 sequenceDiagram
-    actor Staff as แพทย์/พยาบาลคลินิก NCD<br/>(ผู้รับรองเกณฑ์)
+    actor Staff as แพทย์/พยาบาลคลินิก NCD (ผู้รับรองเกณฑ์) หรือ<br/>ผู้ดูแลระบบ (admin, superuser — FR-20, สิทธิ์ระดับหน้าจอเท่านั้น)
     participant Client as ฝั่งไคลเอนต์ (Client)<br/>หน้าจอจัดการเกณฑ์
     participant Criteria as Clinical Criteria Management<br/>(OP-08/09/10)
     participant AppDB as Application Data Store<br/>tech: Cloud Firestore

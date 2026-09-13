@@ -3,13 +3,18 @@ import * as admin from "firebase-admin";
 import { getUser } from "../repositories/users.repository";
 
 /**
- * OP-04 ตรวจสอบสิทธิ์การเข้าถึงข้อมูลผู้ป่วย (api-spec.md § OP-04) — ส่วนแรก: ระบุ "ผู้ใช้ปัจจุบัน"
- * จาก session token ที่ออกโดย Firebase Authentication แล้วตรวจว่า token ยังใช้งานได้และบัญชียัง
- * "ใช้งานได้" (ไม่ถูกระงับ) ก่อน — ส่วนที่สอง (ตรวจ PatientAccessGrant ต่อ HN ที่ร้องขอ) อยู่ที่
- * services/patientAccessControl.service.ts เพราะต้องรู้ HN จาก route param ซึ่ง middleware นี้ยังไม่รู้
+ * OP-04 ตรวจสอบสิทธิ์การเข้าถึงข้อมูลผู้ป่วย (api-spec.md § OP-04) — ระบุ "ผู้ใช้ปัจจุบัน" จาก session
+ * token ที่ออกโดย Firebase Authentication แล้วตรวจว่า token ยังใช้งานได้, บัญชียัง "ใช้งานได้" (ไม่ถูก
+ * ระงับ), และแนบ userRole ไปกับ request (ผ่าน requireAdmin ด้านล่างสำหรับ operation ที่จำกัดเฉพาะ
+ * ผู้ดูแลระบบ)
+ *
+ * *แก้ไขเมื่อ 2026-09-13 (NFR-02 ผ่อนคลาย)*: OP-04 เลิกตรวจสอบ PatientAccessGrant ต่อ HN แล้ว —
+ * บทบาทผู้ใช้ (clinician/admin) + สถานะบัญชี (อนุมัติแล้ว) ที่ตรวจในนี้เพียงพอต่อการอนุญาตเข้าถึงข้อมูล
+ * ผู้ป่วยทุกคนแล้ว (ดู services/patientAccessControl.service.ts)
  */
 export interface AuthenticatedRequest extends Request {
   userId?: string;
+  userRole?: "clinician" | "admin";
 }
 
 export async function requireAuth(
@@ -38,6 +43,7 @@ export async function requireAuth(
       return;
     }
     req.userId = decoded.uid;
+    req.userRole = user.userRole;
     next();
   } catch (error) {
     res.status(401).json({
@@ -45,4 +51,19 @@ export async function requireAuth(
       message: "Session หมดอายุหรือไม่ถูกต้อง กรุณาเข้าสู่ระบบใหม่",
     });
   }
+}
+
+/**
+ * OP-17/OP-18 บังคับว่าต้องเป็นบทบาท "ผู้ดูแลระบบ (admin)" เท่านั้น (api-spec.md § OP-17/OP-18) —
+ * เรียกต่อจาก requireAuth เสมอ (ต้องรู้ req.userRole มาก่อนแล้ว)
+ */
+export function requireAdmin(req: AuthenticatedRequest, res: Response, next: NextFunction): void {
+  if (req.userRole !== "admin") {
+    res.status(403).json({
+      status: "error",
+      message: "เฉพาะผู้ดูแลระบบ (admin) เท่านั้นที่เรียกใช้งานนี้ได้",
+    });
+    return;
+  }
+  next();
 }

@@ -361,3 +361,45 @@ proto-covers ใหม่
 โฟลเดอร์ prototype เวอร์ชันนี้ — ไม่เชื่อมต่อ backend จริงใดๆ (OP-15–OP-18 ยังไม่มี endpoint จริงใน
 `backend/` ปัจจุบัน จึงจำลองด้วย JS state ในหน้าเท่านั้น เหมือน `criteria-review.html`/
 `access-management.html` เดิมก่อนที่ OP-07–OP-10 จะถูกเชื่อมต่อจริง)
+
+## อัปเดต 2026-09-13 — `admin-account-approval.html` ส่ง `userRole` ไปกับ OP-18 จริงตาม backend ที่เชื่อมต่อแล้ว
+
+`admin-account-approval.html` เชื่อมกับ backend จริง (`POST /admin/accounts/:id/decision`) มาตั้งแต่
+การอัปเดตก่อนหน้านี้ แต่ยังไม่เคยส่ง field บทบาทผู้ใช้ (`userRole`) ที่ repository ฝั่ง backend
+(`backend/src/repositories/users.repository.ts`, attribute `userRole: "clinician" | "admin"`) รองรับ
+อยู่แล้วเลย ผู้ใช้ยืนยันให้เพิ่มช่องเลือกบทบาทในหน้านี้ โดยใช้ชื่อ field **`userRole`** ตรงกับ
+attribute เดิมของ backend ทุกประการ
+
+### กระบวนการ AskUserQuestion-fallback (ซ้ำรูปแบบเดิมที่เคยเกิดขึ้นก่อนหน้านี้)
+
+`prototype-writer` วิเคราะห์แผน scope ครบถ้วนแล้ว (จำกัดเฉพาะ `admin-account-approval.html` +
+`prototype.md`, ใช้ token/class เดิมทั้งหมดไม่มีสีใหม่) แต่รายงานว่าไม่มีเครื่องมือ `AskUserQuestion`
+ในการรันนี้อีกครั้ง (ข้อจำกัดที่ทราบอยู่แล้วของโปรเจกต์นี้ ดู `CLAUDE.md` หัวข้อ "ข้อจำกัดที่รู้อยู่แล้ว")
+จึงไม่เขียนไฟล์ต่อในรอบแรก — coordinator นำแผนไปถามผู้ใช้ผ่าน `AskUserQuestion` ของตัวเองในเทรดหลัก
+ผู้ใช้ยืนยันแผนทั้งหมดตามที่เสนอ (รวมถึงชื่อ field `userRole`) ไม่มีการปรับ scope ใดๆ coordinator
+(การรันนี้ ซึ่งเป็นการเรียกครั้งที่สองต่อจากรอบวิเคราะห์) จึงเขียนไฟล์ตามแผนที่วิเคราะห์ไว้ทุกประการ
+ตามข้อยกเว้นที่บันทึกไว้ใน `CLAUDE.md`
+
+### สิ่งที่แก้ไขใน `admin-account-approval.html`
+
+- ตารางบัญชี pending-approval: เพิ่ม `<select class="input">` "บทบาทผู้ใช้ที่จะอนุมัติเป็น" เหนือปุ่ม
+  อนุมัติ/ปฏิเสธในทุกแถว (ตัวเลือก "แพทย์/พยาบาลคลินิก NCD (ค่าเริ่มต้น)" value `clinician` เลือกไว้
+  ล่วงหน้า, "ผู้ดูแลระบบ" value `admin`) — ดึง markup นี้ออกมาเป็น helper function ร่วม
+  `actionCellContent(id)` ใช้ทั้งตอน render ครั้งแรกและตอน `cancelReject()` คืนค่ากลับจากโหมดกรอก
+  เหตุผลปฏิเสธ (ไม่ซ้ำโค้ด)
+- ปุ่ม "อนุมัติ" ในแถวเรียกฟังก์ชันใหม่ `approveRow(id)` (อ่านค่า select ก่อนเรียก `decide()`) แทนการ
+  เรียก `decide()` ตรงๆ แบบเดิม ปุ่ม "ปฏิเสธ" ไม่แตะ ไม่มี field นี้เลย
+- `decide(userId, decision, rejectionReason, userRole)` เพิ่ม parameter ที่ 4 ส่งเป็น field
+  `userRole` ใน request body เฉพาะกรณี `decision === 'approved'` เท่านั้น (ปฏิเสธไม่ส่ง field นี้)
+  ข้อความ banner สำเร็จตอนอนุมัติแยก 2 แบบตามค่าที่เลือก (`admin` vs ค่าเริ่มต้น `clinician`)
+- ช่อง "พิจารณาด้วยรหัสผู้ใช้โดยตรง": เพิ่ม select แบบเดียวกัน (`id="lookup-user-role"`) เหนือช่องกรอก
+  รหัสผู้ใช้เดิม, `lookupDecide()` อ่านค่านี้ส่งต่อให้ `decide()`
+- proto-bar: คง `ครอบคลุม: FR-19` เดิม เพิ่มประโยคอธิบายว่า OP-18 รับ parameter บทบาทผู้ใช้
+  (`userRole`) แล้ว
+
+### สิ่งที่**ไม่แตะ**
+
+ไม่แก้ `style.css` (reuse `.input`, `.field-label`, `.lookup-row`, `.status-banner`,
+`.status-pill.pending` เดิมทั้งหมด ไม่มี class/สีใหม่ใดๆ), ไม่แก้ไฟล์ HTML อื่นในโฟลเดอร์นี้,
+ไม่แก้ `DESIGN.md`, ไม่แก้ JS logic ของ OP-17 (โหลดรายการ), การกรอกเหตุผลปฏิเสธ (OP-18 ฝั่งปฏิเสธ),
+หรือปุ่มจำลองรายการว่างเปล่าใดๆ ที่มีอยู่แล้ว

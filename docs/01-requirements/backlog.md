@@ -2,7 +2,7 @@
 
 Backlog รวมรายการความต้องการเชิงฟังก์ชัน (FR) และไม่ใช่เชิงฟังก์ชัน (NFR) จากเอกสารทั้งหมดใน [[../01-requirements/01-spec/|01-spec/]] (ปัจจุบันมี [[20260822-01-ncd-visit-history-complication-risk-hosxp]] และ [[20260911-01-email-password-self-registration-login]]) จัดกลุ่มตามระดับความสำคัญ (สูง = ต้องมีใน MVP)
 
-หมายเหตุ: นี่คือ backlog ฉบับแรกของโปรเจกต์ ยังไม่เคยมีการตั้งโครงสร้างมาก่อนตอนสร้างครั้งแรกเมื่อ 2026-08-22 จึงนำเข้ารายการ FR/NFR ทั้งหมดจากเอกสาร spec ที่มีอยู่จริงในตอนนั้น (ฉบับเดียว) มาไว้ครบตั้งแต่เริ่มต้น — *อัปเดตเมื่อ 2026-09-11*: เพิ่มรายการ FR-16–FR-19/NFR-09 จากเอกสาร spec ใหม่ [[20260911-01-email-password-self-registration-login]]
+หมายเหตุ: นี่คือ backlog ฉบับแรกของโปรเจกต์ ยังไม่เคยมีการตั้งโครงสร้างมาก่อนตอนสร้างครั้งแรกเมื่อ 2026-08-22 จึงนำเข้ารายการ FR/NFR ทั้งหมดจากเอกสาร spec ที่มีอยู่จริงในตอนนั้น (ฉบับเดียว) มาไว้ครบตั้งแต่เริ่มต้น — *อัปเดตเมื่อ 2026-09-11*: เพิ่มรายการ FR-16–FR-19/NFR-09 จากเอกสาร spec ใหม่ [[20260911-01-email-password-self-registration-login]] — *อัปเดตเมื่อ 2026-09-12*: แก้ไขคำอธิบายของ FR-19 ให้สะท้อนความสามารถใหม่ที่ผู้ดูแลระบบเลือกบทบาทผู้ใช้ (userRole) ของบัญชีที่อนุมัติได้ (ยังคงเป็นรหัสเดิม ไม่มี FR/NFR ใหม่เพิ่ม) — *อัปเดตเมื่อ 2026-09-13*: เพิ่ม FR-20 (สิทธิ์ superuser ของผู้ดูแลระบบ) จาก [[20260911-01-email-password-self-registration-login]] และแก้ไขคำอธิบายของ NFR-02 ให้สะท้อนการผ่อนคลายจากระดับรายบุคคลผู้ป่วยเป็นระดับรายบทบาทผู้ใช้ (ยังคงเป็นรหัสเดิม)
 
 ## ระดับความสำคัญ: สูง (MVP)
 
@@ -18,7 +18,7 @@ Backlog รวมรายการความต้องการเชิง
 | FR-08  | วิเคราะห์ความเสี่ยงโรคแทรกซ้อนแบบ rule-based                                 | [[20260822-01-ncd-visit-history-complication-risk-hosxp#ความต้องการเชิงฟังก์ชัน (Functional Requirements)\|FR-08]]               | Backlog |
 | FR-09  | แสดงผลการแจ้งเตือน/flag ความเสี่ยงโรคแทรกซ้อน                                | [[20260822-01-ncd-visit-history-complication-risk-hosxp#ความต้องการเชิงฟังก์ชัน (Functional Requirements)\|FR-09]]               | Backlog |
 | NFR-01 | Security: เชื่อมต่อ HOSXP แบบ read-only เท่านั้น                             | [[20260822-01-ncd-visit-history-complication-risk-hosxp#ความต้องการที่ไม่ใช่เชิงฟังก์ชัน (Non-Functional Requirements)\|NFR-01]] | Backlog |
-| NFR-02 | Security/Privacy: จำกัดสิทธิ์การเข้าถึงข้อมูลผู้ป่วย                         | [[20260822-01-ncd-visit-history-complication-risk-hosxp#ความต้องการที่ไม่ใช่เชิงฟังก์ชัน (Non-Functional Requirements)\|NFR-02]] | Backlog |
+| NFR-02 | Security/Privacy: จำกัดสิทธิ์การเข้าถึงข้อมูลผู้ป่วยเฉพาะบัญชีที่อนุมัติแล้วและมีบทบาทแพทย์/พยาบาลหรือผู้ดูแลระบบ (ผ่อนคลายจากระดับรายบุคคลผู้ป่วยเป็นระดับรายบทบาทผู้ใช้เมื่อ 2026-09-13) | [[20260822-01-ncd-visit-history-complication-risk-hosxp#ความต้องการที่ไม่ใช่เชิงฟังก์ชัน (Non-Functional Requirements)\|NFR-02]] | Backlog |
 | NFR-03 | Performance: แสดงผลรวดเร็วเพียงพอต่อ workflow ตรวจผู้ป่วย                    | [[20260822-01-ncd-visit-history-complication-risk-hosxp#ความต้องการที่ไม่ใช่เชิงฟังก์ชัน (Non-Functional Requirements)\|NFR-03]] | Backlog |
 | NFR-04 | Reliability/Data Accuracy: เกณฑ์คลินิกต้องผ่านการรับรองจากบุคลากรทางการแพทย์ | [[20260822-01-ncd-visit-history-complication-risk-hosxp#ความต้องการที่ไม่ใช่เชิงฟังก์ชัน (Non-Functional Requirements)\|NFR-04]] | Backlog |
 | NFR-05 | Auditability: บันทึก log การเข้าถึงข้อมูลผู้ป่วย                             | [[20260822-01-ncd-visit-history-complication-risk-hosxp#ความต้องการที่ไม่ใช่เชิงฟังก์ชัน (Non-Functional Requirements)\|NFR-05]] | Backlog |
@@ -39,8 +39,9 @@ Backlog รวมรายการความต้องการเชิง
 | FR-16 | เข้าสู่ระบบด้วย email/password (Firebase Authentication) — ช่องทางเสริมที่ 3 คู่กับ Provider ID/HOSXP | [[20260911-01-email-password-self-registration-login#ความต้องการเชิงฟังก์ชัน (Functional Requirements)\|FR-16]] | Backlog |
 | FR-17 | หน้าสมัครสมาชิก (self-registration) สำหรับบัญชี email/password | [[20260911-01-email-password-self-registration-login#ความต้องการเชิงฟังก์ชัน (Functional Requirements)\|FR-17]] | Backlog |
 | FR-18 | สถานะ pending-approval ของบัญชีที่สมัครใหม่ (ใช้งาน login ไม่ได้จนกว่าจะได้รับการอนุมัติ) | [[20260911-01-email-password-self-registration-login#ความต้องการเชิงฟังก์ชัน (Functional Requirements)\|FR-18]] | Backlog |
-| FR-19 | ผู้ดูแลระบบ (admin) อนุมัติ/ปฏิเสธบัญชีที่สมัครผ่านช่องทาง email/password | [[20260911-01-email-password-self-registration-login#ความต้องการเชิงฟังก์ชัน (Functional Requirements)\|FR-19]] | Backlog |
+| FR-19 | ผู้ดูแลระบบ (admin) อนุมัติ/ปฏิเสธบัญชีที่สมัครผ่านช่องทาง email/password พร้อมกำหนดบทบาทผู้ใช้ (userRole) ของบัญชีที่อนุมัติ (แก้ไขเมื่อ 2026-09-12) | [[20260911-01-email-password-self-registration-login#ความต้องการเชิงฟังก์ชัน (Functional Requirements)\|FR-19]] | Backlog |
 | NFR-09 | Security: นโยบายรหัสผ่านขั้นต่ำและป้องกัน brute-force สำหรับบัญชี email/password | [[20260911-01-email-password-self-registration-login#ความต้องการที่ไม่ใช่เชิงฟังก์ชัน (Non-Functional Requirements)\|NFR-09]] | Backlog |
+| FR-20 | สิทธิ์การเข้าถึงระบบแบบ superuser ของผู้ดูแลระบบ (admin) — ดูข้อมูลผู้ป่วย/หน้าจัดการเกณฑ์ทางคลินิก/หน้าจัดการสิทธิ์เข้าถึงผู้ป่วยเช่นเดียวกับแพทย์/พยาบาล (ยังคงเป็นบทบาทเดียวที่มีสิทธิ์อนุมัติ/ปฏิเสธบัญชีตาม FR-19) | [[20260911-01-email-password-self-registration-login#ความต้องการเชิงฟังก์ชัน (Functional Requirements)\|FR-20]] | Backlog |
 
 ## ระดับความสำคัญ: ต่ำ
 
