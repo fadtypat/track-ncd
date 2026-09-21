@@ -93,11 +93,16 @@ sequenceDiagram
 
 ## 3. State Diagram
 
-### 3.1 LoginSession.สถานะ (เซสชันที่สร้างโดย OP-02/OP-03)
+### 3.1 LoginSession.สถานะ (เซสชันที่สร้างโดย OP-02/OP-03/OP-16)
+
+> **อัปเดตเมื่อ 2026-09-11 (ฟีเจอร์ 8)**: เพิ่ม transition จาก
+> [[../api-spec#OP-16 เข้าสู่ระบบด้วย Email/Password|OP-16]] เข้ามาในไดอะแกรมนี้ เพราะสร้าง
+> LoginSession entity เดียวกัน (เพียงคนละ "วิธีที่ใช้เข้าสู่ระบบ") — ดูรายละเอียด sequence เต็มของ
+> OP-16 ที่ [[login-email-password-self-registration#1.1 สมัครสมาชิกและเข้าสู่ระบบ (OP-15/OP-16) — ผู้ใช้ทั่วไป|login-email-password-self-registration.md § 1.1]]
 
 ```mermaid
 stateDiagram-v2
-    [*] --> ใช้งานอยู่ : OP-02 สำเร็จ (วิธี = Provider ID)<br/>หรือ OP-03 สำเร็จ (วิธี = HOSXP)
+    [*] --> ใช้งานอยู่ : OP-02 สำเร็จ (วิธี = Provider ID)<br/>หรือ OP-03 สำเร็จ (วิธี = HOSXP)<br/>หรือ OP-16 สำเร็จ (วิธี = email-password)
     ใช้งานอยู่ --> สิ้นสุดแล้ว
     สิ้นสุดแล้ว --> [*]
 ```
@@ -146,3 +151,6 @@ stateDiagram-v2
 - [[../technology-stack]] — ผลการตัดสินใจ technology stack ที่เอกสารนี้อ้างอิงชื่อ stack จริง (Firebase Authentication + custom provider, driver `mysql2`, timeout/retry, Cloud Firestore)
 - [[firestore-data-model]] — โครงสร้าง collection `users` และ subcollection
   `users/{userId}/loginSessions` ใน Cloud Firestore ที่เก็บ User/LoginSession ของฟีเจอร์นี้จริง
+- [[login-email-password-self-registration]] — ฟีเจอร์ 8 (เพิ่มเมื่อ 2026-09-11) ช่องทางเข้าสู่ระบบ
+  เสริมที่ 3 (email/password) ที่สร้าง LoginSession entity เดียวกันผ่าน OP-16 (ไม่กระทบ FR-13/OP-01–03
+  เดิมในเอกสารนี้แต่อย่างใด)

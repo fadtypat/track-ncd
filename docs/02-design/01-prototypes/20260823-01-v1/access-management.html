@@ -23,7 +23,10 @@
     <p class="section-desc" style="margin-top:6px;">
       มอบ/ปรับปรุง/เพิกถอนสิทธิ์ให้แพทย์หรือพยาบาลคนอื่นเข้าถึงข้อมูลผู้ป่วยรายใดรายหนึ่งได้ (self-service —
       ผู้ใช้บทบาท "แพทย์/พยาบาลคลินิก NCD" คนใดก็ได้เท่ากัน ไม่มี approval workflow) เข้าสู่ระบบอยู่ในฐานะ
-      <strong>dr.somchai</strong>
+      <strong id="current-user-email">…</strong>
+    </p>
+    <p class="text-muted" style="margin-top:6px;">
+      เชื่อมกับ backend จริงผ่าน <code>GET/POST/PUT http://localhost:8080/access-grants...</code> (OP-12–OP-14)
     </p>
   </div>
 
@@ -35,8 +38,8 @@
     <div id="grant-banner" class="status-banner"></div>
     <div class="grid-3">
       <div class="field">
-        <label class="field-label">ผู้ใช้ที่จะรับสิทธิ์</label>
-        <input class="input" id="grant-user" value="nurse.malee">
+        <label class="field-label">Email ผู้ใช้ที่จะรับสิทธิ์</label>
+        <input class="input" id="grant-user" placeholder="เช่น nurse.malee@ncdclinic.local">
       </div>
       <div class="field">
         <label class="field-label">HN ผู้ป่วย</label>
@@ -50,6 +53,7 @@
     <button type="button" class="btn btn-primary" onclick="submitGrant()">มอบสิทธิ์</button>
     <p class="text-muted" style="margin-top: var(--sp-2);">
       หมายเหตุ: การมอบสิทธิ์ไม่ตรวจสอบ HN กับฐานข้อมูล HosXP ในขั้นตอนนี้ — ความถูกต้องของ HN จะถูกตรวจสอบภายหลังตอนเปิดข้อมูลผู้ป่วยจริง (FR-14)
+      ผู้ใช้ที่จะรับสิทธิ์ต้องเป็น email ของบัญชี email/password ที่มีอยู่จริงแล้วในระบบ (สมัครที่ <a href="register.html">register.html</a> ก่อน)
     </p>
   </div>
 
@@ -62,43 +66,16 @@
       <thead>
         <tr>
           <th>รหัสสิทธิ์</th>
-          <th>ผู้ใช้</th>
+          <th>ผู้ใช้ (uid)</th>
           <th>HN ผู้ป่วย</th>
           <th>ขอบเขตสิทธิ์</th>
-          <th>ผู้มอบ/เพิกถอน</th>
+          <th>ผู้มอบ/เพิกถอน (uid)</th>
           <th>สถานะ</th>
           <th>การดำเนินการ</th>
         </tr>
       </thead>
       <tbody id="grants-body">
-        <tr id="row-grant-1" data-status="active">
-          <td>GRANT-00001</td>
-          <td>dr.somchai</td>
-          <td>HN-6500123</td>
-          <td id="scope-grant-1">คลินิก NCD อายุรกรรม</td>
-          <td class="text-muted">มอบโดย dr.somchai<br>2026-08-20 09:00</td>
-          <td id="status-grant-1"><span class="status-pill approved">มีผลใช้งาน</span></td>
-          <td>
-            <div style="display:flex; gap:6px; flex-wrap:wrap;">
-              <button type="button" class="btn btn-secondary btn-sm" onclick="startEdit('grant-1')">แก้ไขขอบเขต</button>
-              <button type="button" class="btn btn-secondary btn-sm" onclick="revokeGrant('grant-1')">เพิกถอน</button>
-            </div>
-          </td>
-        </tr>
-        <tr id="row-grant-2" data-status="revoked">
-          <td>GRANT-00002</td>
-          <td>nurse.malee</td>
-          <td>HN-6500789</td>
-          <td id="scope-grant-2">คลินิก NCD ต่อมไร้ท่อ</td>
-          <td class="text-muted">มอบโดย dr.somchai · 2026-08-25 10:30<br>เพิกถอนโดย dr.somchai · 2026-08-30 14:00</td>
-          <td id="status-grant-2"><span class="status-pill revoked">ถูกเพิกถอน</span></td>
-          <td>
-            <div style="display:flex; gap:6px; flex-wrap:wrap;">
-              <button type="button" class="btn btn-secondary btn-sm" onclick="startEdit('grant-2')">แก้ไขขอบเขต</button>
-              <button type="button" class="btn btn-secondary btn-sm" onclick="revokeGrant('grant-2')">เพิกถอน</button>
-            </div>
-          </td>
-        </tr>
+        <tr><td colspan="7" class="text-muted">กำลังโหลดรายการจาก backend...</td></tr>
       </tbody>
     </table>
     </div>
@@ -132,16 +109,26 @@
 <div class="footer-disclaimer">This is a non-commercial demo prototype — ยังไม่ใช่ระบบที่ใช้งานจริง</div>
 
 <script>
-/* จำลอง PatientAccessGrant ในหน่วยความจำฝั่งหน้าจอเท่านั้น (ไม่มี backend จริงใน prototype นี้) */
-var grants = {
-  'grant-1': { user: 'dr.somchai', hn: 'HN-6500123', scope: 'คลินิก NCD อายุรกรรม', status: 'active' },
-  'grant-2': { user: 'nurse.malee', hn: 'HN-6500789', scope: 'คลินิก NCD ต่อมไร้ท่อ', status: 'revoked' }
-};
-var nextId = 3;
+// เฟสนี้ยังไม่มี OP-04/routing จริงฝั่ง client (SPA router) — เรียก backend dev server ตรงๆ
+// (ต้องรัน `npm run dev` ใน backend/ ก่อน)
+var GRANTS_API = 'http://localhost:8080/access-grants';
+
+function getSession() {
+  try { return JSON.parse(localStorage.getItem('ncdSession') || 'null'); } catch (e) { return null; }
+}
+
+var SESSION = getSession();
+if (!SESSION) {
+  window.location.href = 'login.html';
+}
+
+function authHeaders() {
+  return { Authorization: 'Bearer ' + SESSION.idToken, 'Content-Type': 'application/json' };
+}
 
 function escapeHtml(str) {
   var div = document.createElement('div');
-  div.textContent = str;
+  div.textContent = str == null ? '' : String(str);
   return div.innerHTML;
 }
 
@@ -152,72 +139,104 @@ function showBanner(elId, type, html) {
   el.innerHTML = html;
 }
 
-function hasActiveGrant(user, hn, excludeId) {
-  for (var id in grants) {
-    if (id === excludeId) continue;
-    if (grants[id].user === user && grants[id].hn === hn && grants[id].status === 'active') return true;
+function handleSessionErrors(res) {
+  if (res.status === 401) {
+    localStorage.removeItem('ncdSession');
+    window.location.href = 'login.html';
+    return true;
   }
   return false;
 }
 
-/* OP-12: มอบสิทธิ์ */
+function fmtDate(ts) {
+  if (!ts) return '—';
+  var ms = ts._seconds != null ? ts._seconds * 1000 : Date.parse(ts);
+  return new Date(ms).toISOString().slice(0, 16).replace('T', ' ');
+}
+
+/* OP-17-style list (ไม่มีรหัส operation แยกใน api-spec.md เหมือน GET /ncd-groups) */
+function loadGrants() {
+  fetch(GRANTS_API, { headers: authHeaders() })
+    .then(function (res) {
+      if (handleSessionErrors(res)) return null;
+      if (!res.ok) throw new Error('backend ตอบกลับ HTTP ' + res.status);
+      return res.json();
+    })
+    .then(function (data) {
+      if (!data) return;
+      renderGrants(data.grants || []);
+    })
+    .catch(function (err) {
+      document.getElementById('grants-body').innerHTML = '';
+      showBanner('revoke-banner', 'error', 'โหลดรายการสิทธิ์ไม่สำเร็จ (' + escapeHtml(err.message) + ')');
+    });
+}
+
+function renderGrants(grants) {
+  var tbody = document.getElementById('grants-body');
+  if (!grants.length) {
+    tbody.innerHTML = '<tr><td colspan="7" class="text-muted">ยังไม่มีสิทธิ์ใดในระบบ</td></tr>';
+    return;
+  }
+  tbody.innerHTML = grants.map(function (g) {
+    var statusHtml = g.status === 'active'
+      ? '<span class="status-pill approved">มีผลใช้งาน</span>'
+      : '<span class="status-pill revoked">ถูกเพิกถอน</span>';
+    var who = 'มอบโดย ' + escapeHtml(g.grantorUserId) + ' · ' + fmtDate(g.grantedAt) +
+      (g.status === 'revoked' ? '<br>เพิกถอนโดย ' + escapeHtml(g.revokedByUserId) + ' · ' + fmtDate(g.revokedAt) : '');
+    var actions = g.status === 'active'
+      ? '<button type="button" class="btn btn-secondary btn-sm" onclick="startEdit(\'' + g.id + '\')">แก้ไขขอบเขต</button> ' +
+        '<button type="button" class="btn btn-secondary btn-sm" onclick="doRevoke(\'' + g.id + '\')">เพิกถอน</button>'
+      : '<span class="text-muted">พิจารณาแล้ว</span>';
+    return (
+      '<tr id="row-' + g.id + '">' +
+        '<td>' + g.id + '</td>' +
+        '<td>' + escapeHtml(g.granteeUserId) + '</td>' +
+        '<td>' + escapeHtml(g.patientHN) + '</td>' +
+        '<td id="scope-' + g.id + '">' + escapeHtml(g.scope) + '</td>' +
+        '<td class="text-muted">' + who + '</td>' +
+        '<td id="status-' + g.id + '">' + statusHtml + '</td>' +
+        '<td><div style="display:flex; gap:6px; flex-wrap:wrap;">' + actions + '</div></td>' +
+      '</tr>'
+    );
+  }).join('');
+}
+
+/* OP-12: มอบสิทธิ์ (grantorUserId มาจาก token ฝั่ง backend เสมอ ไม่ส่งจาก client) */
 function submitGrant() {
-  var user = document.getElementById('grant-user').value.trim();
+  var granteeEmail = document.getElementById('grant-user').value.trim();
   var hn = document.getElementById('grant-hn').value.trim();
   var scope = document.getElementById('grant-scope').value.trim();
 
-  if (!user) {
-    showBanner('grant-banner', 'error', 'กรุณาระบุ "ผู้ใช้ที่จะรับสิทธิ์" ก่อนยืนยันการมอบสิทธิ์ (ไม่มีการสร้างสิทธิ์ใดๆ)');
-    return;
-  }
-  if (!hn || !scope) {
-    showBanner('grant-banner', 'error', 'กรุณาระบุ HN ผู้ป่วยและขอบเขตสิทธิ์ให้ครบก่อนยืนยันการมอบสิทธิ์');
-    return;
-  }
-  if (hasActiveGrant(user, hn, null)) {
-    showBanner('grant-banner', 'error', 'มีสิทธิ์ "มีผลใช้งาน" ของผู้ใช้และ HN คู่นี้อยู่แล้ว — กรุณาใช้ "แก้ไขขอบเขต" ของรายการเดิมแทนการมอบสิทธิ์ใหม่');
-    return;
-  }
-
-  var id = 'grant-' + nextId;
-  var displayId = 'GRANT-' + String(nextId).padStart(5, '0');
-  nextId++;
-  grants[id] = { user: user, hn: hn, scope: scope, status: 'active' };
-
-  var safeUser = escapeHtml(user);
-  var safeHn = escapeHtml(hn);
-  var safeScope = escapeHtml(scope);
-
-  var tbody = document.getElementById('grants-body');
-  var row = document.createElement('tr');
-  row.id = 'row-' + id;
-  row.setAttribute('data-status', 'active');
-  row.innerHTML =
-    '<td>' + displayId + '</td>' +
-    '<td>' + safeUser + '</td>' +
-    '<td>' + safeHn + '</td>' +
-    '<td id="scope-' + id + '">' + safeScope + '</td>' +
-    '<td class="text-muted">มอบโดย dr.somchai<br>เมื่อสักครู่</td>' +
-    '<td id="status-' + id + '"><span class="status-pill approved">มีผลใช้งาน</span></td>' +
-    '<td><div style="display:flex; gap:6px; flex-wrap:wrap;">' +
-      '<button type="button" class="btn btn-secondary btn-sm" onclick="startEdit(\'' + id + '\')">แก้ไขขอบเขต</button>' +
-      '<button type="button" class="btn btn-secondary btn-sm" onclick="revokeGrant(\'' + id + '\')">เพิกถอน</button>' +
-    '</div></td>';
-  tbody.appendChild(row);
-
-  showBanner('grant-banner', 'success', 'มอบสิทธิ์สำเร็จ: ' + safeUser + ' เข้าถึง HN ' + safeHn + ' ได้แล้ว (สถานะ "มีผลใช้งาน", ผู้มอบสิทธิ์ = dr.somchai)');
+  fetch(GRANTS_API, {
+    method: 'POST',
+    headers: authHeaders(),
+    body: JSON.stringify({ granteeEmail: granteeEmail, patientHN: hn, scope: scope })
+  })
+    .then(function (res) {
+      if (handleSessionErrors(res)) return null;
+      return res.json().then(function (data) { return { ok: res.ok, data: data }; });
+    })
+    .then(function (result) {
+      if (!result) return;
+      if (!result.ok) {
+        showBanner('grant-banner', 'error', escapeHtml(result.data.message || 'มอบสิทธิ์ไม่สำเร็จ'));
+        return;
+      }
+      showBanner('grant-banner', 'success', 'มอบสิทธิ์สำเร็จ: ' + escapeHtml(granteeEmail) + ' เข้าถึง HN ' + escapeHtml(hn) + ' ได้แล้ว (สถานะ "มีผลใช้งาน")');
+      loadGrants();
+    })
+    .catch(function (err) {
+      showBanner('grant-banner', 'error', 'เชื่อมต่อ backend ไม่สำเร็จ (' + escapeHtml(err.message) + ')');
+    });
 }
 
 /* OP-13: แก้ไขขอบเขตสิทธิ์ (แบบ inline ในตาราง) */
 function startEdit(id) {
-  var g = grants[id];
-  if (g.status === 'revoked') {
-    showBanner('revoke-banner', 'error', 'ไม่สามารถแก้ไขขอบเขตสิทธิ์รายการนี้ได้ — สิทธิ์นี้อยู่ในสถานะ "ถูกเพิกถอน" ซึ่งเป็นสถานะสุดท้าย ย้อนกลับไม่ได้ หากต้องการมอบสิทธิ์อีกครั้งให้ใช้แบบฟอร์ม "มอบสิทธิ์ให้ผู้ใช้อื่น" (OP-12) ด้านบนแทน');
-    return;
-  }
   var cell = document.getElementById('scope-' + id);
+  var current = cell.textContent;
   cell.innerHTML =
-    '<input class="input" id="edit-input-' + id + '" value="' + escapeHtml(g.scope) + '" style="margin-bottom:6px;">' +
+    '<input class="input" id="edit-input-' + id + '" value="' + escapeHtml(current) + '" style="margin-bottom:6px;">' +
     '<button type="button" class="btn btn-primary btn-sm" onclick="saveEdit(\'' + id + '\')">บันทึก</button>';
 }
 
@@ -225,38 +244,77 @@ function saveEdit(id) {
   var input = document.getElementById('edit-input-' + id);
   var newScope = input.value.trim();
   if (!newScope) { return; }
-  grants[id].scope = newScope;
-  document.getElementById('scope-' + id).textContent = newScope;
-  showBanner('revoke-banner', 'success', 'ปรับปรุงขอบเขตสิทธิ์สำเร็จ: เปลี่ยนเป็น "' + escapeHtml(newScope) + '" แล้ว (สถานะสิทธิ์ยังคงเป็น "มีผลใช้งาน" เหมือนเดิม)');
+  updateGrantScope(id, newScope, 'revoke-banner');
+}
+
+function updateGrantScope(id, newScope, bannerId) {
+  fetch(GRANTS_API + '/' + encodeURIComponent(id), {
+    method: 'PUT',
+    headers: authHeaders(),
+    body: JSON.stringify({ scope: newScope })
+  })
+    .then(function (res) {
+      if (handleSessionErrors(res)) return null;
+      return res.json().then(function (data) { return { ok: res.ok, status: res.status, data: data }; });
+    })
+    .then(function (result) {
+      if (!result) return;
+      if (!result.ok) {
+        showBanner(bannerId, 'error', escapeHtml(result.data.message || 'ปรับปรุงขอบเขตสิทธิ์ไม่สำเร็จ'));
+        return;
+      }
+      showBanner(bannerId, 'success', 'ปรับปรุงขอบเขตสิทธิ์สำเร็จ: เปลี่ยนเป็น "' + escapeHtml(newScope) + '" แล้ว');
+      loadGrants();
+    })
+    .catch(function (err) {
+      showBanner(bannerId, 'error', 'เชื่อมต่อ backend ไม่สำเร็จ (' + escapeHtml(err.message) + ')');
+    });
 }
 
 /* OP-14: เพิกถอนสิทธิ์ */
-function revokeGrant(id) {
-  var g = grants[id];
-  var safeUser = escapeHtml(g.user);
-  var safeHn = escapeHtml(g.hn);
-  if (g.status === 'revoked') {
-    showBanner('revoke-banner', 'error', 'ไม่สามารถเพิกถอนซ้ำได้ — สิทธิ์ของ ' + safeUser + ' กับ HN ' + safeHn + ' ถูกเพิกถอนไปแล้วก่อนหน้านี้ (ผู้เพิกถอน/เวลาที่เพิกถอนยังคงเป็นค่าจากครั้งแรก ไม่ถูกเขียนทับ)');
-    return;
-  }
-  g.status = 'revoked';
-  document.getElementById('status-' + id).innerHTML = '<span class="status-pill revoked">ถูกเพิกถอน</span>';
-  var row = document.getElementById('row-' + id);
-  row.setAttribute('data-status', 'revoked');
-  showBanner('revoke-banner', 'success',
-    'เพิกถอนสิทธิ์สำเร็จ: ' + safeUser + ' จะไม่สามารถเข้าถึงข้อมูลผู้ป่วย HN ' + safeHn + ' ได้อีก มีผลทันที — ' +
-    'ลองเปิด <a href="access-denied.html">ตัวอย่างหน้าจอที่ ' + safeUser + ' จะเห็นเมื่อพยายามเข้าถึงอีกครั้ง →</a>');
+function doRevoke(id) {
+  revokeGrantById(id, 'revoke-banner');
 }
 
-/* ค้นหาด้วยรหัสสิทธิ์ที่ไม่มีอยู่จริง — edge case ไม่พบ */
+function revokeGrantById(id, bannerId) {
+  fetch(GRANTS_API + '/' + encodeURIComponent(id) + '/revoke', {
+    method: 'POST',
+    headers: authHeaders()
+  })
+    .then(function (res) {
+      if (handleSessionErrors(res)) return null;
+      return res.json().then(function (data) { return { ok: res.ok, data: data }; });
+    })
+    .then(function (result) {
+      if (!result) return;
+      if (!result.ok) {
+        showBanner(bannerId, 'error', escapeHtml(result.data.message || 'เพิกถอนสิทธิ์ไม่สำเร็จ'));
+        return;
+      }
+      showBanner(bannerId, 'success',
+        'เพิกถอนสิทธิ์สำเร็จ: ' + escapeHtml(result.data.granteeUserId) + ' จะไม่สามารถเข้าถึงข้อมูลผู้ป่วย HN ' +
+        escapeHtml(result.data.patientHN) + ' ได้อีก มีผลทันที');
+      loadGrants();
+    })
+    .catch(function (err) {
+      showBanner(bannerId, 'error', 'เชื่อมต่อ backend ไม่สำเร็จ (' + escapeHtml(err.message) + ')');
+    });
+}
+
+/* ค้นหาด้วยรหัสสิทธิ์ที่อาจไม่มีอยู่จริง — เรียก backend จริง */
 function lookupEdit() {
   var idText = document.getElementById('lookup-edit-id').value.trim();
-  showBanner('lookup-banner', 'error', 'ไม่พบสิทธิ์ตามรหัส "' + escapeHtml(idText) + '" — ไม่มีการดำเนินการปรับปรุงใดๆ');
+  var newScope = prompt('ขอบเขตสิทธิ์ค่าใหม่สำหรับ ' + idText + ':');
+  if (newScope === null) return;
+  updateGrantScope(idText, newScope, 'lookup-banner');
 }
 function lookupRevoke() {
   var idText = document.getElementById('lookup-revoke-id').value.trim();
-  showBanner('lookup-banner', 'error', 'ไม่พบสิทธิ์ตามรหัส "' + escapeHtml(idText) + '" — ไม่มีการดำเนินการเปลี่ยนสถานะใดๆ');
+  revokeGrantById(idText, 'lookup-banner');
 }
+
+document.getElementById('current-user-email').textContent = SESSION ? SESSION.email : '';
+if (SESSION) loadGrants();
 </script>
 
 </body>

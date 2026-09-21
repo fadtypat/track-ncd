@@ -13,6 +13,17 @@
 (function () {
   var API_BASE = 'http://localhost:8080';
 
+  /* OP-04: ทุก fetch ไปยัง /patients/:hn* ต้องแนบ Authorization: Bearer <idToken> จาก session ที่
+     login.html เก็บไว้ใน localStorage ตอน login สำเร็จ — ไม่มี session เลย = ยังไม่ได้ login เลย
+     ให้เด้งกลับไปหน้า login ทันที (ไม่ fetch อะไรเลย) */
+  function getSession() {
+    try { return JSON.parse(localStorage.getItem('ncdSession') || 'null'); } catch (e) { return null; }
+  }
+
+  function authHeaders(session) {
+    return { Authorization: 'Bearer ' + session.idToken };
+  }
+
   function qs(name) {
     return new URLSearchParams(window.location.search).get(name);
   }
@@ -276,8 +287,10 @@
     }).join('');
   }
 
-  function loadAndRenderRiskAssessment(hn, vn) {
-    fetch(API_BASE + '/patients/' + encodeURIComponent(hn) + '/visits/' + encodeURIComponent(vn) + '/risk-assessment')
+  function loadAndRenderRiskAssessment(hn, vn, session) {
+    fetch(API_BASE + '/patients/' + encodeURIComponent(hn) + '/visits/' + encodeURIComponent(vn) + '/risk-assessment', {
+      headers: authHeaders(session)
+    })
       .then(function (res) {
         if (!res.ok) throw new Error('backend ตอบกลับ HTTP ' + res.status);
         return res.json();
@@ -295,6 +308,12 @@
   }
 
   function init() {
+    var session = getSession();
+    if (!session) {
+      window.location.href = 'login.html';
+      return;
+    }
+
     var hn = qs('hn');
     if (!hn) {
       var nameEl = document.getElementById('patient-name');
@@ -305,8 +324,21 @@
       return;
     }
 
-    fetch(API_BASE + '/patients/' + encodeURIComponent(hn))
+    /* OP-04: 401 = session หมดอายุ/ไม่ถูกต้อง -> เด้งกลับไป login (แก้ไขเมื่อ 2026-09-13: NFR-02
+       ผ่อนคลายแล้ว — แพทย์/พยาบาล/ผู้ดูแลระบบที่ login อยู่เห็นข้อมูลผู้ป่วยได้ทุกคนเสมอ ไม่มี
+       PatientAccessGrant มาเกี่ยวข้องกับ endpoint นี้อีกต่อไป จึง backend จะไม่ตอบ 403 จากเส้นทางนี้
+       แล้ว — คงการจัดการ 403 ไว้เป็น fallback เผื่ออนาคตเท่านั้น ไม่ใช่ path ที่ใช้งานจริงแล้ว) */
+    fetch(API_BASE + '/patients/' + encodeURIComponent(hn), { headers: authHeaders(session) })
       .then(function (res) {
+        if (res.status === 401) {
+          localStorage.removeItem('ncdSession');
+          window.location.href = 'login.html';
+          throw new Error('session หมดอายุ');
+        }
+        if (res.status === 403) {
+          window.location.href = 'access-denied.html?hn=' + encodeURIComponent(hn);
+          throw new Error('ไม่มีสิทธิ์เข้าถึง');
+        }
         if (res.status === 404) throw new Error('ไม่พบผู้ป่วย HN ' + hn + ' ใน Firestore');
         if (!res.ok) throw new Error('backend ตอบกลับ HTTP ' + res.status);
         return res.json();
@@ -316,7 +348,7 @@
         renderTrendTable(patient.visits);
         renderVisitTabsAndPanels(patient.visits);
         if (patient.visits.length > 0) {
-          loadAndRenderRiskAssessment(patient.hn, patient.visits[0].vn);
+          loadAndRenderRiskAssessment(patient.hn, patient.visits[0].vn, session);
         } else {
           renderRiskSummary([]);
           renderRiskDetailBody([]);

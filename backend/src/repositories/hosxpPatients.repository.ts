@@ -4,6 +4,12 @@ import { db } from "../config/firebase";
  * Collection: hosxpPatients/{hn} (+ subcollection visits/{vn}) — ข้อมูล mock ที่ import จาก
  * trackncd.sql ผ่าน scripts/import-trackncd-sql.ts (ดูคอมเมนต์หัวไฟล์นั้นสำหรับโครงสร้างเต็ม)
  */
+export interface LabSummaryValue {
+  value: string;
+  unit: string | null;
+  normalRange: string | null;
+}
+
 export interface PatientBasic {
   hn: string;
   fullName: string;
@@ -11,6 +17,14 @@ export interface PatientBasic {
   age: number | null;
   lastVisitDate: string | null;
   diagnosisCodes: string[];
+  /** จาก visit ล่าสุดเท่านั้น (field บน visit doc เอง ไม่ต้อง query labOrders เพิ่ม) */
+  bpSystolic: number | null;
+  bpDiastolic: number | null;
+  /** จาก visit ล่าสุดเท่านั้น — จับคู่ด้วยชื่อพารามิเตอร์ (ข้อมูลจริงมีชื่อ lab item ไม่คงที่ เช่น
+   * "Blood Glucose (Fasting)" กับ "FBS (Glucometer)" เป็นคนละรหัสแต่ความหมายเดียวกัน) null เมื่อ
+   * visit ล่าสุดไม่มีผลตรวจพารามิเตอร์นี้ */
+  hba1c: LabSummaryValue | null;
+  fbs: LabSummaryValue | null;
 }
 
 function computeAge(birthday: unknown): number | null {
@@ -30,13 +44,28 @@ function mapSex(sex: unknown): string {
   return "ไม่ระบุ";
 }
 
+const HBA1C_NAME_PATTERN = /a1c/i;
+const FBS_NAME_PATTERN = /(fbs|blood gluc)/i;
+
 /**
- * รายชื่อผู้ป่วยพื้นฐาน (ไม่มี risk score/badge — OP-07 คำนวณต่อ visit เดียว ไม่คุ้มที่จะเรียกซ้ำ
- * ทุกคนในรายการนี้ ดู GET /patients/:hn/visits/:vn/risk-assessment แยกทีละ visit ที่สนใจ)
- * พร้อมรหัสวินิจฉัยและวันที่ visit ล่าสุดของแต่ละคน
+ * รายชื่อผู้ป่วยพื้นฐาน (ไม่มี risk score/badge เต็มรูปแบบ — OP-07 คำนวณต่อ visit เดียว ไม่คุ้มที่จะ
+ * เรียกซ้ำทุกคนในรายการนี้ ดู GET /patients/:hn/visits/:vn/risk-assessment แยกทีละ visit ที่สนใจ)
+ * พร้อมรหัสวินิจฉัย, ความดันโลหิต, HbA1c, FBS ของ visit ล่าสุดเพื่อแสดงเป็น mini-stat บนการ์ดรายชื่อ
+ * (frontend ใช้ค่าเหล่านี้กับ normalRange ที่มากับผลตรวจเพื่อคำนวณสีเองแบบเดียวกับหน้ารายละเอียด
+ * ไม่ใช่ OP-07 — จึงไม่ต้องเรียก OP-04/OP-07 เพิ่มต่อผู้ป่วยแต่ละคน, ไม่กระทบ audit log ตาม NFR-05
+ * เพราะ endpoint นี้ (GET /patients) ไม่เคยบันทึก audit log อยู่แล้วตั้งแต่แรก — เหมือนที่ diagnosisCodes
+ * ก็ไม่ผ่าน audit log เช่นกัน)
  */
 export async function listPatientsBasic(): Promise<PatientBasic[]> {
-  const patientsSnapshot = await db.collection("hosxpPatients").get();
+  const [patientsSnapshot, labItemsSnapshot] = await Promise.all([
+    db.collection("hosxpPatients").get(),
+    db.collection("hosxpLabItems").get(),
+  ]);
+
+  const labUnitByCode = new Map<string, string | null>();
+  labItemsSnapshot.docs.forEach((d) => {
+    labUnitByCode.set(d.id, strOrNull(d.data().labItemsUnit));
+  });
 
   const patients = await Promise.all(
     patientsSnapshot.docs.map(async (doc) => {
@@ -46,13 +75,36 @@ export async function listPatientsBasic(): Promise<PatientBasic[]> {
         .orderBy("vstDate", "desc")
         .limit(1)
         .get();
-      const latestVisit = latestVisitSnapshot.docs[0]?.data();
+      const latestVisitDoc = latestVisitSnapshot.docs[0];
+      const latestVisit = latestVisitDoc?.data();
 
       const diagnosisCodes = latestVisit
         ? [latestVisit.pdx, ...((latestVisit.dx as unknown[]) ?? [])].filter(
             (code): code is string => typeof code === "string" && code.length > 0
           )
         : [];
+
+      let hba1c: LabSummaryValue | null = null;
+      let fbs: LabSummaryValue | null = null;
+      if (latestVisitDoc) {
+        const labOrdersSnapshot = await latestVisitDoc.ref.collection("labOrders").get();
+        labOrdersSnapshot.docs.forEach((labDoc) => {
+          const results = (labDoc.data().results as Record<string, unknown>[]) ?? [];
+          results.forEach((r) => {
+            const name = strOrNull(r.labItemNameRef);
+            const value = strOrNull(r.result);
+            if (!name || !value) return;
+            const itemCode = String(r.labItemCode ?? "");
+            const summary: LabSummaryValue = {
+              value,
+              unit: labUnitByCode.get(itemCode) ?? null,
+              normalRange: strOrNull(r.normalValueRef),
+            };
+            if (!hba1c && HBA1C_NAME_PATTERN.test(name)) hba1c = summary;
+            if (!fbs && FBS_NAME_PATTERN.test(name)) fbs = summary;
+          });
+        });
+      }
 
       const patient: PatientBasic = {
         hn: doc.id,
@@ -63,6 +115,10 @@ export async function listPatientsBasic(): Promise<PatientBasic[]> {
         age: computeAge(data.birthday),
         lastVisitDate: typeof latestVisit?.vstDate === "string" ? latestVisit.vstDate : null,
         diagnosisCodes,
+        bpSystolic: numOrNull(latestVisit?.bps),
+        bpDiastolic: numOrNull(latestVisit?.bpd),
+        hba1c,
+        fbs,
       };
       return patient;
     })

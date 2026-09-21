@@ -1,0 +1,23 @@
+import { createAuditLogEntry } from "../repositories/auditLogEntries.repository";
+
+/**
+ * OP-04 ตรวจสอบสิทธิ์การเข้าถึงข้อมูลผู้ป่วย (api-spec.md § OP-04) — ตรวจสอบ token/บัญชี/บทบาทผู้ใช้
+ * ทำโดย middleware/auth.ts (requireAuth) ครบแล้วก่อนถึง route handler เสมอ ผู้ใช้ที่ผ่านมาถึงจุดนี้
+ * (บทบาท clinician หรือ admin, บัญชีสถานะ "ใช้งานได้") มีสิทธิ์เข้าถึงข้อมูลผู้ป่วยทุกคนแล้วโดยไม่ต้อง
+ * ตรวจสอบเพิ่มเติมอีก — ไม่มีฟังก์ชันแยกสำหรับส่วนนี้อีกต่อไป (เดิมชื่อ `assertPatientAccess`)
+ *
+ * *แก้ไขเมื่อ 2026-09-13 (NFR-02 ผ่อนคลายจากระดับรายบุคคลผู้ป่วยเป็นระดับรายบทบาทผู้ใช้)*: เลิกตรวจสอบ
+ * PatientAccessGrant ต่อ HN แล้ว — ฟีเจอร์มอบ/ปรับปรุง/เพิกถอนสิทธิ์เดิม (OP-12/13/14) ยังคงอยู่ในระบบ
+ * เหมือนเดิมทุกประการ เพียงแยกอิสระจากการตัดสินใจนี้แล้ว (ดู db-spec.md § 2.3 PatientAccessGrant)
+ */
+
+/** เรียกหลังจากดึงข้อมูลผู้ป่วยสำเร็จจริง (มีข้อมูลคืนกลับ) เท่านั้น ตาม OP-05/OP-11 — ยังคงต้องบันทึก
+ *  audit log ทุกครั้งที่เข้าถึงสำเร็จเหมือนเดิม (NFR-05 ไม่เปลี่ยนแปลง) */
+export async function logPatientAccessSuccess(userId: string, patientHN: string): Promise<void> {
+  await createAuditLogEntry({
+    patientHN,
+    accessedByUserId: userId,
+    result: "success",
+    reason: null,
+  });
+}

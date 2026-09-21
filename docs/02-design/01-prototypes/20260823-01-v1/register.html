@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>สมัครสมาชิก — ระบบ NCDs</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="proto-bar">
+  <strong>Prototype v1</strong>
+  <a href="index.html">← สารบัญทุกหน้าจอ</a>
+  <span>หน้านี้: สมัครสมาชิก Email/Password (Journey 4)</span>
+  <span class="proto-covers">ครอบคลุม: FR-17, FR-18, NFR-09</span>
+</div>
+
+<div class="login-wrap">
+  <div style="text-align:center; margin-bottom: var(--sp-6);">
+    <div class="eyebrow">NCDS CLINIC · HOSXP INTEGRATION DEMO</div>
+    <h1 class="text-display" style="margin-top:4px; font-size: 1.375rem;">สมัครสมาชิก</h1>
+    <p class="section-desc">
+      สำหรับผู้ที่ยังไม่มี Provider ID หรือ HosXP account (เช่น บัญชีทดสอบ/ผู้ดูแลระบบ) — สร้างบัญชี
+      email/password ของตัวเอง ยืนยันตัวตนผ่าน Firebase Authentication (FR-17)
+    </p>
+    <p class="text-muted" style="margin-top:-4px;">
+      เชื่อมกับ backend จริงผ่าน <code>POST http://localhost:8080/auth/register</code> (OP-15) —
+      สร้างบัญชีจริงใน Firebase Authentication + Firestore
+    </p>
+  </div>
+
+  <!-- ขั้นตอนกรอกฟอร์มสมัครสมาชิก -->
+  <div class="card" id="step-form">
+    <div id="register-banner" class="status-banner error"></div>
+
+    <div class="field">
+      <label class="field-label">Email</label>
+      <input class="input" type="email" id="reg-email" placeholder="name@example.com" value="dr.new@ncdclinic.local">
+    </div>
+    <div class="field">
+      <label class="field-label">Password</label>
+      <input class="input" type="password" id="reg-password" placeholder="อย่างน้อย 8 ตัวอักษร มีตัวเลขอย่างน้อย 1 ตัว">
+    </div>
+    <div class="field">
+      <label class="field-label">ยืนยัน Password</label>
+      <input class="input" type="password" id="reg-password-confirm">
+    </div>
+    <p class="text-muted">
+      🔒 นโยบายรหัสผ่านขั้นต่ำและการป้องกัน brute-force เป็นไปตาม NFR-09 — ค่าตัวเลขที่แน่นอน (ความยาว/
+      ความซับซ้อน) ยังไม่กำหนดในระดับ requirement ขึ้นกับความสามารถที่ Firebase Authentication รองรับได้จริง
+      ในขั้นตอนออกแบบเชิงเทคนิค ในหน้านี้ใช้เกณฑ์ตัวอย่าง "อย่างน้อย 8 ตัวอักษร และมีตัวเลขอย่างน้อย 1 ตัว"
+      เพื่อสาธิต flow เท่านั้น
+    </p>
+    <button type="button" class="btn btn-primary btn-block" id="register-submit-btn" onclick="submitRegister()">สมัครสมาชิก</button>
+    <p class="text-secondary" style="font-size: var(--text-label); margin-top: var(--sp-3); text-align:center;">
+      มีบัญชีอยู่แล้ว? <a href="login.html">เข้าสู่ระบบ →</a>
+    </p>
+  </div>
+
+  <!-- ขั้นตอนสมัครสำเร็จ: เข้าสถานะ pending-approval ทันที (FR-18) -->
+  <div class="card" id="step-success" style="display:none; text-align:center;">
+    <div style="font-size: 40px; margin-bottom: var(--sp-3);">⏳</div>
+    <h2 class="text-h2">สมัครสมาชิกสำเร็จ</h2>
+    <p class="text-secondary" style="font-size: var(--text-body);">
+      บัญชี <b id="success-email"></b> ถูกสร้างแล้ว และเข้าสถานะ <span class="status-pill pending">pending-approval</span>
+      ทันที (FR-18) — ยังไม่สามารถเข้าสู่ระบบได้จนกว่าผู้ดูแลระบบจะพิจารณาอนุมัติ
+    </p>
+    <p class="text-muted">ดูฝั่งผู้ดูแลระบบที่ <a href="admin-account-approval.html">หน้าอนุมัติบัญชี →</a></p>
+    <a class="btn btn-secondary" href="login.html">กลับไปหน้าเข้าสู่ระบบ</a>
+  </div>
+
+  <div class="card sim-controls">
+    <p class="text-muted" style="margin-bottom: var(--sp-3);">
+      🧪 ปุ่มจำลองสถานการณ์ (เฉพาะใน prototype นี้ — ไม่มีในระบบจริง) เพื่อสาธิตทุก branch ของ Journey 4
+      ขั้นตอนที่ 3-6
+    </p>
+    <div style="display:flex; gap: var(--sp-2); flex-wrap: wrap;">
+      <button type="button" class="btn btn-secondary btn-sm" onclick="simulate('empty')">จำลอง: เว้นฟอร์มว่างแล้วกดสมัคร</button>
+      <button type="button" class="btn btn-secondary btn-sm" onclick="simulate('duplicate')">จำลอง: อีเมลซ้ำกับที่มีอยู่แล้ว</button>
+      <button type="button" class="btn btn-secondary btn-sm" onclick="simulate('mismatch')">จำลอง: ยืนยัน password ไม่ตรงกัน</button>
+      <button type="button" class="btn btn-secondary btn-sm" onclick="simulate('weak-password')">จำลอง: password ไม่ผ่านนโยบายขั้นต่ำ (NFR-09)</button>
+      <button type="button" class="btn btn-secondary btn-sm" onclick="simulate('reset')">รีเซ็ต</button>
+    </div>
+  </div>
+</div>
+
+<div class="footer-disclaimer">This is a non-commercial demo prototype — ยังไม่ใช่ระบบที่ใช้งานจริง</div>
+
+<script>
+// เฟสนี้ยังไม่มี OP-04/routing จริง — เรียก backend dev server ตรงๆ (ต้องรัน `npm run dev` ใน backend/ ก่อน)
+var REGISTER_API = 'http://localhost:8080/auth/register';
+
+function showError(message) {
+  var el = document.getElementById('register-banner');
+  el.textContent = message;
+  el.className = 'status-banner error show';
+}
+
+function hideError() {
+  document.getElementById('register-banner').classList.remove('show');
+}
+
+function showSuccess(email) {
+  document.getElementById('step-form').style.display = 'none';
+  document.getElementById('success-email').textContent = email;
+  document.getElementById('step-success').style.display = 'block';
+}
+
+function setSubmitting(isSubmitting) {
+  var btn = document.getElementById('register-submit-btn');
+  btn.disabled = isSubmitting;
+  btn.textContent = isSubmitting ? 'กำลังสมัครสมาชิก...' : 'สมัครสมาชิก';
+}
+
+/* FR-17: กรอก email + password -> ส่งไป OP-15 จริงที่ backend (ตรวจ email ซ้ำ/password policy ฝั่ง
+   เซิร์ฟเวอร์เอง ตาม NFR-09 — validation ในหน้านี้ก่อนส่งเป็นแค่ UX เท่านั้น) -> สำเร็จเข้าสถานะ
+   pending-approval ทันที (FR-18) */
+function submitRegister() {
+  hideError();
+  var email = document.getElementById('reg-email').value.trim();
+  var password = document.getElementById('reg-password').value;
+  var confirm = document.getElementById('reg-password-confirm').value;
+
+  if (!email || !password || !confirm) {
+    showError('กรุณากรอก Email, Password และยืนยัน Password ให้ครบก่อนสมัครสมาชิก');
+    return;
+  }
+  if (password !== confirm) {
+    showError('Password และการยืนยัน Password ไม่ตรงกัน กรุณากรอกใหม่');
+    return;
+  }
+
+  setSubmitting(true);
+  fetch(REGISTER_API, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: email, password: password })
+  })
+    .then(function (res) {
+      return res.json().then(function (data) { return { ok: res.ok, data: data }; });
+    })
+    .then(function (result) {
+      setSubmitting(false);
+      if (!result.ok) {
+        showError(result.data.message || 'สมัครสมาชิกไม่สำเร็จ');
+        return;
+      }
+      showSuccess(result.data.email);
+    })
+    .catch(function (err) {
+      setSubmitting(false);
+      showError('เชื่อมต่อ backend ไม่สำเร็จ (' + err.message + ') — ตรวจสอบว่ารัน `npm run dev` ใน backend/ อยู่ที่ http://localhost:8080 หรือไม่');
+    });
+}
+
+function simulate(kind) {
+  hideError();
+  document.getElementById('step-form').style.display = 'block';
+  document.getElementById('step-success').style.display = 'none';
+  if (kind === 'empty') {
+    document.getElementById('reg-email').value = '';
+    document.getElementById('reg-password').value = '';
+    document.getElementById('reg-password-confirm').value = '';
+    submitRegister();
+  } else if (kind === 'duplicate') {
+    /* เชื่อมต่อ backend จริงแล้ว: กดครั้งแรกจะสมัครสำเร็จจริง (สร้างบัญชีนี้ใน Firebase
+       Authentication/Firestore จริง) กดซ้ำอีกครั้งจะเห็น error "email ถูกใช้แล้ว" จาก backend จริง */
+    document.getElementById('reg-email').value = 'dr.duplicate-demo@ncdclinic.local';
+    document.getElementById('reg-password').value = 'Passw0rd1';
+    document.getElementById('reg-password-confirm').value = 'Passw0rd1';
+    submitRegister();
+  } else if (kind === 'mismatch') {
+    document.getElementById('reg-email').value = 'dr.new@ncdclinic.local';
+    document.getElementById('reg-password').value = 'Passw0rd1';
+    document.getElementById('reg-password-confirm').value = 'Passw0rd1!';
+    submitRegister();
+  } else if (kind === 'weak-password') {
+    document.getElementById('reg-email').value = 'dr.new@ncdclinic.local';
+    document.getElementById('reg-password').value = 'abc';
+    document.getElementById('reg-password-confirm').value = 'abc';
+    submitRegister();
+  } else if (kind === 'reset') {
+    document.getElementById('reg-email').value = 'dr.new@ncdclinic.local';
+    document.getElementById('reg-password').value = '';
+    document.getElementById('reg-password-confirm').value = '';
+  }
+}
+</script>
+
+</body>
+</html>

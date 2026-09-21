@@ -10,7 +10,9 @@ Clickable HTML Prototype เวอร์ชันแรกของ [[../../../0
 
 | ไฟล์                         | Journey                                     | ฟีเจอร์ ([[../../feature-list\|feature-list]]) | รหัส FR/NFR |
 | ---------------------------- | ------------------------------------------- | ----------------------------------------------- | ----------- |
-| `login.html`                 | Journey 3 — เข้าสู่ระบบ                     | ฟีเจอร์ 7                                       | FR-11, FR-12, FR-13, NFR-06, NFR-07, NFR-08 |
+| `login.html`                 | Journey 3 — เข้าสู่ระบบ + Journey 4 (บางส่วน — เลือกช่องทาง/สถานะ login ของ email) | ฟีเจอร์ 7, ฟีเจอร์ 8 (บางส่วน) | FR-11, FR-12, FR-13, FR-16, FR-18, FR-19, NFR-06, NFR-07, NFR-08, NFR-09 |
+| `register.html`              | Journey 4 — สมัครสมาชิก                     | ฟีเจอร์ 8                                       | FR-17, FR-18, NFR-09 |
+| `admin-account-approval.html` | Journey 5 — ผู้ดูแลระบบอนุมัติ/ปฏิเสธบัญชี  | ฟีเจอร์ 8                                       | FR-19 |
 | `patient-list.html`          | Journey 1 (จุดเริ่มต้น)                     | ฟีเจอร์ 1 (บางส่วน)                             | FR-01, FR-10, FR-14, NFR-08 |
 | `patient-detail-risk.html`   | Journey 1 — branch พบความเสี่ยง (node L)    | ฟีเจอร์ 2, 3, 4, 5                              | FR-02–FR-09, FR-10, FR-15, NFR-01, NFR-03, NFR-05, NFR-08 |
 | `patient-detail-normal.html` | Journey 1 — branch ไม่พบความเสี่ยง (node M) | ฟีเจอร์ 2, 3, 4, 5                              | FR-02–FR-09, FR-10, NFR-01, NFR-03, NFR-05, NFR-08 |
@@ -275,3 +277,129 @@ approve/reject, HosXP-down simulation ทั้งหมดคงเดิมท
 
 ไม่แก้ `login.html`, `patient-list.html`, `criteria-review.html`, JS logic เดิมของทุกหน้า,
 `DESIGN.md`, และเอกสารอื่นนอกเหนือจากโฟลเดอร์ prototype เวอร์ชันนี้
+
+## อัปเดต 2026-09-12 — เพิ่มหน้าจอ Journey 4/Journey 5 (ฟีเจอร์ 8: Email/Password self-registration + admin approval)
+
+รัน `/build-prototype` เพิ่มหน้าจอครอบคลุมฟีเจอร์ 8 ([[../../feature-list#8. เข้าสู่ระบบด้วย Email/Password (Self-Registration) และการอนุมัติบัญชีโดยผู้ดูแลระบบ|feature-list.md § 8]])
+— FR-16–FR-19/NFR-09 จากเอกสาร spec
+[[../../../01-requirements/01-spec/20260911-01-email-password-self-registration-login|20260911-01-email-password-self-registration-login]]
+ซึ่งมีอยู่ใน backlog/feature-list/user-journey/api-spec/db-spec/nfr-review/test-cases ครบแล้ว
+แต่ยังไม่เคยมีหน้าจอ prototype สาธิตเลย (ตรงกับที่ระบุไว้ใน
+[[../../../03-testing/01-test-plan/test-cases/login-email-password-self-registration|test-cases/login-email-password-self-registration.md]]
+บรรทัดหมายเหตุตอนต้นไฟล์)
+
+### กระบวนการ AskUserQuestion-fallback (ซ้ำรูปแบบเดิมที่เคยเกิดขึ้นก่อนหน้านี้)
+
+`prototype-writer` วิเคราะห์เอกสารต้นทางครบถ้วน (backlog/feature-list/user-journey/api-spec/db-spec/
+test-cases สอดคล้องกันครบ, `DESIGN.md` มี token ครบพอสำหรับหน้าจอฟอร์ม/ตาราง/banner ที่ต้องใช้ — ไม่มี
+ความจำเป็นต้องคิดสี/สไตล์ใหม่) และเสนอแผน scope 5 ไฟล์ (แก้ `login.html`/`index.html`/`prototype.md`,
+สร้าง `register.html`/`admin-account-approval.html` ใหม่) เป็นรายงานข้อความ แต่รายงานว่าไม่มีเครื่องมือ
+`AskUserQuestion` ในการรันนี้ (ข้อจำกัดที่ทราบอยู่แล้วของโปรเจกต์นี้ ดู `CLAUDE.md` หัวข้อ "ข้อจำกัดที่รู้อยู่แล้ว")
+จึงไม่เขียนไฟล์ต่อ — coordinator นำแผนไปถาม "ยืนยันแผน / ปรับขอบเขต / ยกเลิก" ผ่าน `AskUserQuestion` ของ
+ตัวเองในเทรดหลัก ผู้ใช้ยืนยันแผนตามที่เสนอทั้งหมด (ไม่มีการปรับ scope) coordinator (การรันนี้ ซึ่งเป็นการ
+เรียกครั้งที่สองต่อจากรอบวิเคราะห์) จึงเขียนไฟล์ตามแผนที่วิเคราะห์ไว้ทุกประการ ตามข้อยกเว้นที่บันทึกไว้ใน
+`CLAUDE.md`
+
+### สิ่งที่แก้ไข
+
+**`login.html`** (แก้ไข) — เพิ่มแท็บที่ 3 "Email/Password" คู่กับ Provider ID/HosXP เดิม (ไม่แก้ไข 2 แท็บเดิม):
+- panel ใหม่ `#panel-email`: ช่อง email/password + ปุ่ม "เข้าสู่ระบบด้วย Email/Password" (`submitLogin('email')`
+  ใช้ฟังก์ชัน redirect เดิมร่วมกับ HosXP/Provider ID สำหรับ happy path) + ลิงก์ "ยังไม่มีบัญชี? สมัครสมาชิก →"
+  ไปยัง `register.html`
+- banner ใหม่ 4 แบบ (ใช้ `.status-banner.warn`/`.error` เดิม ไม่มีสีใหม่): pending-approval (FR-18),
+  ถูกปฏิเสธ (FR-19), ถูกล็อกจาก brute-force (NFR-09), email/password ไม่ถูกต้อง
+- ปุ่มจำลองใหม่ 4 ปุ่มใน sim-controls เรียก `simulate('email-pending'|'email-rejected'|'email-locked'|'email-wrong')`
+  แต่ละปุ่ม comment อ้างอิง node ของ Journey 4 flowchart ที่สาธิต (J, K, N, P ตามลำดับ)
+- อัปเดต `proto-covers` เป็น `FR-11, FR-12, FR-13, FR-16, FR-18, FR-19, NFR-06, NFR-07, NFR-08, NFR-09`
+  และหัวข้อหน้าเป็น "Journey 3 + Journey 4" พร้อมเพิ่มบรรทัดอธิบายว่าแท็บที่ 3 ไม่ได้อยู่ภายใต้ FR-13
+  (ตรงตามที่ user-journey.md ระบุไว้ชัดเจนว่า FR-13 ยังคงครอบคลุมเฉพาะ Provider ID/HosXP)
+- ไม่แก้ JS logic เดิมของ Provider ID/HosXP flow ใดๆ (`hideAllBanners`/`selectMethod`/`simulate` เพิ่ม
+  case ใหม่แบบ append เท่านั้น)
+
+**`register.html`** (สร้างใหม่) — ฟอร์มสมัครสมาชิก (FR-17):
+- validation จริงที่ทำงานจากการกรอกฟอร์มโดยตรง (ไม่ต้องพึ่งปุ่มจำลอง): ฟิลด์ว่าง, email ซ้ำกับ seed list
+  3 บัญชี (`dr.somchai@ncdclinic.local`, `admin@ncdclinic.local`, `nurse.malee@ncdclinic.local`),
+  ยืนยัน password ไม่ตรงกัน, password ไม่ผ่านนโยบายตัวอย่าง (≥8 ตัวอักษร + มีตัวเลข — หมายเหตุกำกับชัดเจนว่า
+  ค่าตัวเลขจริงของ NFR-09 ยังไม่กำหนดในระดับ requirement ตาม
+  [[../../02-technical/api-spec#4. ประเด็นรอตัดสินใจ|api-spec.md § 4]])
+- สมัครสำเร็จ → ซ่อนฟอร์ม แสดงการ์ด "สมัครสมาชิกสำเร็จ" พร้อม `.status-pill.pending` (สถานะ pending-approval,
+  FR-18) และลิงก์ไป `admin-account-approval.html`/`login.html`
+- ปุ่มจำลอง 4 ปุ่ม (เว้นว่าง, อีเมลซ้ำ, ยืนยันไม่ตรงกัน, password ไม่ผ่านนโยบาย) กรอกค่าตัวอย่างแล้วเรียก
+  `submitRegister()` ซ้ำเพื่อความสะดวกในการสาธิต ไม่ได้ bypass validation จริง
+
+**`admin-account-approval.html`** (สร้างใหม่) — หน้าจอผู้ดูแลระบบ (บทบาทใหม่ "admin") ครอบคลุม OP-17/OP-18
+แบบ end-to-end อ้างอิงทุกกรณีจาก
+[[../../../03-testing/01-test-plan/test-cases/login-email-password-self-registration|test-cases/login-email-password-self-registration.md]]
+แถว TC-08-14 ถึง TC-08-21:
+- ตารางบัญชี pending-approval seed 2 แถว (`USR-00101`/`USR-00102`) — ปุ่ม "อนุมัติ" กดครั้งเดียวสำเร็จทันที
+  (TC-08-16), ปุ่ม "ปฏิเสธ" เปิดช่องกรอกเหตุผล inline แบบเดียวกับ pattern "แก้ไขขอบเขต" ของ
+  `access-management.html` — ยืนยันโดยไม่กรอกเหตุผลจะถูกปฏิเสธพร้อม error และสถานะยังคง pending-approval
+  (TC-08-18), กรอกเหตุผลแล้วยืนยันสำเร็จเปลี่ยนเป็นถูกปฏิเสธ (TC-08-17)
+- ตารางที่สอง seed 2 บัญชีที่ถูกพิจารณาไปแล้วล่วงหน้า (`USR-00103` อนุมัติแล้ว, `USR-00104` ถูกปฏิเสธ)
+  พร้อมปุ่ม "ลองอนุมัติซ้ำ"/"ลองปฏิเสธซ้ำ" ต่อแถว สาธิตกรณีพิจารณาซ้ำ (TC-08-19) โดยไม่ต้องพิจารณาบัญชีจริง
+  ก่อนเอง
+- ช่องค้นหาด้วยรหัสผู้ใช้ที่ไม่มีอยู่จริง (`USR-99999`) แสดง error "ไม่พบบัญชี" (TC-08-21)
+- ปุ่มจำลอง "ไม่มีบัญชีใดรอการอนุมัติ" ล้างตารางหลักแล้วแสดงข้อความรายการว่างเปล่า (ไม่ใช่ error state
+  ตามที่ api-spec.md § OP-17 ระบุไว้ชัดเจน, TC-08-15)
+- เมื่ออนุมัติสำเร็จ มีลิงก์ไป `login.html` เพื่อสาธิตว่า login (OP-16) ได้ทันที; ไม่ได้ผูกกับ state จริง
+  ข้ามหน้า (login.html ยังคงจำลองแยกอิสระผ่านปุ่มจำลองของตัวเอง เหมือน `access-management.html` ↔
+  `access-denied.html` เดิมที่ไม่ผูก state ข้ามหน้าเช่นกัน)
+
+**`style.css`** — ไม่แก้ไข (reuse `.status-banner`, `.login-tab`/`.login-panel`, `.status-pill.pending/
+.approved/.revoked`, `.callout`, `.card`, `.criteria-table`, `.lookup-row` ที่มีอยู่แล้วทั้งหมด ไม่มี
+class ใหม่หรือสีใหม่ใดๆ)
+
+**`index.html`** — เพิ่มกลุ่ม "Journey 4" (ลิงก์ `register.html`) และ "Journey 5" (ลิงก์
+`admin-account-approval.html`) ต่อจากกลุ่ม Journey 3 เดิม, อัปเดตคำอธิบาย/รหัสของ `login.html` ให้ตรงกับ
+proto-covers ใหม่
+
+### สิ่งที่**ไม่แตะ**
+
+ไม่แก้ 2 แท็บเดิม (Provider ID/HosXP) และ JS logic ของทั้งคู่ใน `login.html`, ไม่แก้
+`patient-list.html`, `patient-detail-risk.html`, `patient-detail-normal.html`, `access-denied.html`,
+`access-management.html`, `criteria-review.html`, `style.css`, `DESIGN.md`, และเอกสารอื่นนอกเหนือจาก
+โฟลเดอร์ prototype เวอร์ชันนี้ — ไม่เชื่อมต่อ backend จริงใดๆ (OP-15–OP-18 ยังไม่มี endpoint จริงใน
+`backend/` ปัจจุบัน จึงจำลองด้วย JS state ในหน้าเท่านั้น เหมือน `criteria-review.html`/
+`access-management.html` เดิมก่อนที่ OP-07–OP-10 จะถูกเชื่อมต่อจริง)
+
+## อัปเดต 2026-09-13 — `admin-account-approval.html` ส่ง `userRole` ไปกับ OP-18 จริงตาม backend ที่เชื่อมต่อแล้ว
+
+`admin-account-approval.html` เชื่อมกับ backend จริง (`POST /admin/accounts/:id/decision`) มาตั้งแต่
+การอัปเดตก่อนหน้านี้ แต่ยังไม่เคยส่ง field บทบาทผู้ใช้ (`userRole`) ที่ repository ฝั่ง backend
+(`backend/src/repositories/users.repository.ts`, attribute `userRole: "clinician" | "admin"`) รองรับ
+อยู่แล้วเลย ผู้ใช้ยืนยันให้เพิ่มช่องเลือกบทบาทในหน้านี้ โดยใช้ชื่อ field **`userRole`** ตรงกับ
+attribute เดิมของ backend ทุกประการ
+
+### กระบวนการ AskUserQuestion-fallback (ซ้ำรูปแบบเดิมที่เคยเกิดขึ้นก่อนหน้านี้)
+
+`prototype-writer` วิเคราะห์แผน scope ครบถ้วนแล้ว (จำกัดเฉพาะ `admin-account-approval.html` +
+`prototype.md`, ใช้ token/class เดิมทั้งหมดไม่มีสีใหม่) แต่รายงานว่าไม่มีเครื่องมือ `AskUserQuestion`
+ในการรันนี้อีกครั้ง (ข้อจำกัดที่ทราบอยู่แล้วของโปรเจกต์นี้ ดู `CLAUDE.md` หัวข้อ "ข้อจำกัดที่รู้อยู่แล้ว")
+จึงไม่เขียนไฟล์ต่อในรอบแรก — coordinator นำแผนไปถามผู้ใช้ผ่าน `AskUserQuestion` ของตัวเองในเทรดหลัก
+ผู้ใช้ยืนยันแผนทั้งหมดตามที่เสนอ (รวมถึงชื่อ field `userRole`) ไม่มีการปรับ scope ใดๆ coordinator
+(การรันนี้ ซึ่งเป็นการเรียกครั้งที่สองต่อจากรอบวิเคราะห์) จึงเขียนไฟล์ตามแผนที่วิเคราะห์ไว้ทุกประการ
+ตามข้อยกเว้นที่บันทึกไว้ใน `CLAUDE.md`
+
+### สิ่งที่แก้ไขใน `admin-account-approval.html`
+
+- ตารางบัญชี pending-approval: เพิ่ม `<select class="input">` "บทบาทผู้ใช้ที่จะอนุมัติเป็น" เหนือปุ่ม
+  อนุมัติ/ปฏิเสธในทุกแถว (ตัวเลือก "แพทย์/พยาบาลคลินิก NCD (ค่าเริ่มต้น)" value `clinician` เลือกไว้
+  ล่วงหน้า, "ผู้ดูแลระบบ" value `admin`) — ดึง markup นี้ออกมาเป็น helper function ร่วม
+  `actionCellContent(id)` ใช้ทั้งตอน render ครั้งแรกและตอน `cancelReject()` คืนค่ากลับจากโหมดกรอก
+  เหตุผลปฏิเสธ (ไม่ซ้ำโค้ด)
+- ปุ่ม "อนุมัติ" ในแถวเรียกฟังก์ชันใหม่ `approveRow(id)` (อ่านค่า select ก่อนเรียก `decide()`) แทนการ
+  เรียก `decide()` ตรงๆ แบบเดิม ปุ่ม "ปฏิเสธ" ไม่แตะ ไม่มี field นี้เลย
+- `decide(userId, decision, rejectionReason, userRole)` เพิ่ม parameter ที่ 4 ส่งเป็น field
+  `userRole` ใน request body เฉพาะกรณี `decision === 'approved'` เท่านั้น (ปฏิเสธไม่ส่ง field นี้)
+  ข้อความ banner สำเร็จตอนอนุมัติแยก 2 แบบตามค่าที่เลือก (`admin` vs ค่าเริ่มต้น `clinician`)
+- ช่อง "พิจารณาด้วยรหัสผู้ใช้โดยตรง": เพิ่ม select แบบเดียวกัน (`id="lookup-user-role"`) เหนือช่องกรอก
+  รหัสผู้ใช้เดิม, `lookupDecide()` อ่านค่านี้ส่งต่อให้ `decide()`
+- proto-bar: คง `ครอบคลุม: FR-19` เดิม เพิ่มประโยคอธิบายว่า OP-18 รับ parameter บทบาทผู้ใช้
+  (`userRole`) แล้ว
+
+### สิ่งที่**ไม่แตะ**
+
+ไม่แก้ `style.css` (reuse `.input`, `.field-label`, `.lookup-row`, `.status-banner`,
+`.status-pill.pending` เดิมทั้งหมด ไม่มี class/สีใหม่ใดๆ), ไม่แก้ไฟล์ HTML อื่นในโฟลเดอร์นี้,
+ไม่แก้ `DESIGN.md`, ไม่แก้ JS logic ของ OP-17 (โหลดรายการ), การกรอกเหตุผลปฏิเสธ (OP-18 ฝั่งปฏิเสธ),
+หรือปุ่มจำลองรายการว่างเปล่าใดๆ ที่มีอยู่แล้ว

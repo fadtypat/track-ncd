@@ -24,6 +24,7 @@
       เกณฑ์เหล่านี้ต้องได้รับการทบทวนและรับรองโดยบุคลากรทางการแพทย์ก่อนนำไปใช้งานจริง เพื่อป้องกันการแจ้งเตือนที่คลาดเคลื่อน (FR-07, NFR-04)
     </p>
 
+    <div id="criteria-status" class="status-banner error" style="margin-bottom: var(--sp-4);"></div>
     <div class="table-scroll">
     <table class="criteria-table">
       <thead>
@@ -31,69 +32,82 @@
           <th>กลุ่มโรค NCDs</th>
           <th>ICD-10</th>
           <th>เกณฑ์ค่า lab (threshold)</th>
+          <th>โรคแทรกซ้อนที่เกี่ยวข้อง</th>
           <th>สถานะการรับรอง</th>
+          <th></th>
         </tr>
       </thead>
       <tbody id="criteria-body">
-        <tr>
-          <td>โรคเบาหวาน</td>
-          <td><span class="icd-chip">E10-E14</span></td>
-          <td>HbA1c ≥ 7.0% ต่อเนื่อง / FBS ≥ 126 mg/dL</td>
-          <td><span class="status-pill approved">รับรองแล้ว</span></td>
-        </tr>
-        <tr>
-          <td>โรคความดันโลหิตสูง</td>
-          <td><span class="icd-chip">I10-I14</span></td>
-          <td>SBP ≥ 140 หรือ DBP ≥ 90 mmHg</td>
-          <td><span class="status-pill approved">รับรองแล้ว</span></td>
-        </tr>
-        <tr id="row-ckd">
-          <td>โรคไตวายเรื้อรัง</td>
-          <td><span class="icd-chip">N18.3-N18.9</span></td>
-          <td>eGFR &lt; 60 mL/min/1.73m² หรือ ACR ≥ 30 mg/g</td>
-          <td id="status-ckd"><span class="status-pill pending">รอรับรอง</span></td>
-        </tr>
-        <tr>
-          <td>โรคหัวใจ</td>
-          <td><span class="icd-chip">I20-I25</span></td>
-          <td>LDL ≥ 100 mg/dL ร่วมกับปัจจัยเสี่ยง CVD</td>
-          <td><span class="status-pill approved">รับรองแล้ว</span></td>
-        </tr>
-        <tr>
-          <td>โรคหลอดเลือดสมอง</td>
-          <td><span class="icd-chip">I60-I69</span></td>
-          <td>SBP ≥ 160 mmHg ต่อเนื่อง ร่วมกับประวัติ TIA</td>
-          <td><span class="status-pill approved">รับรองแล้ว</span></td>
-        </tr>
-        <tr>
-          <td>โรคถุงลมโป่งพอง</td>
-          <td><span class="icd-chip">J44</span></td>
-          <td>SpO2 &lt; 92% ขณะพัก ร่วมกับประวัติสูบบุหรี่</td>
-          <td><span class="status-pill approved">รับรองแล้ว</span></td>
-        </tr>
+        <tr><td colspan="6" class="text-muted">กำลังโหลด...</td></tr>
       </tbody>
     </table>
     </div>
   </div>
 
-  <div class="card" id="review-panel">
-    <h2 class="text-h1">ทบทวนเกณฑ์: โรคไตวายเรื้อรัง (N18.3-N18.9)</h2>
-    <p class="section-desc">แสดงตัวอย่าง flow การทบทวน/รับรองเกณฑ์ (Journey 2) — เกณฑ์นี้ยังอยู่สถานะ "รอรับรอง"</p>
-
-    <div class="field">
-      <label class="field-label">เกณฑ์ที่เสนอ</label>
-      <textarea class="input" rows="2" id="ckd-threshold">eGFR &lt; 60 mL/min/1.73m² หรือ ACR ≥ 30 mg/g</textarea>
-    </div>
+  <div class="card" id="review-panel" style="display:none;">
+    <h2 class="text-h1">ทบทวนเกณฑ์: <span id="review-title"></span></h2>
+    <p class="section-desc" id="review-desc"></p>
 
     <div id="feedback-box" class="callout callout-note" style="display:none;">
       <h3>ข้อเสนอแนะจากผู้ทบทวน</h3>
-      <p id="feedback-text"></p>
+      <textarea class="input" rows="2" id="feedback-text" placeholder="ระบุข้อเสนอแนะ (จำเป็นเมื่อผลการทบทวน = ไม่ผ่าน)"></textarea>
     </div>
 
+    <div class="field" style="margin-top: var(--sp-4);">
+      <label class="field-label">ผู้รับรอง (จำเป็นเมื่อรับรองผ่าน — ยังไม่มีระบบ login จริงในเฟสนี้)</label>
+      <input class="input" type="text" id="reviewer-id" placeholder="เช่น dr.somchai">
+    </div>
+
+    <div id="review-result-box" class="callout" style="display:none;"></div>
+
     <div style="display:flex; gap: var(--sp-2); margin-top: var(--sp-4);">
-      <button type="button" class="btn btn-primary" onclick="approveCkd()">✓ รับรองเกณฑ์นี้</button>
-      <button type="button" class="btn btn-secondary" onclick="rejectCkd()">✕ ไม่ผ่าน — ส่งกลับแก้ไข</button>
-      <button type="button" class="btn btn-secondary" id="btn-resubmit" style="display:none;" onclick="resubmitCkd()">ส่งกลับให้ทบทวนอีกครั้ง</button>
+      <button type="button" class="btn btn-primary" onclick="submitReview('pass')">✓ รับรองเกณฑ์นี้</button>
+      <button type="button" class="btn btn-secondary" onclick="submitReview('fail')">✕ ไม่ผ่าน — ส่งกลับแก้ไข</button>
+      <button type="button" class="btn btn-secondary" onclick="closeReviewPanel()">ยกเลิก</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2 class="text-h1" id="form-title">เพิ่มเกณฑ์ทางคลินิกใหม่ (OP-09)</h2>
+    <p class="section-desc">สร้าง/ปรับปรุงเกณฑ์ — สถานะการรับรองจะถูกตั้ง/รีเซ็ตเป็น "รอรับรอง" เสมอ ต้องทบทวน/รับรองใหม่ผ่าน OP-10 ก่อนนำไปใช้จริง (NFR-04)</p>
+
+    <div id="form-status" class="status-banner error" style="margin-bottom: var(--sp-4);"></div>
+
+    <div class="grid-2">
+      <div class="field">
+        <label class="field-label">กลุ่มโรค NCDs</label>
+        <select class="input" id="form-ncd-group"></select>
+      </div>
+      <div class="field">
+        <label class="field-label">พารามิเตอร์ผล lab</label>
+        <input class="input" type="text" id="form-lab-parameter" placeholder="เช่น HbA1C (ต้องตรงกับชื่อจริงใน LabResult)">
+      </div>
+      <div class="field">
+        <label class="field-label">ตัวดำเนินการเปรียบเทียบ</label>
+        <select class="input" id="form-operator">
+          <option value="gt">มากกว่า (&gt;)</option>
+          <option value="gte">มากกว่าหรือเท่ากับ (≥)</option>
+          <option value="lt">น้อยกว่า (&lt;)</option>
+          <option value="lte">น้อยกว่าหรือเท่ากับ (≤)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label class="field-label">ค่า threshold</label>
+        <input class="input" type="number" step="any" id="form-threshold" placeholder="เช่น 8.0">
+      </div>
+      <div class="field">
+        <label class="field-label">หน่วย</label>
+        <input class="input" type="text" id="form-unit" placeholder="เช่น %">
+      </div>
+      <div class="field">
+        <label class="field-label">ชื่อโรคแทรกซ้อนที่เกี่ยวข้อง</label>
+        <input class="input" type="text" id="form-complication" placeholder="เช่น จอประสาทตาเสื่อม (Retinopathy)">
+      </div>
+    </div>
+
+    <div style="display:flex; gap: var(--sp-2); margin-top: var(--sp-2);">
+      <button type="button" class="btn btn-primary" id="form-submit-btn" onclick="submitCriteriaForm()">บันทึกเกณฑ์</button>
+      <button type="button" class="btn btn-secondary" id="form-cancel-btn" style="display:none;" onclick="resetCriteriaForm()">ยกเลิกการแก้ไข</button>
     </div>
   </div>
 
@@ -102,28 +116,209 @@
 <div class="footer-disclaimer">This is a non-commercial demo prototype — ยังไม่ใช่ระบบที่ใช้งานจริง</div>
 
 <script>
-function rejectCkd() {
-  /* C: ไม่ผ่าน -> D: ปรับปรุงเกณฑ์ -> วนกลับ B */
-  document.getElementById('feedback-box').style.display = 'block';
-  document.getElementById('feedback-text').textContent =
-    'ควรระบุช่วงอายุ/ระดับความรุนแรง (CKD stage) ให้ชัดเจนกว่านี้ ก่อนนำไปใช้จริง';
-  document.getElementById('btn-resubmit').style.display = 'inline-flex';
+var API_BASE = 'http://localhost:8080';
+var NCD_GROUPS = [];
+var NCD_GROUP_BY_ID = {};
+var EDITING_ID = null; // null = กำลังสร้างเกณฑ์ใหม่ (OP-09 create), ไม่ null = กำลังปรับปรุงเกณฑ์เดิม (OP-09 update)
+
+function escapeHtml(str) {
+  var div = document.createElement('div');
+  div.textContent = str == null ? '' : String(str);
+  return div.innerHTML;
 }
 
-function resubmitCkd() {
-  /* D -> B: วนกลับไปให้ทบทวนอีกครั้ง (จำลองว่าแก้ไขแล้ว) */
-  document.getElementById('feedback-box').style.display = 'none';
-  document.getElementById('btn-resubmit').style.display = 'none';
-  alert('ส่งเกณฑ์ที่ปรับปรุงแล้วกลับไปให้บุคลากรทางการแพทย์ทบทวนอีกครั้ง (วนกลับสู่ขั้นตอน B)');
+var OPERATOR_SYMBOL = { gt: '>', lt: '<', gte: '≥', lte: '≤' };
+var STATUS_PILL = {
+  pending: '<span class="status-pill pending">รอรับรอง</span>',
+  certified: '<span class="status-pill approved">รับรองแล้ว</span>',
+};
+
+function showBanner(id, message) {
+  var el = document.getElementById(id);
+  el.textContent = '✕ ' + message;
+  el.classList.add('show');
+}
+function hideBanner(id) {
+  document.getElementById(id).classList.remove('show');
 }
 
-function approveCkd() {
-  /* C: ผ่าน -> E: นำไปใช้จริง */
-  document.getElementById('status-ckd').innerHTML = '<span class="status-pill approved">รับรองแล้ว</span>';
-  document.getElementById('feedback-box').style.display = 'none';
-  document.getElementById('btn-resubmit').style.display = 'none';
-  alert('เกณฑ์ได้รับการรับรองแล้ว — จะถูกนำไปใช้วิเคราะห์ความเสี่ยงโรคแทรกซ้อนจริงในทุก visit ถัดไป (FR-07, NFR-04)');
+function loadNcdGroups() {
+  return fetch(API_BASE + '/ncd-groups')
+    .then(function (res) { return res.json(); })
+    .then(function (data) {
+      NCD_GROUPS = data.groups || [];
+      NCD_GROUP_BY_ID = {};
+      NCD_GROUPS.forEach(function (g) { NCD_GROUP_BY_ID[g.id] = g; });
+      var select = document.getElementById('form-ncd-group');
+      select.innerHTML = NCD_GROUPS.map(function (g) {
+        return '<option value="' + escapeHtml(g.id) + '">' + escapeHtml(g.name) + ' (' + escapeHtml(g.icd10Range) + ')</option>';
+      }).join('');
+    });
 }
+
+function loadCriteria() {
+  return fetch(API_BASE + '/clinical-criteria')
+    .then(function (res) {
+      if (!res.ok) throw new Error('backend ตอบกลับ HTTP ' + res.status);
+      return res.json();
+    })
+    .then(function (data) {
+      hideBanner('criteria-status');
+      renderCriteriaTable(data.criteria || []);
+    })
+    .catch(function (err) {
+      showBanner('criteria-status', 'โหลดรายการเกณฑ์ไม่สำเร็จ (' + err.message + ') — ตรวจสอบว่ารัน `npm run dev` ใน backend/ อยู่ที่ http://localhost:8080 หรือไม่');
+    });
+}
+
+function renderCriteriaTable(criteria) {
+  var body = document.getElementById('criteria-body');
+  if (!criteria.length) {
+    body.innerHTML = '<tr><td colspan="6" class="text-muted">ยังไม่มีเกณฑ์ทางคลินิกในระบบ</td></tr>';
+    return;
+  }
+  body.innerHTML = criteria.map(function (c) {
+    var group = NCD_GROUP_BY_ID[c.ncdGroupId];
+    var actionBtn = c.certificationStatus === 'pending'
+      ? '<button type="button" class="btn btn-secondary btn-sm" onclick="openReviewPanel(\'' + c.id + '\')">ทบทวน</button>'
+      : '';
+    return (
+      '<tr>' +
+        '<td>' + escapeHtml(group ? group.name : c.ncdGroupId) + '</td>' +
+        '<td><span class="icd-chip">' + escapeHtml(group ? group.icd10Range : '—') + '</span></td>' +
+        '<td>' + escapeHtml(c.labParameter) + ' ' + OPERATOR_SYMBOL[c.comparisonOperator] + ' ' + escapeHtml(c.thresholdValue) + ' ' + escapeHtml(c.unit) + '</td>' +
+        '<td>' + escapeHtml(c.relatedComplicationName) + '</td>' +
+        '<td>' + (STATUS_PILL[c.certificationStatus] || escapeHtml(c.certificationStatus)) + '</td>' +
+        '<td style="display:flex; gap: var(--sp-2);">' + actionBtn +
+          '<button type="button" class="btn btn-secondary btn-sm" onclick="editCriteria(\'' + c.id + '\')">แก้ไข</button>' +
+        '</td>' +
+      '</tr>'
+    );
+  }).join('');
+}
+
+var CURRENT_REVIEW_ID = null;
+
+function openReviewPanel(id) {
+  fetch(API_BASE + '/clinical-criteria')
+    .then(function (res) { return res.json(); })
+    .then(function (data) {
+      var criteria = (data.criteria || []).find(function (c) { return c.id === id; });
+      if (!criteria) return;
+      CURRENT_REVIEW_ID = id;
+      var group = NCD_GROUP_BY_ID[criteria.ncdGroupId];
+      document.getElementById('review-title').textContent = (group ? group.name : criteria.ncdGroupId) + ' — ' + criteria.relatedComplicationName;
+      document.getElementById('review-desc').textContent =
+        'เกณฑ์ที่เสนอ: ' + criteria.labParameter + ' ' + OPERATOR_SYMBOL[criteria.comparisonOperator] + ' ' + criteria.thresholdValue + ' ' + criteria.unit;
+      document.getElementById('feedback-box').style.display = 'none';
+      document.getElementById('feedback-text').value = '';
+      document.getElementById('review-result-box').style.display = 'none';
+      document.getElementById('review-panel').style.display = 'block';
+      document.getElementById('review-panel').scrollIntoView({ behavior: 'smooth' });
+    });
+}
+
+function closeReviewPanel() {
+  CURRENT_REVIEW_ID = null;
+  document.getElementById('review-panel').style.display = 'none';
+}
+
+/* OP-10 รับรองเกณฑ์ทางคลินิก */
+function submitReview(reviewResult) {
+  if (!CURRENT_REVIEW_ID) return;
+  var feedback = document.getElementById('feedback-text').value.trim();
+  var reviewerId = document.getElementById('reviewer-id').value.trim();
+
+  if (reviewResult === 'fail' && !feedback) {
+    document.getElementById('feedback-box').style.display = 'block';
+    return;
+  }
+
+  fetch(API_BASE + '/clinical-criteria/' + CURRENT_REVIEW_ID + '/review', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ reviewResult: reviewResult, feedback: feedback || null, certifiedByUserId: reviewerId || null })
+  })
+    .then(function (res) { return res.json().then(function (body) { return { ok: res.ok, body: body }; }); })
+    .then(function (result) {
+      var box = document.getElementById('review-result-box');
+      box.style.display = 'block';
+      if (!result.ok) {
+        box.className = 'callout callout-risk';
+        box.innerHTML = '<h3>✕ ไม่สำเร็จ</h3><p>' + escapeHtml(result.body.message) + '</p>';
+        return;
+      }
+      if (reviewResult === 'pass') {
+        box.className = 'callout callout-safe';
+        box.innerHTML = '<h3>✓ รับรองสำเร็จ</h3><p>เกณฑ์นี้จะถูกนำไปใช้วิเคราะห์ความเสี่ยงโรคแทรกซ้อนจริงในทุก visit ถัดไป (OP-07, NFR-04)</p>';
+      } else {
+        box.className = 'callout callout-note';
+        box.innerHTML = '<h3>ส่งกลับให้ปรับปรุง</h3><p>สถานะยังคง "รอรับรอง" — ข้อเสนอแนะ: ' + escapeHtml(result.body.feedback) + '</p>';
+      }
+      loadCriteria();
+    });
+}
+
+/* OP-09 กำหนด/ปรับปรุงเกณฑ์ทางคลินิก */
+function editCriteria(id) {
+  fetch(API_BASE + '/clinical-criteria')
+    .then(function (res) { return res.json(); })
+    .then(function (data) {
+      var c = (data.criteria || []).find(function (x) { return x.id === id; });
+      if (!c) return;
+      EDITING_ID = id;
+      document.getElementById('form-title').textContent = 'ปรับปรุงเกณฑ์ทางคลินิก (OP-09) — สถานะจะถูกรีเซ็ตเป็น "รอรับรอง"';
+      document.getElementById('form-ncd-group').value = c.ncdGroupId;
+      document.getElementById('form-lab-parameter').value = c.labParameter;
+      document.getElementById('form-operator').value = c.comparisonOperator;
+      document.getElementById('form-threshold').value = c.thresholdValue;
+      document.getElementById('form-unit').value = c.unit;
+      document.getElementById('form-complication').value = c.relatedComplicationName;
+      document.getElementById('form-submit-btn').textContent = 'บันทึกการแก้ไข';
+      document.getElementById('form-cancel-btn').style.display = 'inline-flex';
+      document.getElementById('form-title').scrollIntoView({ behavior: 'smooth' });
+    });
+}
+
+function resetCriteriaForm() {
+  EDITING_ID = null;
+  document.getElementById('form-title').textContent = 'เพิ่มเกณฑ์ทางคลินิกใหม่ (OP-09)';
+  document.getElementById('form-lab-parameter').value = '';
+  document.getElementById('form-threshold').value = '';
+  document.getElementById('form-unit').value = '';
+  document.getElementById('form-complication').value = '';
+  document.getElementById('form-submit-btn').textContent = 'บันทึกเกณฑ์';
+  document.getElementById('form-cancel-btn').style.display = 'none';
+  hideBanner('form-status');
+}
+
+function submitCriteriaForm() {
+  var payload = {
+    ncdGroupId: document.getElementById('form-ncd-group').value,
+    labParameter: document.getElementById('form-lab-parameter').value.trim(),
+    comparisonOperator: document.getElementById('form-operator').value,
+    thresholdValue: parseFloat(document.getElementById('form-threshold').value),
+    unit: document.getElementById('form-unit').value.trim(),
+    relatedComplicationName: document.getElementById('form-complication').value.trim(),
+  };
+
+  var url = API_BASE + '/clinical-criteria' + (EDITING_ID ? '/' + EDITING_ID : '');
+  var method = EDITING_ID ? 'PUT' : 'POST';
+
+  fetch(url, { method: method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
+    .then(function (res) { return res.json().then(function (body) { return { ok: res.ok, body: body }; }); })
+    .then(function (result) {
+      if (!result.ok) {
+        showBanner('form-status', result.body.message);
+        return;
+      }
+      hideBanner('form-status');
+      resetCriteriaForm();
+      loadCriteria();
+    });
+}
+
+loadNcdGroups().then(loadCriteria);
 </script>
 
 </body>

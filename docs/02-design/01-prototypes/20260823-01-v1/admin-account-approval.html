@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>อนุมัติบัญชี Email/Password — ระบบ NCDs</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="proto-bar">
+  <strong>Prototype v1</strong>
+  <a href="index.html">← สารบัญทุกหน้าจอ</a>
+  <span>หน้านี้: อนุมัติ/ปฏิเสธบัญชีที่สมัครผ่าน Email/Password (Journey 5, บทบาทผู้ดูแลระบบ) — OP-18 รับ parameter บทบาทผู้ใช้ (userRole) ที่จะอนุมัติเป็นแล้ว</span>
+  <span class="proto-covers">ครอบคลุม: FR-19</span>
+</div>
+
+<div class="container">
+
+  <div class="card">
+    <div class="eyebrow">ฟีเจอร์ 8 · ผู้ดูแลระบบ (admin)</div>
+    <h1 class="text-h1" style="margin-top:6px; font-size: var(--text-display);">รายการบัญชีที่รอการอนุมัติ</h1>
+    <p class="section-desc" style="margin-top:6px;">
+      เข้าสู่ระบบอยู่ในฐานะ <strong>admin</strong> (บทบาทใหม่ — จำกัดขอบเขตเฉพาะหน้าที่อนุมัติ/ปฏิเสธบัญชี
+      ที่สมัครผ่านช่องทาง email/password เท่านั้น ไม่กระทบกลไก self-service ของการมอบสิทธิ์เข้าถึงข้อมูล
+      ผู้ป่วยเดิม) — ดึงรายการด้วย OP-17, พิจารณาผลด้วย OP-18
+    </p>
+    <p class="text-muted" style="margin-top:6px;">
+      เชื่อมกับ backend จริงผ่าน <code>GET/POST http://localhost:8080/admin/accounts/...</code> —
+      รายการด้านล่างคือบัญชี pending-approval จริงใน Firestore ณ ขณะนี้
+    </p>
+  </div>
+
+  <!-- OP-17: รายการบัญชี pending-approval จริงจาก backend (TC-08-14/TC-08-15) -->
+  <div class="card">
+    <div class="card-title-row">
+      <h2 class="text-h2">บัญชีที่รอการอนุมัติ</h2>
+    </div>
+    <div id="review-banner" class="status-banner"></div>
+    <div class="table-scroll">
+    <table class="criteria-table">
+      <thead>
+        <tr>
+          <th>รหัสผู้ใช้</th>
+          <th>Email</th>
+          <th>สถานะ</th>
+          <th>การดำเนินการ</th>
+        </tr>
+      </thead>
+      <tbody id="pending-body">
+        <tr><td colspan="4" class="text-muted">กำลังโหลดรายการจาก backend...</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p id="empty-state" class="text-muted" style="display:none; margin-top: var(--sp-3);">
+      ไม่มีบัญชีใดรอการอนุมัติในขณะนี้ (รายการว่างเปล่า ไม่ใช่ error state)
+    </p>
+  </div>
+
+  <!-- OP-18 edge case: รหัสผู้ใช้ไม่มีอยู่จริง (TC-08-21) -->
+  <div class="card">
+    <h2 class="text-h2">พิจารณาด้วยรหัสผู้ใช้โดยตรง</h2>
+    <p class="section-desc">ตัวอย่างกรณีระบุรหัสผู้ใช้ที่ไม่มีอยู่จริงในระบบ (OP-18 edge case) — เรียก backend จริง</p>
+    <label class="field-label" for="lookup-user-role">บทบาทผู้ใช้ที่จะอนุมัติเป็น</label>
+    <select class="input" id="lookup-user-role" style="margin-bottom: var(--sp-2);">
+      <option value="clinician" selected>แพทย์/พยาบาลคลินิก NCD (ค่าเริ่มต้น)</option>
+      <option value="admin">ผู้ดูแลระบบ</option>
+    </select>
+    <div class="lookup-row">
+      <input class="input" id="lookup-user-id" value="USR-99999">
+      <button type="button" class="btn btn-secondary" onclick="lookupDecide()">อนุมัติ</button>
+    </div>
+  </div>
+
+  <!-- ปุ่มจำลอง: รีเฟรชรายการ / จำลองรายการว่างเปล่าแบบ UI เท่านั้น (ไม่แตะข้อมูลจริงใน Firestore) -->
+  <div class="card sim-controls">
+    <p class="text-muted" style="margin-bottom: var(--sp-3);">
+      🧪 ปุ่มควบคุมเพิ่มเติม
+    </p>
+    <div style="display:flex; gap: var(--sp-2); flex-wrap: wrap;">
+      <button type="button" class="btn btn-secondary btn-sm" onclick="loadPendingAccounts()">โหลดรายการใหม่จาก backend</button>
+      <button type="button" class="btn btn-secondary btn-sm" onclick="simulateEmptyList()">จำลอง (UI เท่านั้น): ไม่มีบัญชีใดรอการอนุมัติ (TC-08-15)</button>
+    </div>
+  </div>
+
+</div>
+
+<div class="footer-disclaimer">This is a non-commercial demo prototype — ยังไม่ใช่ระบบที่ใช้งานจริง</div>
+
+<script>
+// เฟสนี้ยังไม่มี OP-04/routing จริง — เรียก backend dev server ตรงๆ (ต้องรัน `npm run dev` ใน backend/ ก่อน)
+// "ผู้พิจารณา" ยังไม่มี session/login จริงของ admin ในเฟสนี้ จึงส่งค่าคงที่นี้ตรงๆ (เหมือน OP-10 certifiedByUserId)
+var PENDING_ACCOUNTS_API = 'http://localhost:8080/admin/accounts/pending';
+var DECISION_API_BASE = 'http://localhost:8080/admin/accounts/';
+var DEMO_REVIEWER_ID = 'admin-demo-uid';
+
+function escapeHtml(str) {
+  var div = document.createElement('div');
+  div.textContent = str == null ? '' : String(str);
+  return div.innerHTML;
+}
+
+function showBanner(type, html) {
+  var el = document.getElementById('review-banner');
+  el.className = 'status-banner show ' + type;
+  el.innerHTML = html;
+}
+
+/* markup ร่วมของช่อง action ต่อแถว (เลือกบทบาทผู้ใช้ที่จะอนุมัติเป็น + ปุ่มอนุมัติ/ปฏิเสธ)
+   ใช้ทั้งตอน render ครั้งแรก และตอน cancelReject คืนค่าจากโหมดกรอกเหตุผลกลับมา */
+function actionCellContent(id) {
+  return (
+    '<select class="input" id="role-select-' + id + '">' +
+      '<option value="clinician" selected>แพทย์/พยาบาลคลินิก NCD (ค่าเริ่มต้น)</option>' +
+      '<option value="admin">ผู้ดูแลระบบ</option>' +
+    '</select>' +
+    '<div style="display:flex; gap:6px; flex-wrap:wrap;">' +
+      '<button type="button" class="btn btn-primary btn-sm" onclick="approveRow(\'' + id + '\')">อนุมัติ</button>' +
+      '<button type="button" class="btn btn-secondary btn-sm" onclick="startReject(\'' + id + '\')">ปฏิเสธ</button>' +
+    '</div>'
+  );
+}
+
+/* OP-17: โหลดรายการบัญชี pending-approval จริงจาก Firestore ผ่าน backend */
+function loadPendingAccounts() {
+  var body = document.getElementById('pending-body');
+  body.innerHTML = '<tr><td colspan="4" class="text-muted">กำลังโหลดรายการจาก backend...</td></tr>';
+  fetch(PENDING_ACCOUNTS_API)
+    .then(function (res) {
+      if (!res.ok) throw new Error('backend ตอบกลับ HTTP ' + res.status);
+      return res.json();
+    })
+    .then(function (data) {
+      renderPendingAccounts(data.accounts || []);
+    })
+    .catch(function (err) {
+      body.innerHTML = '';
+      showBanner('error', 'โหลดรายการบัญชีรออนุมัติไม่สำเร็จ (' + escapeHtml(err.message) + ') — ตรวจสอบว่ารัน `npm run dev` ใน backend/ อยู่ที่ http://localhost:8080 หรือไม่');
+    });
+}
+
+function renderPendingAccounts(accounts) {
+  var body = document.getElementById('pending-body');
+  var emptyState = document.getElementById('empty-state');
+  if (!accounts.length) {
+    body.innerHTML = '';
+    emptyState.style.display = 'block';
+    return;
+  }
+  emptyState.style.display = 'none';
+  body.innerHTML = accounts.map(function (acc) {
+    var id = escapeHtml(acc.id);
+    return (
+      '<tr id="row-' + id + '">' +
+        '<td>' + id + '</td>' +
+        '<td>' + escapeHtml(acc.email) + '</td>' +
+        '<td><span class="status-pill pending">pending-approval</span></td>' +
+        '<td>' +
+          '<div style="display:flex; flex-direction:column; gap:6px; width:100%;">' +
+            actionCellContent(id) +
+          '</div>' +
+        '</td>' +
+      '</tr>'
+    );
+  }).join('');
+}
+
+/* อ่านบทบาทผู้ใช้ที่เลือกในแถวนี้ก่อนเรียก decide() — ค่าเริ่มต้น "clinician" ถ้าหา select ไม่พบ */
+function approveRow(id) {
+  var select = document.getElementById('role-select-' + id);
+  var userRole = select ? select.value : 'clinician';
+  decide(id, 'approved', null, userRole);
+}
+
+/* OP-18: ปฏิเสธต้องระบุ "เหตุผลการปฏิเสธ" เสมอ (TC-08-17/TC-08-18) — เปิดช่องกรอกเหตุผล inline ในแถว */
+function startReject(id) {
+  var row = document.getElementById('row-' + id);
+  var actionCell = row.querySelector('td:last-child > div');
+  actionCell.innerHTML =
+    '<div style="display:flex; flex-direction:column; gap:6px; width:100%;">' +
+      '<input class="input" id="reject-reason-' + id + '" placeholder="ระบุเหตุผลการปฏิเสธ (บังคับ)">' +
+      '<div style="display:flex; gap:6px;">' +
+        '<button type="button" class="btn btn-primary btn-sm" onclick="confirmReject(\'' + id + '\')">ยืนยันปฏิเสธ</button>' +
+        '<button type="button" class="btn btn-secondary btn-sm" onclick="cancelReject(\'' + id + '\')">ยกเลิก</button>' +
+      '</div>' +
+    '</div>';
+}
+
+function cancelReject(id) {
+  var row = document.getElementById('row-' + id);
+  var actionCell = row.querySelector('td:last-child > div');
+  actionCell.innerHTML = actionCellContent(id);
+}
+
+function confirmReject(id) {
+  var input = document.getElementById('reject-reason-' + id);
+  var reason = input.value.trim();
+  if (!reason) {
+    /* TC-08-18: ไม่ระบุเหตุผล -> ไม่เรียก backend เลย (ฝั่ง client กันไว้ก่อน แต่ backend เองก็บังคับ
+       เช่นกัน เป็น defense-in-depth) สถานะยังคง pending-approval เหมือนเดิม */
+    showBanner('error', 'กรุณาระบุ "เหตุผลการปฏิเสธ" ก่อนยืนยัน — บังคับเสมอเมื่อผลการพิจารณาคือปฏิเสธ (ไม่มีการเปลี่ยนสถานะใดๆ)');
+    return;
+  }
+  decide(id, 'rejected', reason);
+}
+
+/* OP-18 จริง — เรียกได้ทั้งจากแถวในรายการ (pending อยู่จริง) และจากช่อง "พิจารณาด้วยรหัสผู้ใช้โดยตรง"
+   (อาจไม่พบบัญชี หรือเคยพิจารณาไปแล้ว — ทุก error case มาจาก backend จริงทั้งหมด) */
+function decide(userId, decision, rejectionReason, userRole) {
+  var payload = {
+    decision: decision,
+    rejectionReason: rejectionReason,
+    reviewedByUserId: DEMO_REVIEWER_ID
+  };
+  /* ส่ง userRole เฉพาะกรณีอนุมัติเท่านั้น — ปฏิเสธไม่มีความหมายของ "บทบาทที่จะอนุมัติเป็น" */
+  if (decision === 'approved') {
+    payload.userRole = userRole;
+  }
+  fetch(DECISION_API_BASE + encodeURIComponent(userId) + '/decision', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  })
+    .then(function (res) {
+      return res.json().then(function (data) { return { ok: res.ok, data: data }; });
+    })
+    .then(function (result) {
+      if (!result.ok) {
+        showBanner('error', escapeHtml(result.data.message || 'พิจารณาบัญชีไม่สำเร็จ'));
+        return;
+      }
+      var acc = result.data;
+      if (decision === 'approved') {
+        if (userRole === 'admin') {
+          showBanner('success', 'อนุมัติบัญชี "' + escapeHtml(acc.email) + '" สำเร็จ พร้อมกำหนดบทบาทเป็น "ผู้ดูแลระบบ" (admin) — บัญชีนี้ใช้งาน login (OP-16) ได้ทันทีในฐานะผู้ดูแลระบบ และระบบแจ้งผลให้ผู้สมัครทราบแล้ว ลองเปิด <a href="login.html">หน้าเข้าสู่ระบบ →</a>');
+        } else {
+          showBanner('success', 'อนุมัติบัญชี "' + escapeHtml(acc.email) + '" สำเร็จ (บทบาทเริ่มต้น: แพทย์/พยาบาลคลินิก NCD) — บัญชีนี้ใช้งาน login (OP-16) ได้ทันที และระบบแจ้งผลให้ผู้สมัครทราบแล้ว ลองเปิด <a href="login.html">หน้าเข้าสู่ระบบ →</a>');
+        }
+      } else {
+        showBanner('success', 'ปฏิเสธบัญชี "' + escapeHtml(acc.email) + '" สำเร็จ (เหตุผล: "' + escapeHtml(rejectionReason || '') + '") — บัญชีนี้ไม่สามารถใช้งาน login ได้อีก ระบบแจ้งผลให้ผู้สมัครทราบแล้ว');
+      }
+      loadPendingAccounts();
+    })
+    .catch(function (err) {
+      showBanner('error', 'เชื่อมต่อ backend ไม่สำเร็จ (' + escapeHtml(err.message) + ')');
+    });
+}
+
+/* TC-08-21: รหัสผู้ใช้ไม่มีอยู่จริง — เรียก backend จริง จะได้ error "ไม่พบบัญชี" กลับมา */
+function lookupDecide() {
+  var idText = document.getElementById('lookup-user-id').value.trim();
+  var role = document.getElementById('lookup-user-role').value;
+  decide(idText, 'approved', null, role);
+}
+
+/* จำลอง UI เท่านั้น (ไม่เรียก/ไม่แก้ไขข้อมูลจริงใน Firestore) — กด "โหลดรายการใหม่จาก backend"
+   เพื่อกลับไปดูรายการจริงอีกครั้ง */
+function simulateEmptyList() {
+  document.getElementById('pending-body').innerHTML = '';
+  document.getElementById('empty-state').style.display = 'block';
+  showBanner('warn', 'จำลองสถานการณ์ (UI เท่านั้น): ไม่มีบัญชีใดสถานะ pending-approval ในระบบ ณ ขณะนี้');
+}
+
+loadPendingAccounts();
+</script>
+
+</body>
+</html>

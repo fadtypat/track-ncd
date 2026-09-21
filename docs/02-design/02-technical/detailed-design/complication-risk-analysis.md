@@ -8,13 +8,18 @@
 ขั้นตอนที่ 11-13 ตรงกับ test case ใน
 [[../../../03-testing/01-test-plan/test-cases/complication-risk-analysis|test-cases/complication-risk-analysis.md]]
 
+> **แก้ไขเมื่อ 2026-09-13 (FR-20)**: [[../api-spec#OP-07 วิเคราะห์ความเสี่ยงโรคแทรกซ้อนของ visit|api-spec.md § OP-07]]
+> เพิ่มบทบาท **ผู้ดูแลระบบ (admin, superuser)** เป็นผู้เรียกได้เพิ่มเติมเทียบเท่าแพทย์/พยาบาล ไม่กระทบ
+> กฎการวิเคราะห์ความเสี่ยงในเอกสารนี้แต่อย่างใด — รายละเอียดการตรวจสอบสิทธิ์ก่อนถึงฟีเจอร์นี้ (OP-04
+> ซึ่งเลิกตรวจสอบ PatientAccessGrant แล้ว) ดู [[access-control-audit-log]]
+
 ## 1. Sequence Diagram
 
 Precondition: [[visit-history-lab-trend|OP-06 สำเร็จแล้ว]] (มีรหัส visit และผล lab ของ visit ที่จะวิเคราะห์)
 
 ```mermaid
 sequenceDiagram
-    actor User as แพทย์/พยาบาล
+    actor User as แพทย์/พยาบาล หรือ<br/>ผู้ดูแลระบบ (admin, superuser — FR-20)
     participant Client as ฝั่งไคลเอนต์ (Client)
     participant Engine as Risk Analysis Engine<br/>(OP-07)
     participant AppDB as Application Data Store<br/>tech: Cloud Firestore

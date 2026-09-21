@@ -7,11 +7,17 @@
 การแสดงผลข้อมูลพื้นฐานผู้ป่วยและกฎการ derive "กลุ่มโรค NCDs ที่วินิจฉัย" เท่านั้น ตรงกับ test case ใน
 [[../../../03-testing/01-test-plan/test-cases/patient-basic-info|test-cases/patient-basic-info.md]]
 
+> **แก้ไขเมื่อ 2026-09-13 (FR-20)**: [[../api-spec#OP-05 ดึงข้อมูลผู้ป่วยตาม HN|api-spec.md § OP-05]]
+> เพิ่มบทบาท **ผู้ดูแลระบบ (admin, superuser)** เป็นผู้เรียกได้เพิ่มเติมเทียบเท่าแพทย์/พยาบาล
+> (ไม่กระทบเนื้อหา/กฎการแสดงผลข้อมูลพื้นฐานผู้ป่วยในเอกสารนี้แต่อย่างใด — เป็นเพียงสิทธิ์เข้าถึงหน้าจอ
+> เดียวกัน) รายละเอียดการตรวจสอบสิทธิ์ (OP-04 ซึ่งเลิกตรวจสอบ PatientAccessGrant แล้ว) ดู
+> [[connect-identify-patient-hosxp]]/[[access-control-audit-log]]
+
 ## 1. Sequence Diagram
 
 ```mermaid
 sequenceDiagram
-    actor User as แพทย์/พยาบาล
+    actor User as แพทย์/พยาบาล หรือ<br/>ผู้ดูแลระบบ (admin, superuser — FR-20)
     participant Client as ฝั่งไคลเอนต์ (Client)
     participant GW as HOSXP Access Orchestrator<br/>(OP-05)<br/>tech: driver mysql2, timeout 5s/retry 2
     participant HOSXP as ฐานข้อมูล HOSXP<br/>(ภายนอก, read-only)

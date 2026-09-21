@@ -32,6 +32,25 @@ export async function createGrant(
   return ref.id;
 }
 
+export async function getGrantById(
+  grantId: string
+): Promise<(PatientAccessGrant & { id: string }) | null> {
+  const doc = await collection().doc(grantId).get();
+  if (!doc.exists) return null;
+  return { id: doc.id, ...(doc.data() as PatientAccessGrant) };
+}
+
+export async function updateGrantScope(grantId: string, scope: string): Promise<void> {
+  await collection().doc(grantId).update({ scope });
+}
+
+/** access-management.html แสดง "รายการสิทธิ์ทั้งหมด" ให้ทุกคนดูได้ (self-service, ไม่มี hierarchy — ดู
+ * api-spec.md § 5 สมมติฐานสำคัญ) ไม่ใช่ operation ที่มีรหัสแยกใน api-spec.md (เหมือน GET /ncd-groups) */
+export async function listAllGrants(): Promise<Array<PatientAccessGrant & { id: string }>> {
+  const snapshot = await collection().orderBy("grantedAt", "desc").get();
+  return snapshot.docs.map((doc) => ({ id: doc.id, ...(doc.data() as PatientAccessGrant) }));
+}
+
 export async function findActiveGrant(
   granteeUserId: string,
   patientHN: string

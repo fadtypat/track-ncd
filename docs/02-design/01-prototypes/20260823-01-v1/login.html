@@ -11,16 +11,16 @@
 <div class="proto-bar">
   <strong>Prototype v1</strong>
   <a href="index.html">← สารบัญทุกหน้าจอ</a>
-  <span>หน้านี้: เข้าสู่ระบบ (Journey 3)</span>
-  <span class="proto-covers">ครอบคลุม: FR-11, FR-12, FR-13, NFR-06, NFR-07, NFR-08</span>
+  <span>หน้านี้: เข้าสู่ระบบ (Journey 3 + Journey 4)</span>
+  <span class="proto-covers">ครอบคลุม: FR-11, FR-12, FR-13, FR-16, FR-18, FR-19, NFR-06, NFR-07, NFR-08, NFR-09</span>
 </div>
 
 <div class="login-wrap">
   <div style="text-align:center; margin-bottom: var(--sp-6);">
-    <div style="font-size:32px;">🏥</div>
     <div class="eyebrow">NCDS CLINIC · HOSXP INTEGRATION DEMO</div>
     <h1 class="text-display" style="margin-top:4px; font-size: 1.375rem;">เข้าสู่ระบบ</h1>
     <p class="section-desc">เลือกวิธีเข้าสู่ระบบได้อย่างอิสระทุกครั้ง — ทั้งสองวิธีมีสิทธิ์เข้าใช้งานเท่าเทียมกัน (FR-13)</p>
+    <p class="text-muted" style="margin-top:-4px;">แท็บที่ 3 "Email/Password" เป็นช่องทางเสริมสำหรับผู้ที่ยังไม่มี Provider ID หรือ HosXP account (เช่น บัญชีทดสอบ/ผู้ดูแลระบบ) — ไม่ได้อยู่ภายใต้ความเท่าเทียมของ FR-13 ข้างต้น (FR-16, Journey 4)</p>
   </div>
 
   <!-- ขั้นตอนหลัก: เลือกวิธี + panel ของแต่ละวิธี -->
@@ -29,6 +29,7 @@
     <div class="login-tabs">
       <button type="button" class="login-tab active" id="tab-provider" onclick="selectMethod('provider')">Provider ID กระทรวงสาธารณสุข</button>
       <button type="button" class="login-tab" id="tab-hosxp" onclick="selectMethod('hosxp')">HosXP Username/Password</button>
+      <button type="button" class="login-tab" id="tab-email" onclick="selectMethod('email')">Email/Password</button>
     </div>
 
     <div id="banner-provider-down" class="status-banner warn">
@@ -45,6 +46,20 @@
     <div id="banner-hosxp-down" class="status-banner error">
       ✕ ไม่สามารถเชื่อมต่อฐานข้อมูล HosXP เพื่อตรวจสอบ credential ได้ในขณะนี้ (NFR-08) — กรุณาลองใหม่ภายหลัง
       หรือติดต่อผู้ดูแลระบบ
+    </div>
+    <div id="banner-email-pending" class="status-banner warn">
+      ⏳ บัญชีนี้อยู่ระหว่างรอการอนุมัติจากผู้ดูแลระบบ (FR-18) — ยังไม่สามารถเข้าสู่ระบบได้จนกว่าจะได้รับการอนุมัติ
+      ดูฝั่งผู้ดูแลระบบที่ <a href="admin-account-approval.html">หน้าอนุมัติบัญชี →</a>
+    </div>
+    <div id="banner-email-rejected" class="status-banner error">
+      ✕ บัญชีนี้ถูกปฏิเสธโดยผู้ดูแลระบบแล้ว (FR-19) — ไม่สามารถใช้งาน login ด้วยบัญชีนี้ได้อีก
+    </div>
+    <div id="banner-email-locked" class="status-banner error">
+      🔒 ล็อกการเข้าสู่ระบบชั่วคราว เนื่องจากพยายาม login ผิดครบจำนวนครั้งที่กำหนดในช่วงเวลานี้ (NFR-09) —
+      ป้องกันการโจมตีแบบ brute-force กรุณาลองใหม่ภายหลัง
+    </div>
+    <div id="banner-email-wrong" class="status-banner error">
+      ✕ Email หรือ Password ไม่ถูกต้อง กรุณาลองใหม่ (พยายามผิดซ้ำหลายครั้งในช่วงเวลาสั้นๆ จะถูกล็อกชั่วคราวตาม NFR-09)
     </div>
 
     <!-- Provider ID panel: ไม่มีช่องกรอก Provider ID/รหัสผ่านในหน้านี้ เพราะต้องยืนยันตัวตนบนหน้าเว็บของ
@@ -72,6 +87,29 @@
       </div>
       <p class="text-muted">🔒 ตรวจสอบด้วยการอ่าน (read-only) จากฐานข้อมูล HosXP โดยตรง ไม่มีการเขียน/แก้ไขข้อมูลกลับเข้า HosXP (FR-12, NFR-01)</p>
       <button type="button" class="btn btn-primary btn-block" onclick="submitLogin('hosxp')">เข้าสู่ระบบด้วย HosXP</button>
+    </div>
+
+    <!-- Email/Password panel — ช่องทางเสริมที่ 3 (Journey 4) สำหรับผู้ที่ยังไม่มี Provider ID/HosXP account
+         (เช่น บัญชีทดสอบ/ผู้ดูแลระบบ) ยืนยันตัวตนผ่าน Firebase Authentication (FR-16) แยกจาก FR-13 -->
+    <div class="login-panel" id="panel-email">
+      <div class="field">
+        <label class="field-label">Email</label>
+        <input class="input" type="email" id="email-input" placeholder="name@example.com" value="dr.test@ncdclinic.local">
+      </div>
+      <div class="field">
+        <label class="field-label">Password</label>
+        <input class="input" type="password" id="password-input" value="Passw0rd!">
+      </div>
+      <p class="text-muted">🔒 ยืนยันตัวตนผ่าน Firebase Authentication (FR-16) — บัญชีที่ยังมีสถานะ pending-approval
+        ใช้งาน login ไม่ได้จนกว่าผู้ดูแลระบบจะอนุมัติ (FR-18) นโยบายรหัสผ่านขั้นต่ำและการป้องกัน brute-force
+        เป็นไปตาม NFR-09</p>
+      <p class="text-muted" style="margin-top:-8px;">
+        เชื่อมกับ backend จริงผ่าน <code>POST http://localhost:8080/auth/login</code> (OP-16)
+      </p>
+      <button type="button" class="btn btn-primary btn-block" id="email-login-btn" onclick="submitLogin('email')">เข้าสู่ระบบด้วย Email/Password</button>
+      <p class="text-secondary" style="font-size: var(--text-label); margin-top: var(--sp-3); text-align:center;">
+        ยังไม่มีบัญชี? <a href="register.html">สมัครสมาชิก →</a>
+      </p>
     </div>
 
   </div>
@@ -111,13 +149,19 @@
   <div class="card sim-controls">
     <p class="text-muted" style="margin-bottom: var(--sp-3);">
       🧪 ปุ่มจำลองสถานการณ์ (เฉพาะใน prototype นี้ — ไม่มีในระบบจริง) เพื่อสาธิตทุกเส้นทางใน flowchart Journey 3
-      รวมถึงกรณีที่อ้างอิงจากคู่มือ OAuth ของ Health ID/Provider ID
+      และ Journey 4 รวมถึงกรณีที่อ้างอิงจากคู่มือ OAuth ของ Health ID/Provider ID — ปุ่มด้านล่างนี้จำลองแบนเนอร์
+      ด้วย UI เท่านั้น (ไม่เรียก backend) ส่วนปุ่ม "เข้าสู่ระบบด้วย Email/Password" ด้านบนเรียก backend จริง
+      ทุกครั้งที่กด
     </p>
     <div style="display:flex; gap: var(--sp-2); flex-wrap: wrap;">
       <button type="button" class="btn btn-secondary btn-sm" onclick="simulate('provider-down')">จำลอง: ระบบ Health ID ล่ม (NFR-07)</button>
       <button type="button" class="btn btn-secondary btn-sm" onclick="simulate('auth-fail')">จำลอง: ยกเลิก/ยืนยันตัวตนไม่สำเร็จ</button>
       <button type="button" class="btn btn-secondary btn-sm" onclick="simulate('no-provider')">จำลอง: ไม่พบ Provider ID (error 400)</button>
       <button type="button" class="btn btn-secondary btn-sm" onclick="simulate('hosxp-down')">จำลอง: เชื่อมต่อ HosXP ไม่ได้ (NFR-08)</button>
+      <button type="button" class="btn btn-secondary btn-sm" onclick="simulate('email-pending')">จำลอง: บัญชี Email/Password รอการอนุมัติ (FR-18)</button>
+      <button type="button" class="btn btn-secondary btn-sm" onclick="simulate('email-rejected')">จำลอง: บัญชี Email/Password ถูกปฏิเสธ (FR-19)</button>
+      <button type="button" class="btn btn-secondary btn-sm" onclick="simulate('email-locked')">จำลอง: ถูกล็อกจาก brute-force (NFR-09)</button>
+      <button type="button" class="btn btn-secondary btn-sm" onclick="simulate('email-wrong')">จำลอง: Email/Password ไม่ถูกต้อง</button>
       <button type="button" class="btn btn-secondary btn-sm" onclick="simulate('reset')">รีเซ็ต</button>
     </div>
   </div>
@@ -143,7 +187,8 @@
 
 <script>
 function hideAllBanners() {
-  ['banner-provider-down', 'banner-auth-fail', 'banner-no-provider', 'banner-hosxp-down'].forEach(function (id) {
+  ['banner-provider-down', 'banner-auth-fail', 'banner-no-provider', 'banner-hosxp-down',
+   'banner-email-pending', 'banner-email-rejected', 'banner-email-locked', 'banner-email-wrong'].forEach(function (id) {
     document.getElementById(id).classList.remove('show');
   });
 }
@@ -157,8 +202,10 @@ function showStep(step) {
 function selectMethod(method) {
   document.getElementById('tab-provider').classList.toggle('active', method === 'provider');
   document.getElementById('tab-hosxp').classList.toggle('active', method === 'hosxp');
+  document.getElementById('tab-email').classList.toggle('active', method === 'email');
   document.getElementById('panel-provider').classList.toggle('active', method === 'provider');
   document.getElementById('panel-hosxp').classList.toggle('active', method === 'hosxp');
+  document.getElementById('panel-email').classList.toggle('active', method === 'email');
   hideAllBanners();
 }
 
@@ -210,12 +257,93 @@ function simulate(kind) {
        patient-detail-*.html) */
     selectMethod('hosxp');
     document.getElementById('banner-hosxp-down').classList.add('show');
+  } else if (kind === 'email-pending') {
+    /* Journey 4 ขั้นตอน 8 -> J: สถานะบัญชี = pending-approval -> ปฏิเสธการเข้าสู่ระบบ (FR-18) */
+    selectMethod('email');
+    document.getElementById('banner-email-pending').classList.add('show');
+  } else if (kind === 'email-rejected') {
+    /* Journey 4 ขั้นตอน 8 -> K: สถานะบัญชี = ถูกปฏิเสธ -> ปฏิเสธการเข้าสู่ระบบ (FR-19) */
+    selectMethod('email');
+    document.getElementById('banner-email-rejected').classList.add('show');
+  } else if (kind === 'email-locked') {
+    /* Journey 4 ขั้นตอน 11 -> M ครบจำนวนครั้ง -> N: ล็อกชั่วคราวป้องกัน brute-force (NFR-09) */
+    selectMethod('email');
+    document.getElementById('banner-email-locked').classList.add('show');
+  } else if (kind === 'email-wrong') {
+    /* Journey 4 ขั้นตอน 10 -> O ไม่ถูกต้อง, ขั้นตอน 11 -> M ยังไม่ครบ -> P: แจ้ง error ให้กรอกใหม่ */
+    selectMethod('email');
+    document.getElementById('banner-email-wrong').classList.add('show');
   }
 }
 
+// เฟสนี้ยังไม่มี OP-04/routing จริง — เรียก backend dev server ตรงๆ (ต้องรัน `npm run dev` ใน backend/ ก่อน)
+var LOGIN_API = 'http://localhost:8080/auth/login';
+
 function submitLogin(method) {
-  /* I: เข้าสู่ระบบสำเร็จ (HosXP) -> เริ่ม Journey 1 */
-  window.location.href = 'patient-list.html';
+  if (method !== 'email') {
+    /* Provider ID/HosXP: ยังไม่มี OP-02/OP-03 endpoint จริงในเฟสนี้ (ดู index.ts ฝั่ง backend) —
+       จำลองเข้าสู่ระบบสำเร็จต่อไปเหมือนเดิม -> เริ่ม Journey 1 */
+    window.location.href = 'patient-list.html';
+    return;
+  }
+  submitEmailLogin();
+}
+
+/* FR-16/FR-18/NFR-09: OP-16 จริงที่ backend เป็นผู้ตัดสินทุกกรณี (pending/rejected/locked/ผิด)
+   ตามลำดับที่ฟันธงไว้ใน api-spec.md — หน้านี้แค่แสดงผลตาม error message ที่ได้กลับมา */
+function submitEmailLogin() {
+  hideAllBanners();
+  var email = document.getElementById('email-input').value.trim();
+  var password = document.getElementById('password-input').value;
+  var btn = document.getElementById('email-login-btn');
+  btn.disabled = true;
+  btn.textContent = 'กำลังเข้าสู่ระบบ...';
+
+  fetch(LOGIN_API, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: email, password: password })
+  })
+    .then(function (res) {
+      return res.json().then(function (data) { return { ok: res.ok, data: data }; });
+    })
+    .then(function (result) {
+      btn.disabled = false;
+      btn.textContent = 'เข้าสู่ระบบด้วย Email/Password';
+      if (result.ok) {
+        /* OP-04: เก็บ idToken จริงไว้ใช้เป็น Authorization: Bearer สำหรับหน้าที่ต้อง login ต่อไป
+           (patient-list.html, patient-detail-*.html, access-management.html) */
+        localStorage.setItem('ncdSession', JSON.stringify({
+          idToken: result.data.idToken,
+          userId: result.data.userId,
+          email: email
+        }));
+        window.location.href = 'patient-list.html'; /* I: เข้าสู่ระบบสำเร็จ -> เริ่ม Journey 1 */
+        return;
+      }
+      showEmailLoginError(result.data.message || 'เข้าสู่ระบบไม่สำเร็จ');
+    })
+    .catch(function (err) {
+      btn.disabled = false;
+      btn.textContent = 'เข้าสู่ระบบด้วย Email/Password';
+      showEmailLoginError('เชื่อมต่อ backend ไม่สำเร็จ (' + err.message + ') — ตรวจสอบว่ารัน `npm run dev` ใน backend/ อยู่ที่ http://localhost:8080 หรือไม่');
+    });
+}
+
+/* map ข้อความ error จริงจาก backend ไปยังแบนเนอร์ที่ตรงกัน (fallback: แสดงข้อความจริงในแบนเนอร์ทั่วไป) */
+function showEmailLoginError(message) {
+  selectMethod('email');
+  if (message.indexOf('รอการอนุมัติ') !== -1) {
+    document.getElementById('banner-email-pending').classList.add('show');
+  } else if (message.indexOf('ถูกปฏิเสธ') !== -1) {
+    document.getElementById('banner-email-rejected').classList.add('show');
+  } else if (message.indexOf('ล็อก') !== -1) {
+    document.getElementById('banner-email-locked').classList.add('show');
+  } else {
+    var el = document.getElementById('banner-email-wrong');
+    el.textContent = '✕ ' + message;
+    el.classList.add('show');
+  }
 }
 </script>
 

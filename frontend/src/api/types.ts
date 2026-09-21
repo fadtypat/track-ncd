@@ -1,0 +1,156 @@
+// Shape ตรงกับ response จริงของ backend (ดู backend/src/index.ts + repositories/services ที่เกี่ยวข้อง)
+
+export interface LabSummaryValue {
+  value: string;
+  unit: string | null;
+  normalRange: string | null;
+}
+
+export interface PatientBasic {
+  hn: string;
+  fullName: string;
+  sex: string;
+  age: number | null;
+  lastVisitDate: string | null;
+  diagnosisCodes: string[];
+  bpSystolic: number | null;
+  bpDiastolic: number | null;
+  hba1c: LabSummaryValue | null;
+  fbs: LabSummaryValue | null;
+}
+
+export interface VisitLabResult {
+  itemCode: string;
+  name: string;
+  unit: string | null;
+  normalRange: string | null;
+  value: string;
+}
+
+export interface VisitDetail {
+  vn: string;
+  date: string | null;
+  doctor: string | null;
+  weight: number | null;
+  height: number | null;
+  bmi: number | null;
+  waist: number | null;
+  bpSystolic: number | null;
+  bpDiastolic: number | null;
+  diagnosisCodes: string[];
+  labResults: VisitLabResult[];
+}
+
+export interface PatientDetail {
+  hn: string;
+  fullName: string;
+  sex: string;
+  age: number | null;
+  drugAllergy: string | null;
+  visits: VisitDetail[];
+}
+
+export type RiskAssessmentStatus = "at_risk" | "not_at_risk" | "insufficient_data";
+
+export interface RiskAssessmentResult {
+  criteriaId: string;
+  ncdGroupId: string;
+  labParameter: string;
+  comparisonOperator: "gt" | "lt" | "gte" | "lte";
+  thresholdValue: number;
+  unit: string;
+  status: RiskAssessmentStatus;
+  causingLabValue: number | null;
+  relatedComplicationName: string | null;
+}
+
+export interface NcdGroup {
+  id: string;
+  name: string;
+  icd10Range: string;
+}
+
+export interface RegisteredAccount {
+  id: string;
+  email: string;
+  approvalStatus: "pending_approval";
+}
+
+export interface LoginResult {
+  sessionId: string;
+  userId: string;
+  idToken: string;
+}
+
+// admin.firestore.Timestamp serialized ผ่าน res.json() ของ Express (toJSON ของ firebase-admin)
+export interface FirestoreTimestamp {
+  _seconds: number;
+  _nanoseconds: number;
+}
+
+export type ComparisonOperator = "gt" | "lt" | "gte" | "lte";
+
+export interface ClinicalCriteria {
+  id: string;
+  ncdGroupId: string;
+  labParameter: string;
+  comparisonOperator: ComparisonOperator;
+  thresholdValue: number;
+  unit: string;
+  relatedComplicationName: string;
+  certificationStatus: "pending" | "certified";
+  certifiedByUserId: string | null;
+  certifiedAt: FirestoreTimestamp | null;
+  lastUpdatedAt: FirestoreTimestamp | null;
+}
+
+export interface ClinicalCriteriaInput {
+  ncdGroupId: string;
+  labParameter: string;
+  comparisonOperator: ComparisonOperator;
+  thresholdValue: number;
+  unit: string;
+  relatedComplicationName: string;
+}
+
+export interface ReviewCriteriaResult {
+  criteria: ClinicalCriteria;
+  /** ไม่ persist ฝั่ง backend — ส่งกลับมาให้แสดงครั้งเดียวเท่านั้น (เฉพาะกรณี reviewResult = "fail") */
+  feedback: string | null;
+}
+
+export type GrantStatus = "active" | "revoked";
+
+export interface PatientAccessGrant {
+  id: string;
+  granteeUserId: string;
+  grantorUserId: string;
+  patientHN: string;
+  scope: string;
+  status: GrantStatus;
+  grantedAt: FirestoreTimestamp | null;
+  revokedByUserId: string | null;
+  revokedAt: FirestoreTimestamp | null;
+}
+
+export type UserRole = "clinician" | "admin";
+
+// ฟีเจอร์ 8/9 (OP-17/OP-18) — เฉพาะ field ที่หน้า admin account approval ต้องใช้จริง
+// (backend/src/repositories/users.repository.ts มี field เพิ่มเติมที่ไม่เกี่ยวข้องกับหน้านี้)
+export interface PendingAccount {
+  id: string;
+  email: string | null;
+  userRole: UserRole;
+  approvalStatus: "pending_approval" | "approved" | "rejected" | null;
+  rejectionReason: string | null;
+  reviewedByUserId: string | null;
+  reviewedAt: FirestoreTimestamp | null;
+}
+
+export interface AccountDecisionInput {
+  decision: "approved" | "rejected";
+  rejectionReason?: string | null;
+  reviewedByUserId?: string | null;
+  /** มีผลเฉพาะ decision = "approved" เท่านั้น — ไม่ระบุ = default "clinician" เสมอ */
+  userRole?: UserRole | null;
+}
