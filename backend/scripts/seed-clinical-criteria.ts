@@ -1,6 +1,6 @@
 import "dotenv/config";
-import * as admin from "firebase-admin";
-import { createCriteria, ClinicalCriteria } from "../src/repositories/clinicalCriteria.repository";
+
+import { createCriteria, ClinicalCriteria, nowTimestamp } from "../src/repositories/clinicalCriteria.repository";
 
 /**
  * Seed ตัวอย่าง ClinicalCriteria สถานะ "certified" (รับรองแล้ว) เพื่อให้ OP-07
@@ -27,8 +27,8 @@ const SEED_CRITERIA: ClinicalCriteria[] = [
     relatedComplicationName: "จอประสาทตาเสื่อม (Retinopathy)",
     certificationStatus: "certified",
     certifiedByUserId: "seed-script",
-    certifiedAt: admin.firestore.Timestamp.now(),
-    lastUpdatedAt: admin.firestore.Timestamp.now(),
+    certifiedAt: nowTimestamp(),
+    lastUpdatedAt: nowTimestamp(),
   },
   {
     ncdGroupId: "diabetes",
@@ -39,8 +39,8 @@ const SEED_CRITERIA: ClinicalCriteria[] = [
     relatedComplicationName: "ปลายประสาทเสื่อม (Neuropathy)",
     certificationStatus: "certified",
     certifiedByUserId: "seed-script",
-    certifiedAt: admin.firestore.Timestamp.now(),
-    lastUpdatedAt: admin.firestore.Timestamp.now(),
+    certifiedAt: nowTimestamp(),
+    lastUpdatedAt: nowTimestamp(),
   },
   {
     ncdGroupId: "diabetes",
@@ -51,8 +51,8 @@ const SEED_CRITERIA: ClinicalCriteria[] = [
     relatedComplicationName: "แผลเบาหวานที่เท้า (Foot Ulcer)",
     certificationStatus: "certified",
     certifiedByUserId: "seed-script",
-    certifiedAt: admin.firestore.Timestamp.now(),
-    lastUpdatedAt: admin.firestore.Timestamp.now(),
+    certifiedAt: nowTimestamp(),
+    lastUpdatedAt: nowTimestamp(),
   },
   {
     ncdGroupId: "ckd",
@@ -63,8 +63,8 @@ const SEED_CRITERIA: ClinicalCriteria[] = [
     relatedComplicationName: "ไตเสื่อม (Nephropathy)",
     certificationStatus: "certified",
     certifiedByUserId: "seed-script",
-    certifiedAt: admin.firestore.Timestamp.now(),
-    lastUpdatedAt: admin.firestore.Timestamp.now(),
+    certifiedAt: nowTimestamp(),
+    lastUpdatedAt: nowTimestamp(),
   },
   {
     ncdGroupId: "heart-disease",
@@ -75,8 +75,8 @@ const SEED_CRITERIA: ClinicalCriteria[] = [
     relatedComplicationName: "โรคหัวใจและหลอดเลือด (CVD)",
     certificationStatus: "certified",
     certifiedByUserId: "seed-script",
-    certifiedAt: admin.firestore.Timestamp.now(),
-    lastUpdatedAt: admin.firestore.Timestamp.now(),
+    certifiedAt: nowTimestamp(),
+    lastUpdatedAt: nowTimestamp(),
   },
   {
     ncdGroupId: "stroke",
@@ -87,8 +87,8 @@ const SEED_CRITERIA: ClinicalCriteria[] = [
     relatedComplicationName: "อัมพฤกษ์/อัมพาต (Stroke)",
     certificationStatus: "certified",
     certifiedByUserId: "seed-script",
-    certifiedAt: admin.firestore.Timestamp.now(),
-    lastUpdatedAt: admin.firestore.Timestamp.now(),
+    certifiedAt: nowTimestamp(),
+    lastUpdatedAt: nowTimestamp(),
   },
 ];
 
@@ -96,7 +96,7 @@ async function main() {
   for (const criteria of SEED_CRITERIA) {
     const id = await createCriteria(criteria);
     console.log(
-      `seeded clinicalCriteria/${id} — ${criteria.ncdGroupId} / ${criteria.labParameter} ${criteria.comparisonOperator} ${criteria.thresholdValue} ${criteria.unit} -> ${criteria.relatedComplicationName}`
+      `seeded clinical_criteria/${id} — ${criteria.ncdGroupId} / ${criteria.labParameter} ${criteria.comparisonOperator} ${criteria.thresholdValue} ${criteria.unit} -> ${criteria.relatedComplicationName}`
     );
   }
   console.log(`เสร็จสิ้น — seed ${SEED_CRITERIA.length} เกณฑ์ตัวอย่าง (สถานะ certified)`);

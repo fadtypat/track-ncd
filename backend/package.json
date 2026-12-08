@@ -10,12 +10,14 @@
     "start": "node dist/index.js",
     "seed:ncd-groups": "ts-node scripts/seed-ncd-groups.ts",
     "seed:clinical-criteria": "ts-node scripts/seed-clinical-criteria.ts",
-    "import:trackncd": "ts-node scripts/import-trackncd-sql.ts"
+    "import:trackncd": "ts-node scripts/import-trackncd-sql.ts",
+    "migrate:clinical-criteria-to-mysql": "ts-node scripts/migrate-clinical-criteria-to-mysql.ts"
   },
   "dependencies": {
     "dotenv": "^16.4.5",
     "express": "^4.19.2",
-    "firebase-admin": "^12.3.1"
+    "firebase-admin": "^12.3.1",
+    "mysql2": "^3.26.1"
   },
   "devDependencies": {
     "@types/express": "^4.17.21",
