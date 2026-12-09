@@ -1,8 +1,8 @@
-import * as admin from "firebase-admin";
 import {
   ClinicalCriteria,
   createCriteria,
   getCriteriaById,
+  nowTimestamp,
   updateCriteria,
 } from "../repositories/clinicalCriteria.repository";
 import { listNcdGroups } from "../repositories/ncdGroups.repository";
@@ -71,7 +71,7 @@ export async function upsertCriteria(
     certificationStatus: "pending",
     certifiedByUserId: null,
     certifiedAt: null,
-    lastUpdatedAt: admin.firestore.Timestamp.now(),
+    lastUpdatedAt: nowTimestamp(),
   };
 
   if (criteriaId) {
@@ -114,7 +114,7 @@ export async function reviewCriteria(
   const update: Partial<ClinicalCriteria> = {
     certificationStatus: "certified",
     certifiedByUserId,
-    certifiedAt: admin.firestore.Timestamp.now(),
+    certifiedAt: nowTimestamp(),
   };
   await updateCriteria(criteriaId, update);
   return { criteria: { ...existing, ...update }, feedback: null };

@@ -2,6 +2,7 @@ import "dotenv/config";
 import express from "express";
 import { countNcdGroups, listNcdGroups } from "./repositories/ncdGroups.repository";
 import { listPatientsBasic, getPatientDetail } from "./repositories/hosxpPatients.repository";
+import { mysqlPool } from "./config/mysql";
 import { analyzeVisitComplicationRisk } from "./services/complicationRiskAnalysis.service";
 import { listCriteria } from "./repositories/clinicalCriteria.repository";
 import {
@@ -48,25 +49,28 @@ app.use((req, res, next) => {
 });
 
 /**
- * พิสูจน์ connectivity ของ backend <-> Cloud Firestore แบบ end-to-end
- * (เฟสนี้ยังไม่มี route ของ operation OP-01–OP-14 ใดๆ — ดู
- * C:\Users\patch\.claude\plans\mighty-honking-quiche.md ขอบเขตของเฟสนี้)
+ * พิสูจน์ connectivity ของ backend <-> Cloud Firestore (บัญชีผู้ใช้/สิทธิ์/audit log) และ
+ * backend <-> MySQL ในเครื่อง ฐานข้อมูล trackncd (ข้อมูลผู้ป่วยและเกณฑ์ทางคลินิก) แบบ end-to-end
  */
 app.get("/health", async (_req, res) => {
-  try {
-    const ncdGroupCount = await countNcdGroups();
-    res.json({ status: "ok", firestore: "connected", ncdGroupCount });
-  } catch (error) {
-    res.status(500).json({
-      status: "error",
-      firestore: "disconnected",
-      message: error instanceof Error ? error.message : String(error),
-    });
-  }
+  const [firestore, mysql] = await Promise.allSettled([
+    countNcdGroups(),
+    mysqlPool.query("SELECT 1"),
+  ]);
+  const ok = firestore.status === "fulfilled" && mysql.status === "fulfilled";
+  const reason = (r: PromiseSettledResult<unknown>) =>
+    r.status === "rejected" ? (r.reason instanceof Error ? r.reason.message : String(r.reason)) : undefined;
+  res.status(ok ? 200 : 500).json({
+    status: ok ? "ok" : "error",
+    firestore: firestore.status === "fulfilled" ? "connected" : "disconnected",
+    mysql: mysql.status === "fulfilled" ? "connected" : "disconnected",
+    ...(firestore.status === "fulfilled" ? { ncdGroupCount: firestore.value } : {}),
+    ...(ok ? {} : { message: [reason(firestore), reason(mysql)].filter(Boolean).join(" | ") }),
+  });
 });
 
 /**
- * รายชื่อผู้ป่วยพื้นฐานจาก hosxpPatients (mock data ที่ import จาก trackncd.sql) — ไม่มี risk
+ * รายชื่อผู้ป่วยพื้นฐานจาก MySQL ฐานข้อมูล trackncd (ตาราง patient/opdscreen/vn_stat/lab_*) — ไม่มี risk
  * score/badge ในรายการนี้ (ต้องเรียก OP-07 ต่อ visit ที่สนใจแยกทีละรายการ ดู
  * GET /patients/:hn/visits/:vn/risk-assessment ด้านล่าง)
  *
