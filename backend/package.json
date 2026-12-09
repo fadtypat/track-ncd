@@ -11,7 +11,8 @@
     "seed:ncd-groups": "ts-node scripts/seed-ncd-groups.ts",
     "seed:clinical-criteria": "ts-node scripts/seed-clinical-criteria.ts",
     "import:trackncd": "ts-node scripts/import-trackncd-sql.ts",
-    "migrate:clinical-criteria-to-mysql": "ts-node scripts/migrate-clinical-criteria-to-mysql.ts"
+    "migrate:clinical-criteria-to-mysql": "ts-node scripts/migrate-clinical-criteria-to-mysql.ts",
+    "seed:ncd-risk-criteria": "ts-node scripts/load-ncd-risk-criteria.ts"
   },
   "dependencies": {
     "dotenv": "^16.4.5",
