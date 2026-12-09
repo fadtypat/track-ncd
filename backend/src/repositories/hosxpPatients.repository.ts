@@ -325,3 +325,96 @@ export async function getVisitForRiskAnalysis(
 
   return { vn, diagnosisCodes: diagnosisByVn.get(vn) ?? [], numericLabResultsByName };
 }
+
+/** รหัส lab_items ใน trackncd ที่ใช้ประเมินเกณฑ์ ncd_* */
+export const LAB_CODE = {
+  hba1c: ["185"],
+  fbs: ["153", "1584"],
+  creatinine: ["155"],
+  egfr: ["1838"],
+  ldl: ["1664"],
+  totalCholesterol: ["1661"],
+} as const;
+
+export interface DatedValue {
+  date: string; // YYYY-MM-DD
+  value: number;
+}
+
+export interface BpReading {
+  date: string;
+  vn: string;
+  systolic: number | null;
+  diastolic: number | null;
+}
+
+export interface PatientRiskInputs {
+  hn: string;
+  age: number | null;
+  /** รหัสวินิจฉัยทุก visit ของผู้ป่วย (ตัวพิมพ์ใหญ่ ไม่มีจุด) */
+  diagnosisCodes: string[];
+  /** ความดันของ visit ล่าสุดก่อน (เรียงใหม่→เก่า) */
+  bpReadings: BpReading[];
+  /** ผลแล็บเรียงเก่า→ใหม่ แยกตามชนิด */
+  labs: Record<keyof typeof LAB_CODE, DatedValue[]>;
+}
+
+/**
+ * ข้อมูลทั้งประวัติของผู้ป่วย 1 คน สำหรับการประเมินตามเกณฑ์ชุด ncd_* (ใช้ประวัติหลาย visit
+ * ไม่ใช่ visit เดียวแบบ OP-07 เดิม เพราะเกณฑ์ใช้ค่าล่าสุด แนวโน้ม และ "เคยมีรหัสโรค")
+ */
+export async function getPatientRiskInputs(hn: string): Promise<PatientRiskInputs | null> {
+  const [patientRows] = await mysqlPool.query<RowDataPacket[]>(
+    "SELECT hn, birthday FROM patient WHERE hn = ? LIMIT 1",
+    [hn]
+  );
+  if (patientRows.length === 0) return null;
+
+  const [visitRows] = await mysqlPool.query<RowDataPacket[]>(
+    `SELECT o.vn, o.vstdate, o.bps, o.bpd FROM opdscreen o WHERE o.hn = ? ORDER BY ${VISIT_ORDER}`,
+    [hn]
+  );
+  const dateByVn = new Map<string, string>();
+  const bpReadings: BpReading[] = [];
+  visitRows.forEach((v) => {
+    const date = strOrNull(v.vstdate)?.slice(0, 10);
+    if (!date) return;
+    dateByVn.set(v.vn, date);
+    bpReadings.push({ date, vn: v.vn, systolic: numOrNull(v.bps), diastolic: numOrNull(v.bpd) });
+  });
+
+  const [dxRows] = await mysqlPool.query<RowDataPacket[]>(
+    "SELECT pdx, dx0, dx1, dx2, dx3, dx4, dx5 FROM vn_stat WHERE hn = ?",
+    [hn]
+  );
+  const diagnosisCodes = dxRows.flatMap((r) =>
+    [r.pdx, r.dx0, r.dx1, r.dx2, r.dx3, r.dx4, r.dx5]
+      .filter((c): c is string => typeof c === "string" && c.length > 0)
+      .map((c) => c.replace(/\./g, "").toUpperCase())
+  );
+
+  const [labRows] = await mysqlPool.query<RowDataPacket[]>(
+    `SELECT h.vn, h.order_date, lo.lab_items_code, lo.lab_order_result
+       FROM lab_head h JOIN lab_order lo ON lo.lab_order_number = h.lab_order_number
+      WHERE h.hn = ?`,
+    [hn]
+  );
+  const labs = Object.fromEntries(
+    (Object.keys(LAB_CODE) as (keyof typeof LAB_CODE)[]).map((k) => [k, [] as DatedValue[]])
+  ) as PatientRiskInputs["labs"];
+  labRows.forEach((r) => {
+    const raw = strOrNull(r.lab_order_result);
+    if (!raw) return;
+    const value = Number(raw.replace(/,/g, ""));
+    if (Number.isNaN(value)) return;
+    const date = strOrNull(r.order_date)?.slice(0, 10) ?? dateByVn.get(r.vn);
+    if (!date) return;
+    const code = String(r.lab_items_code);
+    (Object.keys(LAB_CODE) as (keyof typeof LAB_CODE)[]).forEach((k) => {
+      if ((LAB_CODE[k] as readonly string[]).includes(code)) labs[k].push({ date, value });
+    });
+  });
+  Object.values(labs).forEach((list) => list.sort((a, b) => a.date.localeCompare(b.date)));
+
+  return { hn, age: computeAge(patientRows[0].birthday), diagnosisCodes, bpReadings, labs };
+}
