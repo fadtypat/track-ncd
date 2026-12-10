@@ -64,6 +64,38 @@ export interface RiskAssessmentResult {
   relatedComplicationName: string | null;
 }
 
+/** ผลประเมินตามเกณฑ์ชุด ncd_* — GET /patients/:hn/ncd-risk-assessment */
+export type NcdRiskLevel = "very_high" | "high" | "moderate" | "low" | "unknown";
+
+export interface NcdOrganRisk {
+  organ: string;
+  level: NcdRiskLevel;
+  matched: string[];
+  /** เงื่อนไขที่ประเมินไม่ได้เพราะไม่มีข้อมูลต้นทาง */
+  unevaluable: string[];
+}
+
+export interface NcdRiskAssessment {
+  hn: string;
+  criteriaSet: { code: string; name: string; status: "draft" | "certified"; isDraft: boolean };
+  trafficLight: {
+    band: string | null;
+    bandNameTh: string | null;
+    bp: string | null;
+    hba1c: string | null;
+    fbs: string | null;
+  };
+  complications: { code: string; nameTh: string; makesBlack: boolean }[];
+  organRisks: NcdOrganRisk[];
+  overall: {
+    level: NcdRiskLevel;
+    matched: string[];
+    proposedActionTh: string | null;
+    incomplete: boolean;
+    unevaluable: string[];
+  };
+}
+
 export interface NcdGroup {
   id: string;
   name: string;

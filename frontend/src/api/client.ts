@@ -4,6 +4,7 @@ import type {
   ClinicalCriteriaInput,
   LoginResult,
   NcdGroup,
+  NcdRiskAssessment,
   PatientAccessGrant,
   PatientBasic,
   PatientDetail,
@@ -65,6 +66,9 @@ export const api = {
       {},
       token
     ),
+
+  getNcdRiskAssessment: (hn: string, token: string) =>
+    request<NcdRiskAssessment>(`/patients/${encodeURIComponent(hn)}/ncd-risk-assessment`, {}, token),
 
   listNcdGroups: () => request<{ groups: NcdGroup[] }>("/ncd-groups"),
 
