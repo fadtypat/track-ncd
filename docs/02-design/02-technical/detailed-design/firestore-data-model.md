@@ -41,6 +41,17 @@ design ต่อฟีเจอร์เดียวแบบไฟล์อื�
 > [[../api-spec#OP-12 มอบสิทธิ์เข้าถึงข้อมูลผู้ป่วย|OP-12]]–[[../api-spec#OP-14 เพิกถอนสิทธิ์เข้าถึงข้อมูลผู้ป่วย|OP-14]]
 > เพียงแต่ไม่ใช่ collection ที่ OP-04 อ่านอีกต่อไป
 
+> **แก้ไขเมื่อ 2026-12-10 (ถอดฟีเจอร์จัดการสิทธิ์เข้าถึงผู้ป่วยรายบุคคลออกถาวร — สำคัญ)**: ผู้ใช้สั่งถอด
+> PatientAccessGrant และ [[../api-spec#OP-12 มอบสิทธิ์เข้าถึงข้อมูลผู้ป่วย|OP-12]]–[[../api-spec#OP-14 เพิกถอนสิทธิ์เข้าถึงข้อมูลผู้ป่วย|OP-14]]
+> ออก**ถาวร** (ดู [[../db-spec|db-spec.md]]/[[../api-spec|api-spec.md]] หมายเหตุ "แก้ไขเมื่อ 2026-12-10") —
+> collection **`patientAccessGrants` จึงมีสถานะ "ถอดถาวร 2026-12-10"**: ไม่ใช่ collection ที่ระบบเป็นเจ้าของ/
+> อ่าน/เขียนอีกต่อไป และ composite index 2 รายการของมัน (ดู § 3) ไม่ต้องประกาศ/ใช้งานอีก — เนื้อหาเดิมใน
+> § 1–§ 4 ที่เกี่ยวกับ `patientAccessGrants` **คงไว้เป็นประวัติการตัดสินใจ ไม่ลบ** (ข้อความที่ว่า
+> "ยังคงอยู่และใช้งานได้ตามเดิมทุกประการ" ในหมายเหตุ 2026-09-13 ด้านบนไม่เป็นจริงอีกต่อไป) ส่วน
+> `auditLogEntries` ([[../../../01-requirements/backlog|NFR-05]]) และ index ของมัน **ไม่กระทบ** ยังคงอยู่ครบ
+> (ข้อมูลเดิมที่อาจค้างอยู่ใน collection นี้บน Firestore จริง/index/security rules เป็นเรื่องของ implementation
+> ไม่ถูกลบโดยเอกสารนี้)
+
 ## 1. โครงสร้าง Collection
 
 ```
@@ -64,7 +75,7 @@ users/{userId}
         ├── loggedInAt: timestamp
         └── status: "active" | "ended"
 
-patientAccessGrants/{grantId}              ← top-level (ไม่ nest ใต้ users)
+patientAccessGrants/{grantId}              ← **ถอดถาวร 2026-12-10 (ประวัติ — ไม่มีใน schema ปัจจุบัน)** top-level (ไม่ nest ใต้ users)
   ├── granteeUserId: string
   ├── grantorUserId: string
   ├── patientHN: string                     ← logical ref ไป HOSXP เท่านั้น
@@ -102,14 +113,14 @@ auditLogEntries/{entryId}                   ← top-level, append-only
 |---|---|---|
 | `users` | [[../db-spec#2.1 User (ผู้ใช้ระบบ)\|User]] | field ตรงตัวทุก attribute (รวม attribute ที่เพิ่มเมื่อ 2026-09-11 สำหรับฟีเจอร์ 8: `userRole`, `email`, `credentialHash`, `approvalStatus`, `rejectionReason`, `reviewedByUserId`, `reviewedAt`; และ attribute ที่เพิ่มเมื่อ 2026-09-12 ปิดช่องว่าง NFR-09: `failedLoginAttempts`, `lockedUntil`) |
 | `users/{userId}/loginSessions` | [[../db-spec#2.2 LoginSession (เซสชันการเข้าสู่ระบบ)\|LoginSession]] | "ผู้ใช้" ไม่ต้องมี field แยกเพราะเป็น parent ของ subcollection อยู่แล้ว |
-| `patientAccessGrants` | [[../db-spec#2.3 PatientAccessGrant (สิทธิ์การเข้าถึงข้อมูลผู้ป่วย)\|PatientAccessGrant]] | field ตรงตัวทุก attribute |
+| ~~`patientAccessGrants`~~ (**ถอดถาวร 2026-12-10**) | [[../db-spec#2.3 PatientAccessGrant (สิทธิ์การเข้าถึงข้อมูลผู้ป่วย)\|PatientAccessGrant]] (ถอดถาวร) | (ประวัติ) field ตรงตัวทุก attribute |
 | `clinicalCriteria` | [[../db-spec#2.5 ClinicalCriteria (เกณฑ์ทางคลินิก)\|ClinicalCriteria]] | field ตรงตัวทุก attribute |
 | `ncdGroups` | [[../db-spec#2.4 NCDGroup (กลุ่มโรค NCDs)\|NCDGroup]] | field ตรงตัวทุก attribute |
 | `auditLogEntries` | [[../db-spec#2.6 AuditLogEntry (บันทึกการเข้าถึงข้อมูลผู้ป่วย)\|AuditLogEntry]] | field ตรงตัวทุก attribute |
 
 ## 2. เหตุผลออกแบบเฉพาะของ Firestore (NoSQL)
 
-- **`patientAccessGrants` เป็น top-level ไม่ nest ใต้ `users`**: ต้อง query ได้ 2 ทิศทางเท่ากันตาม
+- **(ประวัติ — ถอดถาวร 2026-12-10, ไม่มีผลกับ schema ปัจจุบัน) `patientAccessGrants` เป็น top-level ไม่ nest ใต้ `users`**: ต้อง query ได้ 2 ทิศทางเท่ากันตาม
   [[../api-spec#OP-12 มอบสิทธิ์เข้าถึงข้อมูลผู้ป่วย|OP-12]] (ตรวจสอบสิทธิ์ซ้ำของ user+HN คู่เดียวกัน —
   `where granteeUserId ==`) และการดูภาพรวมเชิงบริหารว่าใครมีสิทธิ์เข้าถึง HN ใดบ้าง (`where
   patientHN ==`) การ nest ใต้ user จะทำให้ query ทิศทางที่สองทำไม่ได้โดยตรงใน Firestore — *แก้ไขเมื่อ
@@ -142,8 +153,8 @@ Firestore ไม่ auto-create composite index ให้ ต้องประ�
 
 | Collection | Field ที่ต้องทำ composite index | Query ที่ต้องใช้ |
 |---|---|---|
-| `patientAccessGrants` | `granteeUserId` (ASC) + `status` (ASC) | ดูสิทธิ์ที่ "มีผลใช้งาน" ของผู้ใช้ปัจจุบัน (หน้าจัดการสิทธิ์เข้าถึงผู้ป่วยของตนเอง — self-service) *(แก้ไขเมื่อ 2026-09-13: เดิม index นี้ระบุว่าใช้โดย [[../api-spec#OP-04 ตรวจสอบสิทธิ์การเข้าถึงข้อมูลผู้ป่วย\|OP-04]] แต่ OP-04 เลิกอ่าน `patientAccessGrants` แล้วตั้งแต่ 2026-09-13 — index นี้ยังคงจำเป็นสำหรับหน้าจัดการสิทธิ์ที่ผู้ใช้ดูรายการสิทธิ์ของตนเอง)* |
-| `patientAccessGrants` | `patientHN` (ASC) + `status` (ASC) | ตรวจสอบสิทธิ์ซ้ำก่อนสร้างใน [[../api-spec#OP-12 มอบสิทธิ์เข้าถึงข้อมูลผู้ป่วย\|OP-12]] |
+| ~~`patientAccessGrants`~~ (**ถอดถาวร 2026-12-10 — ไม่ต้องประกาศ index นี้อีก**) | `granteeUserId` (ASC) + `status` (ASC) | (ประวัติ) ดูสิทธิ์ที่ "มีผลใช้งาน" ของผู้ใช้ปัจจุบัน (หน้าจัดการสิทธิ์เข้าถึงผู้ป่วยของตนเอง — self-service) *(แก้ไขเมื่อ 2026-09-13: เดิม index นี้ระบุว่าใช้โดย [[../api-spec#OP-04 ตรวจสอบสิทธิ์การเข้าถึงข้อมูลผู้ป่วย\|OP-04]] แต่ OP-04 เลิกอ่าน `patientAccessGrants` แล้วตั้งแต่ 2026-09-13 — index นี้ยังคงจำเป็นสำหรับหน้าจัดการสิทธิ์ที่ผู้ใช้ดูรายการสิทธิ์ของตนเอง)* |
+| ~~`patientAccessGrants`~~ (**ถอดถาวร 2026-12-10 — ไม่ต้องประกาศ index นี้อีก**) | `patientHN` (ASC) + `status` (ASC) | (ประวัติ) ตรวจสอบสิทธิ์ซ้ำก่อนสร้างใน [[../api-spec#OP-12 มอบสิทธิ์เข้าถึงข้อมูลผู้ป่วย\|OP-12]] |
 | `auditLogEntries` | `patientHN` (ASC) + `accessedAt` (DESC) | ตรวจสอบย้อนหลังว่าใครเข้าถึงผู้ป่วยรายนี้บ้าง ([[../../../01-requirements/backlog|NFR-05]]) |
 | `auditLogEntries` | `accessedByUserId` (ASC) + `accessedAt` (DESC) | ตรวจสอบย้อนหลังว่าผู้ใช้รายนี้เข้าถึงผู้ป่วยรายใดบ้าง |
 
@@ -164,7 +175,7 @@ Firestore ไม่ auto-create composite index ให้ ต้องประ�
 | Collection | รูปแบบ ID | เหตุผล |
 |---|---|---|
 | `users` | Firebase Authentication UID | ใช้ UID เดียวกับที่ [[../technology-stack#2.7 Session/Authentication: Firebase Authentication|technology-stack.md § 2.7]] ออกให้ตอน login เพื่อผูก document กับบัญชีโดยตรง ไม่ต้องเก็บ mapping แยก — ครอบคลุมทั้ง 3 เส้นทาง login (custom provider ของ Provider ID/HOSXP และ built-in provider ของ email/password ที่เพิ่มเมื่อ 2026-09-11 ล้วนออก UID ผ่าน Firebase Authentication เหมือนกัน) |
-| `users/{userId}/loginSessions`, `patientAccessGrants`, `auditLogEntries` | Firestore auto-ID | ไม่มี natural key — รหัสเซสชัน/รหัสสิทธิ์/รหัสรายการ log ใน db-spec.md เป็นเพียง identifier เชิง logical ที่ auto-ID ทำหน้าที่แทนได้ |
+| `users/{userId}/loginSessions`, ~~`patientAccessGrants`~~ (ถอดถาวร 2026-12-10), `auditLogEntries` | Firestore auto-ID | ไม่มี natural key — รหัสเซสชัน/รหัสสิทธิ์ (ประวัติ)/รหัสรายการ log ใน db-spec.md เป็นเพียง identifier เชิง logical ที่ auto-ID ทำหน้าที่แทนได้ |
 | `ncdGroups` | slug คงที่ (เช่น `diabetes`, `hypertension`, `ckd`, `heart-disease`, `stroke`, `copd`) | เป็น lookup ที่อ้างอิงตรงบ่อยจาก `clinicalCriteria.ncdGroupId` — slug อ่านง่ายกว่า auto-ID เวลา debug |
 | `clinicalCriteria` | Firestore auto-ID | เกณฑ์เพิ่ม/แก้ไขได้เรื่อยๆ ตาม [[../api-spec#OP-09 กำหนด/ปรับปรุงเกณฑ์ทางคลินิก|OP-09]] ไม่มี natural key คงที่ |
 
@@ -175,7 +186,8 @@ Firestore ไม่ auto-create composite index ให้ ต้องประ�
   การเลือก Cloud Firestore
 - [[../api-spec]] — operation ที่กำหนด query pattern ซึ่งเป็นที่มาของ composite index ใน § 3
 - [[access-control-audit-log]] — sequence diagram ของ OP-04 (อ่าน `users`, แก้ไขเมื่อ 2026-09-13)/
-  OP-11/OP-12/OP-13/OP-14 (query collection `patientAccessGrants`/`auditLogEntries`) ตามที่ออกแบบไว้ที่นี่
+  OP-11 (query collection `auditLogEntries`) ตามที่ออกแบบไว้ที่นี่ (OP-12/OP-13/OP-14 และ `patientAccessGrants`
+  ถอดถาวร 2026-12-10 — ส่วนนั้นของ access-control-audit-log เป็นประวัติ)
 - [[login-provider-id-hosxp]] — sequence diagram ที่เขียน `users/{userId}/loginSessions`
 - [[login-email-password-self-registration]] — sequence diagram ของ OP-15/OP-16/OP-17/OP-18
   (ฟีเจอร์ 8, เพิ่มเมื่อ 2026-09-11) ที่ใช้/แก้ไข field ใหม่ของ `users` ตามที่ระบุใน § 1 ข้างต้น

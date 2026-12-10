@@ -74,6 +74,17 @@
 > ฟีเจอร์คนละเรื่อง) ดูรายละเอียดที่ [[#2.1 User (ผู้ใช้ระบบ)|§ 2.1]],
 > [[#2.3 PatientAccessGrant (สิทธิ์การเข้าถึงข้อมูลผู้ป่วย)|§ 2.3]] และ [[#7. ประเด็นรอตัดสินใจ|§ 7]]
 > — บันทึกละเอียดที่ `docs/05-log/20260913-log.md`
+>
+> **แก้ไขเมื่อ 2026-12-10 (ถอดฟีเจอร์จัดการสิทธิ์เข้าถึงผู้ป่วยรายบุคคลออกถาวร — สำคัญ)**: ผู้ใช้สั่งถอด
+> entity **PatientAccessGrant** ([[#2.3 PatientAccessGrant (สิทธิ์การเข้าถึงข้อมูลผู้ป่วย)|§ 2.3]]) และ
+> [[api-spec#OP-12 มอบสิทธิ์เข้าถึงข้อมูลผู้ป่วย|OP-12]]–[[api-spec#OP-14 เพิกถอนสิทธิ์เข้าถึงข้อมูลผู้ป่วย|OP-14]]
+> ออก**ถาวร** (โค้ดถูกลบแล้ว; FR-20 ตัดข้อ (ค); NFR-02 = ตรวจระดับบทบาท/สถานะบัญชี) — entity นี้จึงมีสถานะ
+> **"ถอดถาวร 2026-12-10"**: ไม่ใช่ entity ที่ระบบเป็นเจ้าของอีกต่อไป และถูกตัดออกจาก ER Diagram
+> ([[#5. ER Diagram]]) เหลือเพียงหมายเหตุประวัติ; เนื้อหา § 2.3, § 6 และ § 7 ที่เกี่ยวข้อง**คงไว้เป็นประวัติ
+> การตัดสินใจ ไม่ลบ** พร้อมหมายเหตุ "แก้ไขเมื่อ 2026-12-10" กำกับ — **ไม่กระทบ** AuditLogEntry
+> ([[#2.6 AuditLogEntry (บันทึกการเข้าถึงข้อมูลผู้ป่วย)|§ 2.6]], NFR-05) ซึ่งยังคงอยู่ครบ
+> (หมายเหตุ: ข้อมูลเดิมใน collection ของ PatientAccessGrant ถ้ามีอยู่จริงใน Firestore ไม่ได้ถูกลบโดยเอกสารนี้ —
+> การจัดการข้อมูลค้าง/index/rules เป็นเรื่องของ implementation)
 
 ## 1. ภาพรวมโดเมนข้อมูล
 
@@ -83,7 +94,7 @@
 
 | กลุ่ม | เจ้าของข้อมูลจริง | Entity ในกลุ่มนี้ |
 |---|---|---|
-| A. ข้อมูลที่ระบบนี้เป็นเจ้าของ (Application Data Store — Cloud Firestore, [[technology-stack]] § 2.4, โครงสร้าง collection จริงดู [[detailed-design/firestore-data-model|firestore-data-model.md]]) | ระบบนี้ | User, LoginSession, PatientAccessGrant, ClinicalCriteria, NCDGroup, AuditLogEntry |
+| A. ข้อมูลที่ระบบนี้เป็นเจ้าของ (Application Data Store — Cloud Firestore, [[technology-stack]] § 2.4, โครงสร้าง collection จริงดู [[detailed-design/firestore-data-model|firestore-data-model.md]]) | ระบบนี้ | User, LoginSession, ~~PatientAccessGrant~~ (ถอดถาวร 2026-12-10), ClinicalCriteria, NCDGroup, AuditLogEntry |
 | B. ข้อมูลอ้างอิงจากภายนอก (HOSXP, read-only ผ่าน driver `mysql2`, [[technology-stack]] § 2.5) | HOSXP (ระบบเดิมของโรงพยาบาล — ระบบนี้**ไม่มีสิทธิ์เขียน/แก้ไข**) | Patient, Visit, LabResult |
 | C. ผลลัพธ์คำนวณชั่วคราว (ไม่ persist ถาวรโดยไม่จำเป็น) | คำนวณสดโดย Risk Analysis Engine | RiskAssessmentResult |
 
@@ -155,6 +166,13 @@ email/password ยังคงเป็น entity User เดียวกัน 
 ชั้น `detailed-design/` ต่อไป
 
 ### 2.3 PatientAccessGrant (สิทธิ์การเข้าถึงข้อมูลผู้ป่วย)
+
+> **สถานะ: ถอดถาวร 2026-12-10 (ยกเลิก entity นี้ทั้งหมด)** — *แก้ไขเมื่อ 2026-12-10*: ผู้ใช้สั่งถอดฟีเจอร์
+> จัดการสิทธิ์เข้าถึงผู้ป่วยรายบุคคลออกถาวร (โค้ดลบแล้ว; FR-20 ตัดข้อ (ค); NFR-02 = ตรวจระดับบทบาท/สถานะ
+> บัญชี) entity นี้ **ไม่ใช่ส่วนหนึ่งของโมเดลข้อมูลปัจจุบันอีกต่อไป** — ไม่มี operation ใดสร้าง/แก้ไข/อ่าน
+> (OP-12–OP-14 ถอดถาวรเช่นกัน) และไม่มี entity อื่นอ้างอิง (ตัดออกจาก [[#5. ER Diagram]] แล้ว);
+> เนื้อหาตารางด้านล่าง**คงไว้เป็นประวัติการตัดสินใจเท่านั้น ห้ามนำไป implement** — ข้อความเดิมด้านล่างที่ระบุ
+> ว่า "ยังคงทำงานได้ตามเดิมทุกประการ" ไม่เป็นจริงอีกต่อไปตั้งแต่ 2026-12-10
 
 รองรับ [[../feature-list#6. ควบคุมสิทธิ์เข้าถึงข้อมูลและบันทึกการตรวจสอบย้อนหลัง|ฟีเจอร์ 6]]
 ([[../../01-requirements/backlog|NFR-02]]) — กำหนดสิทธิ์ (provisioning) ใช้ผ่าน
@@ -231,7 +249,7 @@ nullable)
 | Attribute | ชนิดข้อมูล | จำเป็นต้องมีค่า | คำอธิบาย |
 |---|---|---|---|
 | รหัสรายการ log | ข้อความ (identifier) | ใช่ | |
-| HN ผู้ป่วยที่ถูกเข้าถึง | ข้อความ | ใช่ | อ้างอิงเชิง logical ไปยัง Patient (กลุ่ม B) ด้วยค่า HN เช่นเดียวกับ PatientAccessGrant |
+| HN ผู้ป่วยที่ถูกเข้าถึง | ข้อความ | ใช่ | อ้างอิงเชิง logical ไปยัง Patient (กลุ่ม B) ด้วยค่า HN เช่นเดียวกับที่ PatientAccessGrant เคยใช้ (*แก้ไขเมื่อ 2026-12-10*: PatientAccessGrant ถูกถอดถาวรแล้ว AuditLogEntry ไม่กระทบ) |
 | ผู้ใช้ที่เข้าถึง | อ้างอิงถึง Entity อื่น (User) | ใช่ | |
 | เวลาที่เข้าถึง | วันที่-เวลา | ใช่ | |
 | ผลลัพธ์ | ข้อความคงที่ (enum: สำเร็จ / ถูกปฏิเสธ) | ใช่ | ครอบคลุมทั้งการเข้าถึงสำเร็จและความพยายามที่ถูกปฏิเสธ (NFR-02) |
@@ -317,12 +335,13 @@ input/output ของ [[api-spec#OP-07 วิเคราะห์ความ�
 
 ## 5. ER Diagram
 
+*แก้ไขเมื่อ 2026-12-10*: ตัด entity PATIENT_ACCESS_GRANT และเส้นความสัมพันธ์ทั้งหมดที่เกี่ยวข้อง
+(USER↔PATIENT_ACCESS_GRANT 3 เส้น, PATIENT↔PATIENT_ACCESS_GRANT 1 เส้น) ออกจาก diagram เพราะ entity ถูกถอดถาวร
+(ดู [[#2.3 PatientAccessGrant (สิทธิ์การเข้าถึงข้อมูลผู้ป่วย)|§ 2.3]]) — ความสัมพันธ์ของ entity อื่นไม่เปลี่ยนแปลง
+
 ```mermaid
 erDiagram
     USER ||--o{ LOGIN_SESSION : "เข้าสู่ระบบ"
-    USER ||--o{ PATIENT_ACCESS_GRANT : "มีสิทธิ์เข้าถึง (ในฐานะผู้ได้รับสิทธิ์)"
-    USER ||--o{ PATIENT_ACCESS_GRANT : "เป็นผู้มอบสิทธิ์ให้"
-    USER ||--o{ PATIENT_ACCESS_GRANT : "เป็นผู้เพิกถอนสิทธิ์ (nullable)"
     USER ||--o{ CLINICAL_CRITERIA : "รับรองเกณฑ์ (nullable)"
     USER ||--o{ AUDIT_LOG_ENTRY : "เป็นผู้เข้าถึง/พยายามเข้าถึง"
     USER ||--o{ USER : "พิจารณาบัญชีสมัครใหม่ (ผู้พิจารณา, nullable, เพิ่มเมื่อ 2026-09-11)"
@@ -335,7 +354,6 @@ erDiagram
     VISIT ||--o{ RISK_ASSESSMENT_RESULT : "ถูกวิเคราะห์"
     CLINICAL_CRITERIA ||--o{ RISK_ASSESSMENT_RESULT : "ใช้เป็นเกณฑ์เปรียบเทียบ"
 
-    PATIENT ||--o{ PATIENT_ACCESS_GRANT : "ถูกอ้างอิงด้วย HN (logical, ไม่ใช่ FK ข้ามระบบ)"
     PATIENT ||--o{ AUDIT_LOG_ENTRY : "ถูกอ้างอิงด้วย HN (logical, ไม่ใช่ FK ข้ามระบบ)"
 
     USER {
@@ -361,17 +379,6 @@ erDiagram
         string วิธีที่ใช้เข้าสู่ระบบ
         datetime เวลาเข้าสู่ระบบสำเร็จ
         string สถานะ
-    }
-    PATIENT_ACCESS_GRANT {
-        string รหัสสิทธิ์ PK
-        string ผู้ใช้ FK
-        string ผู้มอบสิทธิ์ FK
-        string HN_ผู้ป่วยที่มีสิทธิ์ "logical ref"
-        string ขอบเขตสิทธิ์
-        string สถานะสิทธิ์
-        datetime เวลาที่มอบสิทธิ์
-        string ผู้เพิกถอนสิทธิ์ FK "nullable"
-        datetime เวลาที่เพิกถอน "nullable"
     }
     NCD_GROUP {
         string รหัสกลุ่มโรค PK
@@ -428,9 +435,10 @@ erDiagram
     }
 ```
 
-หมายเหตุ diagram: เส้นเชื่อม PATIENT↔PATIENT_ACCESS_GRANT และ PATIENT↔AUDIT_LOG_ENTRY เป็นการ
-อ้างอิงเชิง logical ด้วยค่า HN เท่านั้น (PATIENT อยู่ในฐานข้อมูล HOSXP ภายนอก ส่วนอีกสอง entity
+หมายเหตุ diagram: เส้นเชื่อม PATIENT↔AUDIT_LOG_ENTRY เป็นการ
+อ้างอิงเชิง logical ด้วยค่า HN เท่านั้น (PATIENT อยู่ในฐานข้อมูล HOSXP ภายนอก ส่วน AUDIT_LOG_ENTRY
 อยู่ใน Application Data Store ของระบบนี้เอง) **ไม่ใช่ foreign key ข้ามระบบจริงในทางเทคนิค**
+(*แก้ไขเมื่อ 2026-12-10*: เดิมหมายเหตุนี้ครอบคลุมเส้น PATIENT↔PATIENT_ACCESS_GRANT ด้วย ซึ่งถูกตัดออกแล้ว)
 เพราะทั้งสองระบบไม่ได้ใช้ฐานข้อมูลเดียวกัน
 
 ## 6. Business Rules ที่กระทบโครงสร้างข้อมูล
@@ -455,13 +463,16 @@ erDiagram
   ไม่เสี่ยง ที่ FR-15 ห้ามไว้ชัดเจน) — และเกณฑ์ที่ขาดข้อมูลนั้นต้อง**ไม่กระทบ**สถานะผลของเกณฑ์อื่นที่
   มีข้อมูลครบของ visit เดียวกัน (แต่ละ RiskAssessmentResult ผูกกับ ClinicalCriteria รายการเดียวเสมอ
   ทำให้แต่ละเกณฑ์มีสถานะผลอิสระจากกันโดยธรรมชาติของโครงสร้างนี้)
+- *แก้ไขเมื่อ 2026-12-10*: **กฎถัดไป (PatientAccessGrant) ยกเลิก/ไม่มีผลแล้ว** — entity และ OP-12–OP-14
+  ถูกถอดถาวร คงข้อความไว้เป็นประวัติ
 - **"ถูกเพิกถอน" เป็นสถานะสุดท้ายของ PatientAccessGrant ห้าม reactivate**
   ([[../../01-requirements/backlog|NFR-02]]): เมื่อ attribute "สถานะสิทธิ์" ถูกเปลี่ยนเป็น
   "ถูกเพิกถอน" ผ่าน [[api-spec#OP-14 เพิกถอนสิทธิ์เข้าถึงข้อมูลผู้ป่วย|OP-14]] แล้ว ไม่มี operation
   ใดใน [[api-spec]] ที่เปลี่ยนกลับเป็น "มีผลใช้งาน" ได้อีก ต้องสร้างรายการ PatientAccessGrant ใหม่ผ่าน
   [[api-spec#OP-12 มอบสิทธิ์เข้าถึงข้อมูลผู้ป่วย|OP-12]] แทนหากต้องการมอบสิทธิ์ให้อีกครั้ง (ตรงกับ state
   diagram ใน [[detailed-design/access-control-audit-log#3. State Diagram — PatientAccessGrant.สถานะสิทธิ์|detailed-design/access-control-audit-log.md § 3]])
-- **HN คือ natural key เดียวที่เชื่อมข้อมูลฝั่งระบบนี้กับฝั่ง HOSXP**: PatientAccessGrant และ
+- **HN คือ natural key เดียวที่เชื่อมข้อมูลฝั่งระบบนี้กับฝั่ง HOSXP**: (*แก้ไขเมื่อ 2026-12-10*: ปัจจุบัน
+  เหลือเพียง AuditLogEntry เพราะ PatientAccessGrant ถูกถอดถาวร) PatientAccessGrant และ
   AuditLogEntry อ้างอิง Patient ด้วยค่า HN แทนการมี foreign key ทางเทคนิค เพราะ Patient อยู่นอกการ
   ควบคุมของระบบนี้ (NFR-01) — ทุก operation ที่ต้องใช้ข้อมูลผู้ป่วยจึงต้องส่งผ่านค่า HN เป็นพารามิเตอร์
   หลักเสมอ (ดู [[api-spec]])
@@ -506,6 +517,8 @@ erDiagram
 [[technology-stack]] § 3 — เป็นการตัดสินใจเชิงข้อมูล/requirement ที่ต้องผ่าน `detailed-design`/
 `requirement-writer` แทน):
 
+- *แก้ไขเมื่อ 2026-12-10*: **รายการถัดไปตกไป/ไม่เกี่ยวข้องแล้ว** — PatientAccessGrant ถูกถอดถาวร
+  จึงไม่มี "ขอบเขตสิทธิ์" ให้ตัดสินใจอีก (คงข้อความเดิมไว้เป็นประวัติ)
 - **รูปแบบที่แน่นอนของ "ขอบเขตสิทธิ์" ใน PatientAccessGrant**: เป็นสิทธิ์ระดับรายผู้ป่วยทีละคน
   หรือสิทธิ์ระดับคลินิก/แผนกที่ครอบคลุมผู้ป่วยหลายคนพร้อมกัน — สเปกระบุเพียงว่า "จำกัดสิทธิ์การเข้าถึง
   ข้อมูลผู้ป่วยรายบุคคล" ([[../../01-requirements/backlog|NFR-02]]) แต่ไม่ได้ลงรายละเอียดโมเดลสิทธิ์
@@ -524,6 +537,9 @@ erDiagram
   เฉพาะเมื่อ login สำเร็จเท่านั้น ไม่ reset อัตโนมัติเมื่อพ้นเวลาล็อก** ดูกฎที่ฟันธงแล้วที่
   [[#6. Business Rules ที่กระทบโครงสร้างข้อมูล|§ 6]] และ
   [[api-spec#OP-16 เข้าสู่ระบบด้วย Email/Password|api-spec.md § OP-16]]
+- *แก้ไขเมื่อ 2026-12-10*: ข้อถัดไปเป็นบันทึกประวัติการตัดสินใจ — OP-12–OP-14 (self-service มอบสิทธิ์) และ
+  PatientAccessGrant ถูก**ถอดถาวร**แล้ว สิทธิ์ superuser ของผู้ดูแลระบบข้อ "จัดการ PatientAccessGrant"
+  (FR-20 ข้อ (ค)) ถูกตัดออก เหลือเฉพาะข้อมูลผู้ป่วย/เกณฑ์ทางคลินิก; สิทธิ์อนุมัติบัญชี (OP-17/OP-18) ไม่เปลี่ยน
 - **RBAC ระดับที่ละเอียดกว่า role เดียว "แพทย์/พยาบาลคลินิก NCD"** (ยืนยันเมื่อ 2026-08-28): สเปกไม่ได้แยกสิทธิ์ "ผู้รับรอง
   เกณฑ์" ([[../feature-list#4. เกณฑ์ทางคลินิกสำหรับตรวจจับความเสี่ยงโรคแทรกซ้อน NCDs|ฟีเจอร์ 4]])
   ออกจากผู้ใช้ทั่วไปอย่างเป็นทางการในระดับ FR/NFR ปัจจุบัน entity User จึงไม่มี attribute แยกสิทธิ์นี้

@@ -12,7 +12,7 @@
   <strong>Prototype v1</strong>
   <a href="index.html">← สารบัญทุกหน้าจอ</a>
   <span>หน้านี้: รายละเอียดผู้ป่วย — ไม่พบความเสี่ยง (Journey 1, branch M)</span>
-  <span class="proto-covers">ครอบคลุม: FR-02–FR-09, FR-10, NFR-01, NFR-03, NFR-05, NFR-08</span>
+  <span class="proto-covers">ครอบคลุม: FR-02–FR-09, FR-10, FR-20 (ก), NFR-01, NFR-03, NFR-05, NFR-08</span>
 </div>
 
 <div class="container">
@@ -100,7 +100,17 @@
   <div class="callout callout-note">
     <h3>🔒 บันทึกการเข้าถึง (Audit Log)</h3>
     <p>ตัวอย่าง UI เท่านั้น — เฟสนี้ยังไม่ได้บันทึก audit log จริงเมื่อเปิดหน้านี้ (ยังไม่ implement OP-04/NFR-05)</p>
-    <p><a href="access-management.html">จัดการสิทธิ์เข้าถึงข้อมูลผู้ป่วยรายนี้ →</a> (มอบ/ปรับปรุง/เพิกถอนสิทธิ์ — NFR-02)</p>
+  </div>
+
+  <div class="callout callout-info">
+    <h3>👥 บทบาทที่เข้าถึงหน้านี้ได้ (FR-20)</h3>
+    <p>
+      <span class="badge badge-neutral">แพทย์</span>
+      <span class="badge badge-neutral">พยาบาล</span>
+      <span class="badge badge-disease">ผู้ดูแลระบบ (admin)</span>
+      — ผู้ดูแลระบบที่เข้าสู่ระบบแล้วดูข้อมูลผู้ป่วย ประวัติ visit และผลวิเคราะห์ความเสี่ยงของผู้ป่วยทุกคนได้เทียบเท่าแพทย์/พยาบาล
+      (OP-05–OP-07, TC-09-01) — การเข้าถึงตัดสินที่บทบาทและสถานะบัญชีเท่านั้น ไม่มีการมอบสิทธิ์รายผู้ป่วย
+    </p>
   </div>
 
 </div>

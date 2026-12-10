@@ -189,20 +189,6 @@ export interface ReviewCriteriaResult {
   feedback: string | null;
 }
 
-export type GrantStatus = "active" | "revoked";
-
-export interface PatientAccessGrant {
-  id: string;
-  granteeUserId: string;
-  grantorUserId: string;
-  patientHN: string;
-  scope: string;
-  status: GrantStatus;
-  grantedAt: FirestoreTimestamp | null;
-  revokedByUserId: string | null;
-  revokedAt: FirestoreTimestamp | null;
-}
-
 export type UserRole = "clinician" | "admin";
 
 // ฟีเจอร์ 8/9 (OP-17/OP-18) — เฉพาะ field ที่หน้า admin account approval ต้องใช้จริง

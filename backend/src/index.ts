@@ -31,6 +31,7 @@ import {
   startProviderLogin,
   completeProviderLogin,
 } from "./services/providerIdLogin.service";
+import { loginWithHosxp } from "./services/hosxpLogin.service";
 import { ProviderError } from "./services/providerId.service";
 import {
   getSettingsView,
@@ -39,13 +40,6 @@ import {
 } from "./services/settingsManagement.service";
 import { requireAuth, requireAdmin, AuthenticatedRequest } from "./middleware/auth";
 import { logPatientAccessSuccess } from "./services/patientAccessControl.service";
-import {
-  grantAccess,
-  updateGrant,
-  revokeAccess,
-  listGrants,
-  ValidationError as GrantValidationError,
-} from "./services/patientAccessManagement.service";
 
 const app = express();
 const port = process.env.PORT ?? 8080;
@@ -490,6 +484,23 @@ app.post("/auth/providerid/callback", async (req, res) => {
   }
 });
 
+/** OP-03 เข้าสู่ระบบด้วยบัญชี HOSXP (ฟีเจอร์ 7, FR-12) — ตรวจกับตาราง opduser แบบ read-only */
+app.post("/auth/hosxp/login", async (req, res) => {
+  try {
+    res.json(await loginWithHosxp(req.body?.username, req.body?.password));
+  } catch (error) {
+    if (error instanceof AuthValidationError) {
+      res.status(400).json({ status: "error", message: error.message });
+      return;
+    }
+    if (error instanceof AuthError) {
+      res.status(401).json({ status: "error", message: error.message });
+      return;
+    }
+    res.status(500).json({ status: "error", message: error instanceof Error ? error.message : String(error) });
+  }
+});
+
 /** ตั้งค่าระบบ (เฉพาะ admin) — ไม่ส่งค่าลับกลับ มีแค่ secretSet บอกว่าตั้งไว้แล้วหรือยัง */
 app.get("/admin/settings", requireAuth, requireAdmin, async (_req, res) => {
   try {
@@ -556,91 +567,6 @@ app.post("/admin/accounts/:userId/decision", requireAuth, requireAdmin, async (r
     res.json(account);
   } catch (error) {
     if (error instanceof ApprovalValidationError) {
-      res.status(error.message.startsWith("ไม่พบ") ? 404 : 400).json({
-        status: "error",
-        message: error.message,
-      });
-      return;
-    }
-    res.status(500).json({
-      status: "error",
-      message: error instanceof Error ? error.message : String(error),
-    });
-  }
-});
-
-/**
- * ดึงรายการ PatientAccessGrant ทั้งหมด (ไม่มีรหัส operation แยกใน api-spec.md เหมือน GET /ncd-groups
- * — access-management.html ใช้แสดง "รายการสิทธิ์ทั้งหมด" ให้ทุกคน login ดูได้ ตรงกับสมมติฐาน
- * self-service ไม่มี hierarchy พิเศษที่ยืนยันไว้แล้วใน api-spec.md § 5)
- */
-app.get("/access-grants", requireAuth, async (_req: AuthenticatedRequest, res) => {
-  try {
-    const grants = await listGrants();
-    res.json({ grants });
-  } catch (error) {
-    res.status(500).json({
-      status: "error",
-      message: error instanceof Error ? error.message : String(error),
-    });
-  }
-});
-
-/**
- * OP-12 มอบสิทธิ์เข้าถึงข้อมูลผู้ป่วย — "ผู้ใช้ที่จะรับสิทธิ์" รับเป็น email (lookup เป็น uid เอง
- * เพราะมีแค่บัญชี email/password เท่านั้นที่ login ได้จริงในเฟสนี้) "ผู้มอบสิทธิ์" = ผู้ใช้ปัจจุบัน
- * จาก token เสมอ (ไม่รับจาก body เพื่อกันการปลอมตัวเป็นผู้มอบสิทธิ์คนอื่น)
- */
-app.post("/access-grants", requireAuth, async (req: AuthenticatedRequest, res) => {
-  try {
-    const { granteeEmail, patientHN, scope } = req.body;
-    const grant = await grantAccess(granteeEmail, req.userId!, patientHN, scope);
-    res.status(201).json(grant);
-  } catch (error) {
-    if (error instanceof GrantValidationError) {
-      res.status(400).json({ status: "error", message: error.message });
-      return;
-    }
-    res.status(500).json({
-      status: "error",
-      message: error instanceof Error ? error.message : String(error),
-    });
-  }
-});
-
-/**
- * OP-13 ปรับปรุงขอบเขตสิทธิ์เข้าถึงข้อมูลผู้ป่วย — ปรับปรุงได้เฉพาะ "ขอบเขตสิทธิ์" เท่านั้น
- * ห้ามใช้เปลี่ยนสถานะ (ใช้ /access-grants/:grantId/revoke แทน)
- */
-app.put("/access-grants/:grantId", requireAuth, async (req: AuthenticatedRequest, res) => {
-  try {
-    const grant = await updateGrant(req.params.grantId, req.body.scope);
-    res.json(grant);
-  } catch (error) {
-    if (error instanceof GrantValidationError) {
-      res.status(error.message.startsWith("ไม่พบ") ? 404 : 400).json({
-        status: "error",
-        message: error.message,
-      });
-      return;
-    }
-    res.status(500).json({
-      status: "error",
-      message: error instanceof Error ? error.message : String(error),
-    });
-  }
-});
-
-/**
- * OP-14 เพิกถอนสิทธิ์เข้าถึงข้อมูลผู้ป่วย — "ผู้เพิกถอนสิทธิ์" = ผู้ใช้ปัจจุบันจาก token เสมอ
- * "ถูกเพิกถอน" เป็นสถานะสุดท้าย ไม่มีทางย้อนกลับ
- */
-app.post("/access-grants/:grantId/revoke", requireAuth, async (req: AuthenticatedRequest, res) => {
-  try {
-    const grant = await revokeAccess(req.params.grantId, req.userId!);
-    res.json(grant);
-  } catch (error) {
-    if (error instanceof GrantValidationError) {
       res.status(error.message.startsWith("ไม่พบ") ? 404 : 400).json({
         status: "error",
         message: error.message,

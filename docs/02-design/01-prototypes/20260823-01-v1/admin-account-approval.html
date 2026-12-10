@@ -22,8 +22,8 @@
     <h1 class="text-h1" style="margin-top:6px; font-size: var(--text-display);">รายการบัญชีที่รอการอนุมัติ</h1>
     <p class="section-desc" style="margin-top:6px;">
       เข้าสู่ระบบอยู่ในฐานะ <strong>admin</strong> (บทบาทใหม่ — จำกัดขอบเขตเฉพาะหน้าที่อนุมัติ/ปฏิเสธบัญชี
-      ที่สมัครผ่านช่องทาง email/password เท่านั้น ไม่กระทบกลไก self-service ของการมอบสิทธิ์เข้าถึงข้อมูล
-      ผู้ป่วยเดิม) — ดึงรายการด้วย OP-17, พิจารณาผลด้วย OP-18
+      ที่สมัครผ่านช่องทาง email/password สำหรับหน้านี้ — ส่วนข้อมูลผู้ป่วยและหน้าเกณฑ์ทางคลินิก admin เข้าถึงได้เทียบเท่า
+      แพทย์/พยาบาลตาม FR-20) — ดึงรายการด้วย OP-17, พิจารณาผลด้วย OP-18
     </p>
     <p class="text-muted" style="margin-top:6px;">
       เชื่อมกับ backend จริงผ่าน <code>GET/POST http://localhost:8080/admin/accounts/...</code> —

@@ -312,7 +312,7 @@ function submitEmailLogin() {
       btn.textContent = 'เข้าสู่ระบบด้วย Email/Password';
       if (result.ok) {
         /* OP-04: เก็บ idToken จริงไว้ใช้เป็น Authorization: Bearer สำหรับหน้าที่ต้อง login ต่อไป
-           (patient-list.html, patient-detail-*.html, access-management.html) */
+           (patient-list.html, patient-detail-*.html, criteria-review.html) */
         localStorage.setItem('ncdSession', JSON.stringify({
           idToken: result.data.idToken,
           userId: result.data.userId,
