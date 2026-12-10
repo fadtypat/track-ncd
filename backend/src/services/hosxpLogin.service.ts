@@ -16,6 +16,7 @@ export interface HosxpLoginResult {
   userId: string;
   idToken: string;
   email: string;
+  userRole: User["userRole"];
 }
 
 const md5 = (s: string) => crypto.createHash("md5").update(s, "utf8").digest("hex");
@@ -92,5 +93,5 @@ export async function loginWithHosxp(username: unknown, password: unknown): Prom
 
   const idToken = await exchangeCustomToken(await admin.auth().createCustomToken(uid));
   const sessionId = await createLoginSession(uid, "hosxp");
-  return { sessionId, userId: uid, idToken, email: row.name };
+  return { sessionId, userId: uid, idToken, email: row.name, userRole };
 }

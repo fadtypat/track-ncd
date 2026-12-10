@@ -104,6 +104,8 @@ export interface LoginResult {
   sessionId: string;
   userId: string;
   idToken: string;
+  /** ใช้ฝั่งหน้าเว็บเพื่อซ่อนเมนูของผู้ดูแลระบบเท่านั้น — การบังคับสิทธิ์จริงยังอยู่ที่ requireAdmin */
+  userRole: User["userRole"];
 }
 
 const IDENTITY_TOOLKIT_SIGNIN_URL =
@@ -206,5 +208,5 @@ export async function loginWithEmailPassword(
 
   await upsertUser(user.id, { failedLoginAttempts: 0, lockedUntil: null });
   const sessionId = await createLoginSession(user.id, "email_password");
-  return { sessionId, userId: user.id, idToken };
+  return { sessionId, userId: user.id, idToken, userRole: user.userRole };
 }
