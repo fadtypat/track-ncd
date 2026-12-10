@@ -1,0 +1,283 @@
+import { getPatientRiskInputs, PatientRiskInputs, DatedValue } from "../repositories/hosxpPatients.repository";
+import { loadActiveCriteriaSet, NcdCriteriaSet, TrafficLightBand } from "../repositories/ncdRiskCriteria.repository";
+
+/**
+ * ประเมินความเสี่ยงผู้ป่วยตามเกณฑ์ชุด ncd_* (ปิงปองจราจร / ภาวะแทรกซ้อน / ความเสี่ยงรายระบบ / ระดับรวม)
+ * ประเมินเท่าที่ข้อมูลใน trackncd มี — เงื่อนไขที่ไม่มีข้อมูลต้นทาง (UACR, ยา, ผลคัดกรองตา/เท้า,
+ * Thai CV Risk, การสูบบุหรี่, K, care gap) ไม่ถูกเดาว่าปกติ แต่ระบุใน unevaluable และให้ระดับเป็น
+ * "unknown" เมื่อไม่มีเงื่อนไขอื่นยืนยันระดับได้ (สอดคล้อง FR-15)
+ */
+export type Level = "very_high" | "high" | "moderate" | "low" | "unknown";
+
+export interface OrganRisk {
+  organ: string;
+  level: Level;
+  matched: string[];
+  /** เงื่อนไขที่ประเมินไม่ได้เพราะไม่มีข้อมูลต้นทาง */
+  unevaluable: string[];
+}
+
+export interface NcdRiskAssessment {
+  hn: string;
+  criteriaSet: { code: string; name: string; status: "draft" | "certified"; isDraft: boolean };
+  trafficLight: {
+    band: string | null;
+    bandNameTh: string | null;
+    bp: string | null;
+    hba1c: string | null;
+    fbs: string | null;
+  };
+  complications: { code: string; nameTh: string; makesBlack: boolean }[];
+  organRisks: OrganRisk[];
+  overall: {
+    level: Level;
+    matched: string[];
+    proposedActionTh: string | null;
+    /** true = ระดับรวมเป็นขอบล่าง เพราะมีเงื่อนไขที่ประเมินไม่ได้ */
+    incomplete: boolean;
+    unevaluable: string[];
+  };
+}
+
+const last = <T>(list: T[]): T | undefined => list[list.length - 1];
+
+/** index ของ band ที่ค่าตกอยู่ (ช่วงครึ่งเปิด [from,to)) หรือ -1 ถ้าไม่พบ/ไม่มีค่า */
+function bandIndexFor(
+  bands: TrafficLightBand[],
+  from: (b: TrafficLightBand) => number | null,
+  to: (b: TrafficLightBand) => number | null,
+  v: number
+): number {
+  return bands.findIndex((b) => {
+    const f = from(b);
+    const t = to(b);
+    if (f === null && t === null) return false; // แถวสีดำไม่มีช่วงตัวเลข
+    return (f === null || v >= f) && (t === null || v < t);
+  });
+}
+
+function daysBetween(a: string, b: string): number {
+  return Math.round((Date.parse(b) - Date.parse(a)) / 86400000);
+}
+
+/** eGFR < threshold ต่อเนื่อง ≥ days วัน (ทุกผลในช่วงล่าสุดต้อง < threshold) */
+function egfrLowForDays(series: DatedValue[], threshold: number, days: number): boolean {
+  if (series.length === 0 || series[series.length - 1].value >= threshold) return false;
+  let runStart = series[series.length - 1].date;
+  for (let i = series.length - 1; i >= 0; i--) {
+    if (series[i].value >= threshold) break;
+    runStart = series[i].date;
+  }
+  return daysBetween(runStart, series[series.length - 1].date) >= days;
+}
+
+/** eGFR ลดลง (หน่วย/ปี) — ต้องมีผล ≥ 3 ครั้ง ห่างกัน ≥ 1 ปี; null = ประเมินไม่ได้ */
+function egfrDeclinePerYear(series: DatedValue[]): number | null {
+  if (series.length < 3) return null;
+  if (daysBetween(series[0].date, series[series.length - 1].date) < 365) return null;
+  const xs = series.map((p) => daysBetween(series[0].date, p.date) / 365);
+  const meanX = xs.reduce((a, b) => a + b, 0) / xs.length;
+  const meanY = series.reduce((a, p) => a + p.value, 0) / series.length;
+  const num = xs.reduce((a, x, i) => a + (x - meanX) * (series[i].value - meanY), 0);
+  const den = xs.reduce((a, x) => a + (x - meanX) ** 2, 0);
+  return den === 0 ? null : -(num / den);
+}
+
+const emptyMatches = (): Record<Level, string[]> => ({
+  very_high: [],
+  high: [],
+  moderate: [],
+  low: [],
+  unknown: [],
+});
+
+function pickOrganLevel(
+  organ: string,
+  matches: Record<Level, string[]>,
+  unevaluable: string[],
+  lowAllowed: boolean
+): OrganRisk {
+  for (const lv of ["very_high", "high", "moderate"] as Level[]) {
+    if (matches[lv].length) return { organ, level: lv, matched: matches[lv], unevaluable };
+  }
+  return { organ, level: lowAllowed ? "low" : "unknown", matched: [], unevaluable };
+}
+
+export function assessAgainstCriteria(inputs: PatientRiskInputs, set: NcdCriteriaSet): NcdRiskAssessment {
+  const th = (key: string): number => {
+    const t = set.thresholds.get(key);
+    if (!t) throw new Error(`ชุดเกณฑ์ ${set.code} ไม่มี threshold ${key}`);
+    return t.threshold;
+  };
+  const days = (key: string): number => set.thresholds.get(key)?.durationDays ?? 0;
+  const hasCode = (prefixes: string[]) =>
+    inputs.diagnosisCodes.some((c) => prefixes.some((p) => c.startsWith(p)));
+  const isDiabetes = hasCode(["E10", "E11", "E12", "E13", "E14"]);
+  const { labs } = inputs;
+  const egfr = last(labs.egfr)?.value;
+  const ldl = last(labs.ldl)?.value;
+  const hba1c = last(labs.hba1c)?.value;
+  const fbs = last(labs.fbs)?.value;
+
+  // ---- ภาวะแทรกซ้อน ----
+  const complications = set.complications.filter((d) => {
+    if (d.sourceType === "icd10") return hasCode(d.icd10Prefixes);
+    if (d.code === "LAB_EGFR_LT60_90D") {
+      return egfrLowForDays(labs.egfr, th("kidney:high:egfr"), days("kidney:high:egfr"));
+    }
+    return false; // screening: ไม่มีข้อมูลใน trackncd
+  });
+  const has = (code: string) => complications.some((c) => c.code === code);
+  const isBlack = complications.some((c) => c.makesBlack);
+
+  // ---- ปิงปองจราจร: สีที่แย่ที่สุดระหว่างความดัน / HbA1c / FBS (และสีดำถ้ามีภาวะแทรกซ้อนสีดำ) ----
+  const bands = set.bands;
+  const bpIdx = (r: { systolic: number | null; diastolic: number | null }) => {
+    const a = r.systolic === null ? -1 : bandIndexFor(bands, (b) => b.sysFrom, (b) => b.sysTo, r.systolic);
+    const d = r.diastolic === null ? -1 : bandIndexFor(bands, (b) => b.diaFrom, (b) => b.diaTo, r.diastolic);
+    return Math.max(a, d);
+  };
+  const bpReadings = inputs.bpReadings.filter((b) => b.systolic !== null && b.diastolic !== null);
+  const bpLatest = bpReadings[0];
+  const idxBp = bpLatest ? bpIdx(bpLatest) : -1;
+  const idxA1c = hba1c === undefined ? -1 : bandIndexFor(bands, (b) => b.hba1cFrom, (b) => b.hba1cTo, hba1c);
+  const idxFbs = fbs === undefined ? -1 : bandIndexFor(bands, (b) => b.fbsFrom, (b) => b.fbsTo, fbs);
+  const blackIdx = bands.findIndex((b) => b.bandCode === "black");
+  const orangeIdx = bands.findIndex((b) => b.bandCode === "orange");
+  const yellowIdx = bands.findIndex((b) => b.bandCode === "yellow");
+  const worst = isBlack && blackIdx >= 0 ? blackIdx : Math.max(idxBp, idxA1c, idxFbs);
+  const bandName = (i: number) => (i >= 0 ? bands[i].nameTh : null);
+
+  // ---- ความเสี่ยงรายระบบ ----
+  const organRisks: OrganRisk[] = [];
+
+  {
+    const m = emptyMatches();
+    if (egfr !== undefined && egfr < th("kidney:very_high:egfr_latest")) m.very_high.push("eGFR ล่าสุด < 30");
+    if (has("LAB_EGFR_LT60_90D")) m.high.push("eGFR < 60 ต่อเนื่อง ≥ 90 วัน");
+    const decline = egfrDeclinePerYear(labs.egfr);
+    if (decline !== null && decline >= th("kidney:high:egfr_decline_per_year")) {
+      m.high.push(`eGFR ลดลง ${decline.toFixed(1)} หน่วย/ปี`);
+    }
+    if (has("CKD") || has("ESRD")) m.high.push("มีรหัสโรคไต");
+    const noKidneyLabs = labs.creatinine.length === 0 && labs.egfr.length === 0;
+    organRisks.push(pickOrganLevel("kidney", m, ["UACR (ไม่มีผล UACR ในฐานข้อมูล)"], !noKidneyLabs));
+  }
+
+  {
+    const m = emptyMatches();
+    if (has("IHD") || has("STROKE_TIA")) m.high.push("เคยเป็นโรคหัวใจขาดเลือด/อัมพาต/TIA");
+    if (has("AF")) m.high.push("AF");
+    if (has("HYPERTENSIVE_HEART")) m.high.push("โรคหัวใจจากความดัน (I11)");
+    if (bpLatest && ((bpLatest.systolic ?? 0) >= th("cardio:high:bp_latest_systolic") || (bpLatest.diastolic ?? 0) >= 110)) {
+      m.high.push("ความดันล่าสุด ≥ 180/110");
+    }
+    if (ldl !== undefined && ldl >= th("cardio:high:ldl")) m.high.push("LDL ≥ 190");
+    if (egfr !== undefined && egfr < th("cardio:high:egfr_latest")) m.high.push("eGFR < 45");
+    organRisks.push(pickOrganLevel("cardio", m, ["Thai CV Risk", "สูบบุหรี่ร่วมกับเบาหวาน"], false));
+  }
+
+  if (isDiabetes) {
+    const m = emptyMatches();
+    if (has("DM_RETINOPATHY")) m.high.push("มีรหัสเบาหวานขึ้นจอประสาทตา");
+    let factors = 0;
+    if (hba1c !== undefined && hba1c >= th("eye:moderate:hba1c")) factors++;
+    if (bpLatest && yellowIdx >= 0 && idxBp >= yellowIdx) factors++; // ความดันเกินเป้า (ตั้งแต่สีเหลืองขึ้นไป)
+    if (egfr !== undefined && egfr < 60) factors++;
+    if (!m.high.length && factors >= 2) m.moderate.push(`มีปัจจัยเสี่ยง ${factors} ข้อ`);
+    organRisks.push(
+      pickOrganLevel("eye", m, ["ระยะเวลาเป็นเบาหวาน ≥ 10 ปี", "UACR ≥ 30", "ผลคัดกรองจอประสาทตา"], false)
+    );
+
+    const f = emptyMatches();
+    if (has("FOOT_ULCER_AMPUT")) f.high.push("มีรหัสแผลที่เท้า/ตัดนิ้วขา");
+    if (has("NEUROPATHY")) f.moderate.push("มีรหัสปลายประสาทเสื่อม");
+    if (has("PAD")) f.moderate.push("มีรหัส PAD");
+    organRisks.push(pickOrganLevel("foot", f, ["ผลคัดกรองเท้า/monofilament/ABI"], false));
+
+    organRisks.push({
+      organ: "hypoglycemia",
+      level: "unknown",
+      matched: [],
+      unevaluable: ["ข้อมูลการใช้ insulin/sulfonylurea (ไม่มีตารางยาในฐานข้อมูล)"],
+    });
+  }
+
+  // ---- ระดับรวม ----
+  const organLevel = (name: string) => organRisks.find((o) => o.organ === name)?.level;
+  const lastTwoBp = bpReadings.slice(0, 2);
+  const lastTwoA1c = labs.hba1c.slice(-2);
+  const sustainedHigh =
+    (lastTwoBp.length === 2 && orangeIdx >= 0 && lastTwoBp.every((b) => bpIdx(b) >= orangeIdx)) ||
+    (lastTwoA1c.length === 2 && lastTwoA1c.every((p) => p.value >= th("eye:moderate:hba1c")));
+  const declineFast = (egfrDeclinePerYear(labs.egfr) ?? 0) >= th("kidney:high:egfr_decline_per_year");
+
+  const veryHigh: string[] = [];
+  if (isBlack) veryHigh.push("กลุ่มสีดำ");
+  if (egfr !== undefined && egfr < th("kidney:very_high:egfr_latest")) veryHigh.push("eGFR < 30");
+  if (organLevel("cardio") === "high" || organLevel("cardio") === "very_high") veryHigh.push("ความเสี่ยงหัวใจระดับสูง");
+  if (organLevel("foot") === "high") veryHigh.push("ความเสี่ยงเท้าระดับสูง");
+  const high: string[] = [];
+  if (sustainedHigh) high.push("ส้ม/แดงต่อเนื่อง");
+  if (declineFast) high.push("eGFR ลดเร็ว");
+  const moderate: string[] = [];
+  if (worst >= 0 && worst === yellowIdx) moderate.push("สีเหลือง");
+
+  let level: Level = "low";
+  let matched: string[] = [];
+  if (veryHigh.length) {
+    level = "very_high";
+    matched = veryHigh;
+  } else if (high.length) {
+    level = "high";
+    matched = high;
+  } else if (moderate.length) {
+    level = "moderate";
+    matched = moderate;
+  }
+
+  const incomplete = level !== "very_high";
+  return {
+    hn: inputs.hn,
+    criteriaSet: { code: set.code, name: set.name, status: set.status, isDraft: set.status === "draft" },
+    trafficLight: {
+      band: worst >= 0 ? bands[worst].bandCode : null,
+      bandNameTh: bandName(worst),
+      bp: bandName(idxBp),
+      hba1c: bandName(idxA1c),
+      fbs: bandName(idxFbs),
+    },
+    complications: complications.map((c) => ({ code: c.code, nameTh: c.nameTh, makesBlack: c.makesBlack })),
+    organRisks,
+    overall: {
+      level,
+      matched,
+      proposedActionTh: set.overallLevels.find((l) => l.riskLevel === level)?.proposedActionTh ?? null,
+      incomplete,
+      unevaluable: incomplete
+        ? [
+            "UACR ≥ 30",
+            "ความเสี่ยงหัวใจระดับปานกลาง (ต้องใช้ Thai CV Risk)",
+            "ความเสี่ยงน้ำตาลต่ำ",
+            "Potassium > 5.5",
+            "care gap",
+          ]
+        : [],
+    },
+  };
+}
+
+export class CriteriaNotCertifiedError extends Error {
+  constructor() {
+    super("ยังไม่มีชุดเกณฑ์ ncd_* ที่ผ่านการรับรอง (certified) — ห้ามใช้ชุด draft วิเคราะห์ผู้ป่วย (NFR-04)");
+  }
+}
+
+/** @returns null เมื่อไม่พบผู้ป่วย; throw CriteriaNotCertifiedError เมื่อไม่มีชุดเกณฑ์ที่ใช้งานได้ (NFR-04) */
+export async function assessPatientByNcdCriteria(hn: string): Promise<NcdRiskAssessment | null> {
+  const inputs = await getPatientRiskInputs(hn);
+  if (!inputs) return null;
+  const set = await loadActiveCriteriaSet();
+  if (!set) throw new CriteriaNotCertifiedError();
+  return assessAgainstCriteria(inputs, set);
+}

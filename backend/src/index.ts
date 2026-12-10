@@ -4,6 +4,7 @@ import { countNcdGroups, listNcdGroups } from "./repositories/ncdGroups.reposito
 import { listPatientsBasic, getPatientDetail } from "./repositories/hosxpPatients.repository";
 import { mysqlPool } from "./config/mysql";
 import { analyzeVisitComplicationRisk } from "./services/complicationRiskAnalysis.service";
+import { assessPatientByNcdCriteria, CriteriaNotCertifiedError } from "./services/ncdRiskAssessment.service";
 import { listCriteria } from "./repositories/clinicalCriteria.repository";
 import {
   upsertCriteria,
@@ -143,6 +144,27 @@ app.get(
     }
   }
 );
+
+/**
+ * ประเมินความเสี่ยงผู้ป่วยตามเกณฑ์ชุด ncd_* (ปิงปองจราจร/ภาวะแทรกซ้อน/รายระบบ/ระดับรวม) จากประวัติทั้งหมด
+ * ใช้ชุดที่ certified เท่านั้น (NFR-04) — ตั้ง NCD_ALLOW_DRAFT_CRITERIA=true เพื่อใช้ชุด draft ชั่วคราว
+ */
+app.get("/patients/:hn/ncd-risk-assessment", requireAuth, async (req: AuthenticatedRequest, res) => {
+  try {
+    const result = await assessPatientByNcdCriteria(req.params.hn);
+    if (!result) {
+      res.status(404).json({ status: "error", message: `ไม่พบผู้ป่วย HN ${req.params.hn}` });
+      return;
+    }
+    await logPatientAccessSuccess(req.userId!, req.params.hn);
+    res.json(result);
+  } catch (error) {
+    res.status(error instanceof CriteriaNotCertifiedError ? 409 : 500).json({
+      status: "error",
+      message: error instanceof Error ? error.message : String(error),
+    });
+  }
+});
 
 /**
  * รายการกลุ่มโรค NCDs ทั้ง 6 กลุ่ม (lookup คงที่) — ไม่มีรหัส operation แยกใน api-spec.md
