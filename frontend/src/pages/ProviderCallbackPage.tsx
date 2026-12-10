@@ -27,7 +27,7 @@ export function ProviderCallbackPage() {
     api
       .completeProviderLogin(code, state)
       .then((r) => {
-        login({ idToken: r.idToken, userId: r.userId, email: r.email });
+        login({ idToken: r.idToken, userId: r.userId, email: r.email, userRole: r.userRole });
         navigate("/", { replace: true });
       })
       .catch((err) => setError(err instanceof ApiError ? err.message : "เข้าสู่ระบบด้วย Provider ID ไม่สำเร็จ"));

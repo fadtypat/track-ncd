@@ -33,8 +33,12 @@ export function AppShell({ children }: { children: ReactNode }) {
             <Link to="/">Dashboard</Link>
             <Link to="/clinical-criteria">เกณฑ์ทางคลินิก</Link>
             <Link to="/ncd-criteria-certification">รับรองชุดเกณฑ์</Link>
-            <Link to="/admin/accounts">อนุมัติบัญชีผู้สมัคร</Link>
-            <Link to="/admin/settings">ตั้งค่าระบบ</Link>
+            {auth.userRole === "admin" && (
+              <>
+                <Link to="/admin/accounts">อนุมัติบัญชีผู้สมัคร</Link>
+                <Link to="/admin/settings">ตั้งค่าระบบ</Link>
+              </>
+            )}
           </nav>
         )}
 

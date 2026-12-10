@@ -150,6 +150,7 @@ export interface LoginResult {
   sessionId: string;
   userId: string;
   idToken: string;
+  userRole: UserRole;
 }
 
 // admin.firestore.Timestamp serialized ผ่าน res.json() ของ Express (toJSON ของ firebase-admin)

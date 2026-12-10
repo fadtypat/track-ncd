@@ -74,6 +74,7 @@ export interface ProviderLoginResult {
   userId: string;
   idToken: string;
   email: string;
+  userRole: User["userRole"];
 }
 
 /** OP-02 — ตรวจ state + แลก code + ผูก/สร้างบัญชี + ออก session */
@@ -128,5 +129,5 @@ export async function completeProviderLogin(code: unknown, state: unknown): Prom
 
   const idToken = await exchangeCustomToken(await admin.auth().createCustomToken(user.id));
   const sessionId = await createLoginSession(user.id, "provider_id");
-  return { sessionId, userId: user.id, idToken, email: user.email ?? user.fullName };
+  return { sessionId, userId: user.id, idToken, email: user.email ?? user.fullName, userRole: user.userRole };
 }

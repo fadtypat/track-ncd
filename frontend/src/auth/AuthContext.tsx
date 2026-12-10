@@ -1,9 +1,12 @@
 import { createContext, useContext, useMemo, useState, type ReactNode } from "react";
+import type { UserRole } from "../api/types";
 
 export interface AuthSession {
   idToken: string;
   userId: string;
   email: string;
+  /** ใช้ซ่อนเมนูของผู้ดูแลระบบเท่านั้น (สิทธิ์จริงบังคับที่ backend) — session เก่าที่ไม่มีค่านี้ถือเป็นไม่ใช่ admin */
+  userRole?: UserRole;
 }
 
 interface AuthContextValue {
