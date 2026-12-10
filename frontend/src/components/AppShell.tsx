@@ -33,6 +33,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <Link to="/">Dashboard</Link>
             <Link to="/patients">รายชื่อผู้ป่วย</Link>
             <Link to="/clinical-criteria">เกณฑ์ทางคลินิก</Link>
+            <Link to="/ncd-criteria-certification">รับรองชุดเกณฑ์</Link>
             <Link to="/access-management">จัดการสิทธิ์เข้าถึง</Link>
             <Link to="/admin/accounts">อนุมัติบัญชีผู้สมัคร</Link>
           </nav>

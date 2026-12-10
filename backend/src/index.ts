@@ -3,6 +3,8 @@ import express from "express";
 import { countNcdGroups, listNcdGroups } from "./repositories/ncdGroups.repository";
 import { listPatientsBasic, getPatientDetail } from "./repositories/hosxpPatients.repository";
 import { mysqlPool } from "./config/mysql";
+import { listNcdCriteriaSets, certifyNcdCriteriaSet } from "./repositories/ncdCriteriaSets.repository";
+import { getUser } from "./repositories/users.repository";
 import { getDashboardSummary, isValidDate } from "./repositories/dashboardAppointments.repository";
 import { analyzeVisitComplicationRisk } from "./services/complicationRiskAnalysis.service";
 import { assessPatientByNcdCriteria, CriteriaNotCertifiedError } from "./services/ncdRiskAssessment.service";
@@ -89,6 +91,60 @@ app.get("/patients", requireAuth, async (_req: AuthenticatedRequest, res) => {
       status: "error",
       message: error instanceof Error ? error.message : String(error),
     });
+  }
+});
+
+/**
+ * ชุดเกณฑ์ ncd_* ทั้งหมดและสถานะการรับรอง — ผู้ใช้ที่ login แล้วดูได้ทุกคน
+ * canCertify บอกว่าผู้ใช้ปัจจุบันรับรองได้หรือไม่ (เฉพาะ admin)
+ */
+app.get("/ncd-criteria-sets", requireAuth, async (req: AuthenticatedRequest, res) => {
+  try {
+    const sets = await listNcdCriteriaSets();
+    const certifierIds = [...new Set(sets.map((s) => s.certifiedByUserId).filter((x): x is string => !!x))];
+    const names = new Map<string, string>();
+    await Promise.all(
+      certifierIds.map(async (id) => {
+        const u = await getUser(id);
+        names.set(id, u?.fullName || u?.email || id);
+      })
+    );
+    res.json({
+      canCertify: req.userRole === "admin",
+      sets: sets.map((s) => ({ ...s, certifiedByName: s.certifiedByUserId ? names.get(s.certifiedByUserId) ?? null : null })),
+    });
+  } catch (error) {
+    res.status(500).json({ status: "error", message: error instanceof Error ? error.message : String(error) });
+  }
+});
+
+/**
+ * รับรองชุดเกณฑ์ ncd_* (draft -> certified) — เฉพาะ admin; ต้องส่ง confirm: true (ยืนยันว่าทีมแพทย์รับรองแล้ว)
+ * บันทึกผู้รับรองจาก token ของผู้เรียก ไม่รับค่าจาก body เพื่อกันการสวมรอยผู้รับรอง
+ */
+app.post("/ncd-criteria-sets/:id/certify", requireAuth, requireAdmin, async (req: AuthenticatedRequest, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id <= 0) {
+    res.status(400).json({ status: "error", message: "รหัสชุดเกณฑ์ไม่ถูกต้อง" });
+    return;
+  }
+  if (req.body?.confirm !== true) {
+    res.status(400).json({ status: "error", message: "ต้องยืนยันว่าทีมแพทย์รับรองชุดเกณฑ์นี้แล้ว (confirm: true)" });
+    return;
+  }
+  try {
+    const outcome = await certifyNcdCriteriaSet(id, req.userId!);
+    if (outcome === "not_found") {
+      res.status(404).json({ status: "error", message: "ไม่พบชุดเกณฑ์นี้" });
+      return;
+    }
+    if (outcome === "already_certified") {
+      res.status(409).json({ status: "error", message: "ชุดเกณฑ์นี้ได้รับการรับรองแล้ว" });
+      return;
+    }
+    res.json({ status: "ok", message: "รับรองชุดเกณฑ์เรียบร้อยแล้ว" });
+  } catch (error) {
+    res.status(500).json({ status: "error", message: error instanceof Error ? error.message : String(error) });
   }
 });
 

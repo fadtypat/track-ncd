@@ -210,3 +210,25 @@ export interface DashboardSummary {
   counts: Record<AppointmentStatus, number>;
   appointments: DashboardAppointment[];
 }
+
+export interface NcdCriteriaSetSummary {
+  id: number;
+  code: string;
+  name: string;
+  status: "draft" | "certified";
+  sourceUrl: string | null;
+  sourceNote: string | null;
+  createdAt: string | null;
+  certifiedByUserId: string | null;
+  certifiedByName: string | null;
+  certifiedAt: string | null;
+  counts: {
+    trafficLightBands: number;
+    complications: number;
+    organRiskRules: number;
+    overallRiskLevels: number;
+    controlTargets: number;
+    careGaps: number;
+  };
+  notes: { topic: string; noteTh: string }[];
+}
