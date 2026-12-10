@@ -145,7 +145,10 @@ export function AdminAccountApprovalPage() {
               <tbody>
                 {accounts.map((account) => (
                   <tr key={account.id}>
-                    <td>{account.email ?? account.id}</td>
+                    <td>
+                      {account.email ?? account.fullName ?? account.id}
+                      {account.providerId && <div className="section-desc">Provider ID: {account.providerId}</div>}
+                    </td>
                     <td>
                       <select
                         className="input"

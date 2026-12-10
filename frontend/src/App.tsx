@@ -9,6 +9,8 @@ import { ClinicalCriteriaPage } from "./pages/ClinicalCriteriaPage";
 import { NcdCriteriaCertificationPage } from "./pages/NcdCriteriaCertificationPage";
 import { AccessManagementPage } from "./pages/AccessManagementPage";
 import { AdminAccountApprovalPage } from "./pages/AdminAccountApprovalPage";
+import { SettingsPage } from "./pages/SettingsPage";
+import { ProviderCallbackPage } from "./pages/ProviderCallbackPage";
 import { AccessDeniedPage } from "./pages/AccessDeniedPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
 
@@ -17,6 +19,7 @@ export default function App() {
     <Routes>
       <Route path="/login" element={<LoginPage />} />
       <Route path="/register" element={<RegisterPage />} />
+      <Route path="/auth/providerid/callback" element={<ProviderCallbackPage />} />
       <Route path="/access-denied" element={<AccessDeniedPage />} />
 
       <Route path="/patients" element={<Navigate to="/" replace />} />
@@ -67,6 +70,17 @@ export default function App() {
           <ProtectedRoute>
             <AppShell>
               <AdminAccountApprovalPage />
+            </AppShell>
+          </ProtectedRoute>
+        }
+      />
+
+      <Route
+        path="/admin/settings"
+        element={
+          <ProtectedRoute>
+            <AppShell>
+              <SettingsPage />
             </AppShell>
           </ProtectedRoute>
         }

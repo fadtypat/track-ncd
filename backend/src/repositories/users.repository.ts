@@ -52,6 +52,14 @@ export async function findUserByEmail(email: string): Promise<(User & { id: stri
   return { id: doc.id, ...(doc.data() as User) };
 }
 
+/** OP-02 ค้นหาบัญชีด้วย Provider ID ที่ผูกไว้ (single-field equality ไม่ต้องมี composite index) */
+export async function findUserByProviderId(providerId: string): Promise<(User & { id: string }) | null> {
+  const snapshot = await collection().where("providerId", "==", providerId).limit(1).get();
+  if (snapshot.empty) return null;
+  const doc = snapshot.docs[0];
+  return { id: doc.id, ...(doc.data() as User) };
+}
+
 /**
  * OP-17 ดึงรายการบัญชีที่รอการอนุมัติ (db-spec.md § 2.1: approvalStatus = "pending_approval")
  */

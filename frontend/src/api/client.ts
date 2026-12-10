@@ -14,6 +14,9 @@ import type {
   PatientBasic,
   PatientDetail,
   PendingAccount,
+  ProviderLoginResult,
+  SettingsInput,
+  SettingsView,
   RegisteredAccount,
   ReviewCriteriaResult,
   RiskAssessmentResult,
@@ -59,6 +62,20 @@ export const api = {
 
   login: (email: string, password: string) =>
     request<LoginResult>("/auth/login", { method: "POST", body: JSON.stringify({ email, password }) }),
+
+  // Provider ID (OP-01/OP-02, ฟีเจอร์ 7)
+  getProviderLoginStatus: () => request<{ enabled: boolean }>("/auth/providerid/status"),
+
+  startProviderLogin: () => request<{ authorizeUrl: string }>("/auth/providerid/start", { method: "POST" }),
+
+  completeProviderLogin: (code: string, state: string) =>
+    request<ProviderLoginResult>("/auth/providerid/callback", { method: "POST", body: JSON.stringify({ code, state }) }),
+
+  // ตั้งค่าระบบ (เฉพาะ admin)
+  getSettings: (token: string) => request<SettingsView>("/admin/settings", {}, token),
+
+  saveSettings: (token: string, body: SettingsInput) =>
+    request<SettingsView>("/admin/settings", { method: "PUT", body: JSON.stringify(body) }, token),
 
   listPatients: (token: string) => request<{ patients: PatientBasic[] }>("/patients", {}, token),
 
