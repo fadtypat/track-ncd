@@ -41,6 +41,43 @@ export interface VisitDetail {
   labResults: VisitLabResult[];
 }
 
+export interface EyeScreening {
+  screenDate: string | null;
+  vn: string | null;
+  type: string | null;
+  left: string | null;
+  right: string | null;
+  vaLeft: string | null;
+  vaRight: string | null;
+  iopLeft: string | null;
+  iopRight: string | null;
+  macular: string | null;
+  cataract: string | null;
+  laser: string | null;
+  surgery: string | null;
+  blindness: string | null;
+  remark: string | null;
+}
+
+export interface FootScreening {
+  screenDate: string | null;
+  vn: string | null;
+  left: string | null;
+  right: string | null;
+  ulcer: string | null;
+  historyUlcer: string | null;
+  historyAmputation: string | null;
+  sensory: string | null;
+  dorsalisPedisLeft: string | null;
+  dorsalisPedisRight: string | null;
+  remark: string | null;
+}
+
+export interface PatientScreenings {
+  eye: EyeScreening[];
+  foot: FootScreening[];
+}
+
 export interface PatientDetail {
   hn: string;
   fullName: string;
@@ -48,6 +85,7 @@ export interface PatientDetail {
   age: number | null;
   drugAllergy: string | null;
   visits: VisitDetail[];
+  screenings: PatientScreenings;
 }
 
 export type RiskAssessmentStatus = "at_risk" | "not_at_risk" | "insufficient_data";

@@ -208,6 +208,45 @@ export interface VisitDetail {
   labResults: VisitLabResult[];
 }
 
+/** ผลตรวจตา (clinicmember_cormobidity_eye_screen) ของการคัดกรองภาวะแทรกซ้อน 1 ครั้ง — ค่าทุกช่องถอดรหัสเป็นข้อความแล้ว */
+export interface EyeScreening {
+  screenDate: string | null;
+  vn: string | null;
+  type: string | null;
+  left: string | null;
+  right: string | null;
+  vaLeft: string | null;
+  vaRight: string | null;
+  iopLeft: string | null;
+  iopRight: string | null;
+  macular: string | null;
+  cataract: string | null;
+  laser: string | null;
+  surgery: string | null;
+  blindness: string | null;
+  remark: string | null;
+}
+
+/** ผลตรวจเท้า (clinicmember_cormobidity_foot_screen) ของการคัดกรอง 1 ครั้ง */
+export interface FootScreening {
+  screenDate: string | null;
+  vn: string | null;
+  left: string | null;
+  right: string | null;
+  ulcer: string | null;
+  historyUlcer: string | null;
+  historyAmputation: string | null;
+  sensory: string | null;
+  dorsalisPedisLeft: string | null;
+  dorsalisPedisRight: string | null;
+  remark: string | null;
+}
+
+export interface PatientScreenings {
+  eye: EyeScreening[];
+  foot: FootScreening[];
+}
+
 export interface PatientDetail {
   hn: string;
   fullName: string;
@@ -215,6 +254,110 @@ export interface PatientDetail {
   age: number | null;
   drugAllergy: string | null;
   visits: VisitDetail[];
+  screenings: PatientScreenings;
+}
+
+const SCREENING_LOOKUPS = [
+  "dmht_eye_screen_type",
+  "dmht_eye_screen_result",
+  "dmht_eye_screen_macular",
+  "dmht_eye_screen_cataract",
+  "dmht_eye_screen_laser",
+  "dmht_eye_screen_surgery",
+  "dmht_eye_screen_blindness",
+  "dmht_foot_screen_result",
+  "dmht_foot_screen_ulcer",
+  "dmht_foot_screen_history_ulcer",
+  "dmht_foot_screen_history_amputation",
+  "dmht_foot_screen_sensory",
+  "dmht_foot_screen_dorsalis_pedis",
+] as const;
+
+/**
+ * ผลคัดกรองตา/เท้าของผู้ป่วย (ใหม่สุดก่อน) — ตารางผลเก็บเป็นรหัส จึงถอดรหัสผ่านตาราง lookup dmht_*
+ * ถ้าตารางเหล่านี้ยังไม่มีในฐานข้อมูล (ฐานที่ยังไม่นำเข้าข้อมูลคัดกรอง) จะคืนรายการว่างแทนการ error
+ */
+async function loadScreenings(hn: string): Promise<PatientScreenings> {
+  const empty: PatientScreenings = { eye: [], foot: [] };
+  try {
+    const [screens] = await mysqlPool.query<RowDataPacket[]>(
+      `SELECT clinicmember_cormobidity_screen_id AS id, vn, screen_date
+         FROM clinicmember_cormobidity_screen WHERE hn = ? ORDER BY screen_date DESC, id DESC`,
+      [hn]
+    );
+    if (screens.length === 0) return empty;
+    const ids = screens.map((s) => s.id as number);
+    const [eyeRows] = await mysqlPool.query<RowDataPacket[]>(
+      "SELECT * FROM clinicmember_cormobidity_eye_screen WHERE clinicmember_cormobidity_screen_id IN (?)",
+      [ids]
+    );
+    const [footRows] = await mysqlPool.query<RowDataPacket[]>(
+      "SELECT * FROM clinicmember_cormobidity_foot_screen WHERE clinicmember_cormobidity_screen_id IN (?)",
+      [ids]
+    );
+
+    const lookups = new Map<string, Map<number, string>>();
+    await Promise.all(
+      SCREENING_LOOKUPS.map(async (table) => {
+        const [rows] = await mysqlPool.query<RowDataPacket[]>(
+          `SELECT \`${table}_id\` AS id, \`${table}_name\` AS name FROM \`${table}\``
+        );
+        lookups.set(table, new Map(rows.map((r) => [Number(r.id), String(r.name)])));
+      })
+    );
+    const name = (table: (typeof SCREENING_LOOKUPS)[number], id: unknown): string | null =>
+      id === null || id === undefined ? null : lookups.get(table)?.get(Number(id)) ?? null;
+    const joinText = (...parts: unknown[]) => {
+      const text = parts.map(strOrNull).filter((p): p is string => !!p).join(" · ");
+      return text || null;
+    };
+
+    const eyeByScreen = new Map(eyeRows.map((r) => [r.clinicmember_cormobidity_screen_id as number, r]));
+    const footByScreen = new Map(footRows.map((r) => [r.clinicmember_cormobidity_screen_id as number, r]));
+    const result: PatientScreenings = { eye: [], foot: [] };
+    for (const s of screens) {
+      const e = eyeByScreen.get(s.id);
+      if (e && (e.dmht_eye_screen_result_left_id !== null || e.dmht_eye_screen_result_right_id !== null)) {
+        result.eye.push({
+          screenDate: strOrNull(s.screen_date),
+          vn: strOrNull(s.vn),
+          type: name("dmht_eye_screen_type", e.dmht_eye_screen_type_id),
+          left: name("dmht_eye_screen_result", e.dmht_eye_screen_result_left_id),
+          right: name("dmht_eye_screen_result", e.dmht_eye_screen_result_right_id),
+          vaLeft: strOrNull(e.va_left_text),
+          vaRight: strOrNull(e.va_right_text),
+          iopLeft: strOrNull(e.iop_left_text),
+          iopRight: strOrNull(e.iop_right_text),
+          macular: name("dmht_eye_screen_macular", e.dmht_eye_screen_macular_id),
+          cataract: name("dmht_eye_screen_cataract", e.dmht_eye_screen_cataract_id),
+          laser: name("dmht_eye_screen_laser", e.dmht_eye_screen_laser_id),
+          surgery: name("dmht_eye_screen_surgery", e.dmht_eye_screen_surgery_id),
+          blindness: name("dmht_eye_screen_blindness", e.dmht_eye_screen_blindness_id),
+          remark: joinText(e.treatment_text, e.remark_text),
+        });
+      }
+      const f = footByScreen.get(s.id);
+      if (f && (f.dmht_foot_screen_result_left_id !== null || f.dmht_foot_screen_result_right_id !== null)) {
+        result.foot.push({
+          screenDate: strOrNull(s.screen_date),
+          vn: strOrNull(s.vn),
+          left: name("dmht_foot_screen_result", f.dmht_foot_screen_result_left_id),
+          right: name("dmht_foot_screen_result", f.dmht_foot_screen_result_right_id),
+          ulcer: name("dmht_foot_screen_ulcer", f.dmht_foot_screen_ulcer_id),
+          historyUlcer: name("dmht_foot_screen_history_ulcer", f.dmht_foot_screen_history_ulcer_id),
+          historyAmputation: name("dmht_foot_screen_history_amputation", f.dmht_foot_screen_history_amputation_id),
+          sensory: name("dmht_foot_screen_sensory", f.dmht_foot_screen_sensory_id),
+          dorsalisPedisLeft: name("dmht_foot_screen_dorsalis_pedis", f.dmht_foot_screen_dorsalis_pedis_left_id),
+          dorsalisPedisRight: name("dmht_foot_screen_dorsalis_pedis", f.dmht_foot_screen_dorsalis_pedis_right_id),
+          remark: strOrNull(f.remark_text),
+        });
+      }
+    }
+    return result;
+  } catch (error) {
+    if ((error as { code?: string }).code === "ER_NO_SUCH_TABLE") return empty;
+    throw error;
+  }
 }
 
 /**
@@ -240,10 +383,11 @@ export async function getPatientDetail(hn: string): Promise<PatientDetail | null
   );
   const vns = visitRows.map((v) => v.vn as string);
 
-  const [diagnosisByVn, labRowsByVn, labUnitByCode] = await Promise.all([
+  const [diagnosisByVn, labRowsByVn, labUnitByCode, screenings] = await Promise.all([
     loadDiagnosisCodesByVn(vns),
     loadLabRowsByVn(vns),
     loadLabUnitByCode(),
+    loadScreenings(hn),
   ]);
 
   const visits = visitRows.map((v): VisitDetail => {
@@ -283,6 +427,7 @@ export async function getPatientDetail(hn: string): Promise<PatientDetail | null
     age: computeAge(patient.birthday),
     drugAllergy: strOrNull(patient.drugallergy),
     visits,
+    screenings,
   };
 }
 
