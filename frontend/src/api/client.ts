@@ -3,6 +3,7 @@ import type {
   ClinicalCriteria,
   ClinicalCriteriaInput,
   DashboardSummary,
+  NcdCriteriaSetSummary,
   LoginResult,
   NcdGroup,
   NcdRiskAssessment,
@@ -78,6 +79,16 @@ export const api = {
     const qs = q.toString();
     return request<DashboardSummary>(`/dashboard/summary${qs ? `?${qs}` : ""}`, {}, token);
   },
+
+  listNcdCriteriaSets: (token: string) =>
+    request<{ canCertify: boolean; sets: NcdCriteriaSetSummary[] }>("/ncd-criteria-sets", {}, token),
+
+  certifyNcdCriteriaSet: (token: string, id: number) =>
+    request<{ status: string; message: string }>(
+      `/ncd-criteria-sets/${id}/certify`,
+      { method: "POST", body: JSON.stringify({ confirm: true }) },
+      token
+    ),
 
   listNcdGroups: () => request<{ groups: NcdGroup[] }>("/ncd-groups"),
 
