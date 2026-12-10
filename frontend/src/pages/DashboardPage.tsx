@@ -97,7 +97,7 @@ export function DashboardPage() {
       <div className="card-title-row" style={{ marginBottom: "var(--sp-5)" }}>
         <div>
           <h1 className="text-h1" style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-            📊 Dashboard NCD Clinic
+            📊 Dashboard Track NCD
           </h1>
           <p className="section-desc" style={{ margin: 0 }}>
             สรุปผู้ป่วยและการมารับบริการตามช่วงวันที่ที่เลือก
