@@ -186,3 +186,27 @@ export interface AccountDecisionInput {
   /** มีผลเฉพาะ decision = "approved" เท่านั้น — ไม่ระบุ = default "clinician" เสมอ */
   userRole?: UserRole | null;
 }
+
+export type AppointmentStatus = "on_time" | "early" | "late" | "upcoming" | "missed";
+
+export interface DashboardAppointment {
+  hn: string;
+  fullName: string;
+  clinics: string[];
+  appointmentDate: string;
+  madeDate: string | null;
+  actualDate: string | null;
+  actualVn: string | null;
+  /** วันที่มาจริง − วันนัด (ติดลบ = มาก่อนนัด, บวก = มาหลังนัด) */
+  daysDiff: number | null;
+  status: AppointmentStatus;
+}
+
+export interface DashboardSummary {
+  from: string;
+  to: string;
+  today: string;
+  totalPatients: number;
+  counts: Record<AppointmentStatus, number>;
+  appointments: DashboardAppointment[];
+}

@@ -3,6 +3,7 @@ import express from "express";
 import { countNcdGroups, listNcdGroups } from "./repositories/ncdGroups.repository";
 import { listPatientsBasic, getPatientDetail } from "./repositories/hosxpPatients.repository";
 import { mysqlPool } from "./config/mysql";
+import { getDashboardSummary, isValidDate } from "./repositories/dashboardAppointments.repository";
 import { analyzeVisitComplicationRisk } from "./services/complicationRiskAnalysis.service";
 import { assessPatientByNcdCriteria, CriteriaNotCertifiedError } from "./services/ncdRiskAssessment.service";
 import { listCriteria } from "./repositories/clinicalCriteria.repository";
@@ -83,6 +84,26 @@ app.get("/patients", requireAuth, async (_req: AuthenticatedRequest, res) => {
   try {
     const patients = await listPatientsBasic();
     res.json({ patients });
+  } catch (error) {
+    res.status(500).json({
+      status: "error",
+      message: error instanceof Error ? error.message : String(error),
+    });
+  }
+});
+
+/**
+ * Dashboard หน้าแรก — สรุปการมาตามนัดของผู้ป่วยในช่วงวันนัด from..to (ค่าเริ่มต้น 90 วันก่อนถึง 30 วันหลังวันนี้)
+ * จากตาราง oapp เทียบกับ visit จริงใน vn_stat: ตามนัด / มาก่อนนัด / มาหลังนัด / ยังไม่ถึงนัด / ขาดนัด
+ */
+app.get("/dashboard/summary", requireAuth, async (req: AuthenticatedRequest, res) => {
+  const { from, to } = req.query;
+  if ((from !== undefined && !isValidDate(from)) || (to !== undefined && !isValidDate(to))) {
+    res.status(400).json({ status: "error", message: "from/to ต้องอยู่ในรูปแบบ YYYY-MM-DD" });
+    return;
+  }
+  try {
+    res.json(await getDashboardSummary(from as string | undefined, to as string | undefined));
   } catch (error) {
     res.status(500).json({
       status: "error",

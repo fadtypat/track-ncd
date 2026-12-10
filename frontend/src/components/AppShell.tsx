@@ -20,7 +20,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <>
       <header className="nav-v4">
-        <Link to="/patients" className="brand-v4">
+        <Link to="/" className="brand-v4">
           <span className="brand-icon">🩺</span>
           <span>
             <div className="brand-name">NCD Clinic</div>
@@ -30,7 +30,8 @@ export function AppShell({ children }: { children: ReactNode }) {
 
         {auth && (
           <nav className="nav-links">
-            <Link to="/patients">Dashboard</Link>
+            <Link to="/">Dashboard</Link>
+            <Link to="/patients">รายชื่อผู้ป่วย</Link>
             <Link to="/clinical-criteria">เกณฑ์ทางคลินิก</Link>
             <Link to="/access-management">จัดการสิทธิ์เข้าถึง</Link>
             <Link to="/admin/accounts">อนุมัติบัญชีผู้สมัคร</Link>

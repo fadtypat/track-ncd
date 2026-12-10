@@ -2,6 +2,7 @@ import type {
   AccountDecisionInput,
   ClinicalCriteria,
   ClinicalCriteriaInput,
+  DashboardSummary,
   LoginResult,
   NcdGroup,
   NcdRiskAssessment,
@@ -69,6 +70,14 @@ export const api = {
 
   getNcdRiskAssessment: (hn: string, token: string) =>
     request<NcdRiskAssessment>(`/patients/${encodeURIComponent(hn)}/ncd-risk-assessment`, {}, token),
+
+  getDashboardSummary: (token: string, from?: string, to?: string) => {
+    const q = new URLSearchParams();
+    if (from) q.set("from", from);
+    if (to) q.set("to", to);
+    const qs = q.toString();
+    return request<DashboardSummary>(`/dashboard/summary${qs ? `?${qs}` : ""}`, {}, token);
+  },
 
   listNcdGroups: () => request<{ groups: NcdGroup[] }>("/ncd-groups"),
 

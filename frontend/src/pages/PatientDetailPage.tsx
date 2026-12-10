@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { api, ApiError } from "../api/client";
 import type { NcdGroup, NcdRiskAssessment, PatientDetail, VisitDetail } from "../api/types";
 import { useAuth } from "../auth/AuthContext";
@@ -165,6 +165,8 @@ function LabTrendTable({ visits }: { visits: VisitDetail[] }) {
 
 export function PatientDetailPage() {
   const { hn = "" } = useParams<{ hn: string }>();
+  const [searchParams] = useSearchParams();
+  const requestedVn = searchParams.get("vn");
   const { auth, logout } = useAuth();
   const navigate = useNavigate();
 
@@ -191,7 +193,7 @@ export function PatientDetailPage() {
       ]);
       setPatient(detail);
       setNcdGroups(groups);
-      setActiveVn(detail.visits[0]?.vn ?? null);
+      setActiveVn(detail.visits.find((v) => v.vn === requestedVn)?.vn ?? detail.visits[0]?.vn ?? null);
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) {
         logout();
