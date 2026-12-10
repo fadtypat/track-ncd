@@ -12,6 +12,10 @@ service cloud.firestore {
     match /oauthStates/{doc=**} {
       allow read, write: if false;
     }
+    // ตัวนับ login HOSXP ผิดต่อ username (lockout) — backend เท่านั้น
+    match /hosxpLoginAttempts/{doc=**} {
+      allow read, write: if false;
+    }
 
     match /{document=**} {
       allow read, write: if request.auth != null;
