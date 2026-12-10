@@ -1,22 +1,6 @@
 {
   "indexes": [
     {
-      "collectionGroup": "patientAccessGrants",
-      "queryScope": "COLLECTION",
-      "fields": [
-        { "fieldPath": "granteeUserId", "order": "ASCENDING" },
-        { "fieldPath": "status", "order": "ASCENDING" }
-      ]
-    },
-    {
-      "collectionGroup": "patientAccessGrants",
-      "queryScope": "COLLECTION",
-      "fields": [
-        { "fieldPath": "patientHN", "order": "ASCENDING" },
-        { "fieldPath": "status", "order": "ASCENDING" }
-      ]
-    },
-    {
       "collectionGroup": "auditLogEntries",
       "queryScope": "COLLECTION",
       "fields": [
