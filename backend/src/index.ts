@@ -6,6 +6,7 @@ import { mysqlPool } from "./config/mysql";
 import { listNcdCriteriaSets, certifyNcdCriteriaSet } from "./repositories/ncdCriteriaSets.repository";
 import { getUser } from "./repositories/users.repository";
 import { getDashboardSummary, isValidDate, listPatientAppointments } from "./repositories/dashboardAppointments.repository";
+import { getChronicStatusSummary, getDashboardActivity } from "./repositories/dashboardActivity.repository";
 import { analyzeVisitComplicationRisk } from "./services/complicationRiskAnalysis.service";
 import { assessPatientByNcdCriteria, CriteriaNotCertifiedError } from "./services/ncdRiskAssessment.service";
 import { listCriteria } from "./repositories/clinicalCriteria.repository";
@@ -160,6 +161,35 @@ app.get("/dashboard/summary", requireAuth, async (req: AuthenticatedRequest, res
   }
   try {
     res.json(await getDashboardSummary(from as string | undefined, to as string | undefined));
+  } catch (error) {
+    res.status(500).json({
+      status: "error",
+      message: error instanceof Error ? error.message : String(error),
+    });
+  }
+});
+
+/** กิจกรรมการรับบริการตามช่วงวันที่: จำนวนผู้ป่วย/ครั้งรายเดือน, จำนวนที่ซักประวัติแยกตามเจ้าหน้าที่ (depcode 045), รายชื่อผู้ป่วยพร้อมวันตรวจสุขภาพ */
+app.get("/dashboard/activity", requireAuth, async (req: AuthenticatedRequest, res) => {
+  const { from, to } = req.query;
+  if (!isValidDate(from) || !isValidDate(to) || from > to) {
+    res.status(400).json({ status: "error", message: "from/to ต้องอยู่ในรูปแบบ YYYY-MM-DD และ from ต้องไม่เกิน to" });
+    return;
+  }
+  try {
+    res.json(await getDashboardActivity(from, to));
+  } catch (error) {
+    res.status(500).json({
+      status: "error",
+      message: error instanceof Error ? error.message : String(error),
+    });
+  }
+});
+
+/** ผู้ป่วยโรคเรื้อรังทั้งหมดแยกตามโรคและสถานะการรักษา (ไม่ขึ้นกับช่วงวันที่) */
+app.get("/dashboard/chronic-status", requireAuth, async (_req: AuthenticatedRequest, res) => {
+  try {
+    res.json(await getChronicStatusSummary());
   } catch (error) {
     res.status(500).json({
       status: "error",

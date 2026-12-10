@@ -31,6 +31,57 @@ function extras(items: (string | null)[]): string {
   return list.length > 0 ? list.join(" · ") : "-";
 }
 
+/** แสดงเฉพาะการตรวจล่าสุด 2 ครั้ง (rows เรียงใหม่สุดก่อน) */
+const SHOWN_COUNT = 2;
+
+/** จำนวนเดือนเต็มที่ผ่านมาแล้วนับจากวันที่ตรวจ (YYYY-MM-DD) ถึงวันนี้ — null ถ้าวันที่ไม่ถูกต้อง */
+function monthsSince(date: string | null): number | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(date ?? "");
+  if (!m) return null;
+  const now = new Date();
+  let months = (now.getFullYear() - Number(m[1])) * 12 + (now.getMonth() + 1 - Number(m[2]));
+  if (now.getDate() < Number(m[3])) months -= 1;
+  return months;
+}
+
+/** การตรวจครั้งล่าสุดเกิน 1 ปี (12 เดือนเต็มขึ้นไป) หรือไม่ */
+function isOverdue(latestDate: string | null): boolean {
+  const months = monthsSince(latestDate);
+  return months !== null && months >= 12;
+}
+
+/** แจ้งเตือนเมื่อครั้งล่าสุดเกิน 1 ปี + หมายเหตุเมื่อมีประวัติมากกว่าที่แสดง */
+function ScreeningNotice({ rows, total }: { rows: { screenDate: string | null }[]; total: number }) {
+  const months = monthsSince(rows[0]?.screenDate ?? null);
+  return (
+    <>
+      {isOverdue(rows[0]?.screenDate ?? null) && months !== null && (
+        <div className="status-banner warn" role="alert" style={{ marginBottom: "var(--sp-3)" }}>
+          ⚠️ ตรวจครั้งล่าสุดเกิน 1 ปีแล้ว (ผ่านมา {Math.floor(months / 12)} ปี {months % 12} เดือน) ควรนัดตรวจซ้ำ
+        </div>
+      )}
+      {total > SHOWN_COUNT && (
+        <p className="text-muted" style={{ margin: "0 0 var(--sp-2)" }}>
+          แสดง {SHOWN_COUNT} ครั้งล่าสุด จากทั้งหมด {total} ครั้ง
+        </p>
+      )}
+    </>
+  );
+}
+
+function OverdueDate({ date, overdue }: { date: string | null; overdue: boolean }) {
+  return (
+    <>
+      {formatThaiDate(date)}
+      {overdue && (
+        <span className="status-pill revoked" style={{ marginLeft: 8, whiteSpace: "nowrap" }}>
+          ⚠️ เกิน 1 ปี
+        </span>
+      )}
+    </>
+  );
+}
+
 function EyeTable({ rows }: { rows: EyeScreening[] }) {
   return (
     <div className="table-scroll">
@@ -49,7 +100,9 @@ function EyeTable({ rows }: { rows: EyeScreening[] }) {
         <tbody>
           {rows.map((r, i) => (
             <tr key={`${r.vn}-${i}`}>
-              <td>{formatThaiDate(r.screenDate)}</td>
+              <td>
+                <OverdueDate date={r.screenDate} overdue={i === 0 && isOverdue(r.screenDate)} />
+              </td>
               <td>{r.type ?? "-"}</td>
               <td>
                 <ResultPill result={r.left} />
@@ -86,7 +139,9 @@ function FootTable({ rows }: { rows: FootScreening[] }) {
         <tbody>
           {rows.map((r, i) => (
             <tr key={`${r.vn}-${i}`}>
-              <td>{formatThaiDate(r.screenDate)}</td>
+              <td>
+                <OverdueDate date={r.screenDate} overdue={i === 0 && isOverdue(r.screenDate)} />
+              </td>
               <td>
                 <ResultPill result={r.left} />
               </td>
@@ -117,12 +172,26 @@ export function ScreeningPanel({ screenings, isDiabetic }: { screenings: Patient
       <h3 className="text-h2" style={{ marginTop: "var(--sp-3)" }}>
         👁️ ตรวจจอประสาทตา
       </h3>
-      {eye.length === 0 ? <p className="empty-state">ยังไม่มีบันทึกการตรวจตา</p> : <EyeTable rows={eye} />}
+      {eye.length === 0 ? (
+        <p className="empty-state">ยังไม่มีบันทึกการตรวจตา</p>
+      ) : (
+        <>
+          <ScreeningNotice rows={eye} total={eye.length} />
+          <EyeTable rows={eye.slice(0, SHOWN_COUNT)} />
+        </>
+      )}
 
       <h3 className="text-h2" style={{ marginTop: "var(--sp-5)" }}>
         🦶 ตรวจเท้า
       </h3>
-      {foot.length === 0 ? <p className="empty-state">ยังไม่มีบันทึกการตรวจเท้า</p> : <FootTable rows={foot} />}
+      {foot.length === 0 ? (
+        <p className="empty-state">ยังไม่มีบันทึกการตรวจเท้า</p>
+      ) : (
+        <>
+          <ScreeningNotice rows={foot} total={foot.length} />
+          <FootTable rows={foot.slice(0, SHOWN_COUNT)} />
+        </>
+      )}
     </div>
   );
 }

@@ -31,7 +31,6 @@ export function AppShell({ children }: { children: ReactNode }) {
         {auth && (
           <nav className="nav-links">
             <Link to="/">Dashboard</Link>
-            <Link to="/patients">รายชื่อผู้ป่วย</Link>
             <Link to="/clinical-criteria">เกณฑ์ทางคลินิก</Link>
             <Link to="/ncd-criteria-certification">รับรองชุดเกณฑ์</Link>
             <Link to="/access-management">จัดการสิทธิ์เข้าถึง</Link>

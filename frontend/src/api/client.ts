@@ -2,6 +2,8 @@ import type {
   AccountDecisionInput,
   ClinicalCriteria,
   ClinicalCriteriaInput,
+  ChronicStatusSummary,
+  DashboardActivity,
   DashboardSummary,
   NcdCriteriaSetSummary,
   PatientAppointment,
@@ -83,6 +85,11 @@ export const api = {
     const qs = q.toString();
     return request<DashboardSummary>(`/dashboard/summary${qs ? `?${qs}` : ""}`, {}, token);
   },
+
+  getDashboardActivity: (token: string, from: string, to: string) =>
+    request<DashboardActivity>(`/dashboard/activity?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`, {}, token),
+
+  getChronicStatus: (token: string) => request<ChronicStatusSummary>("/dashboard/chronic-status", {}, token),
 
   listNcdCriteriaSets: (token: string) =>
     request<{ canCertify: boolean; sets: NcdCriteriaSetSummary[] }>("/ncd-criteria-sets", {}, token),

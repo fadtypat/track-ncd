@@ -1,10 +1,9 @@
-import { Route, Routes } from "react-router-dom";
+import { Navigate, Route, Routes } from "react-router-dom";
 import { ProtectedRoute } from "./auth/ProtectedRoute";
 import { AppShell } from "./components/AppShell";
 import { LoginPage } from "./pages/LoginPage";
 import { RegisterPage } from "./pages/RegisterPage";
 import { DashboardPage } from "./pages/DashboardPage";
-import { PatientListPage } from "./pages/PatientListPage";
 import { PatientDetailPage } from "./pages/PatientDetailPage";
 import { ClinicalCriteriaPage } from "./pages/ClinicalCriteriaPage";
 import { NcdCriteriaCertificationPage } from "./pages/NcdCriteriaCertificationPage";
@@ -20,16 +19,7 @@ export default function App() {
       <Route path="/register" element={<RegisterPage />} />
       <Route path="/access-denied" element={<AccessDeniedPage />} />
 
-      <Route
-        path="/patients"
-        element={
-          <ProtectedRoute>
-            <AppShell>
-              <PatientListPage />
-            </AppShell>
-          </ProtectedRoute>
-        }
-      />
+      <Route path="/patients" element={<Navigate to="/" replace />} />
       <Route
         path="/patients/:hn"
         element={

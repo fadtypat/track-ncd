@@ -1,44 +1,42 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { api, ApiError } from "../api/client";
-import type { AppointmentStatus, DashboardSummary, NcdGroup, PatientBasic } from "../api/types";
+import type { ChronicStatusSummary, DashboardActivity, DashboardSummary, PatientBasic } from "../api/types";
 import { useAuth } from "../auth/AuthContext";
+import { ChronicStatusCard } from "../components/ChronicStatusCard";
 import { DonutChart } from "../components/DonutChart";
+import { MonthlyBarChart } from "../components/MonthlyBarChart";
+import { patientCardRiskTone } from "../lib/patientRisk";
+import { StaffBarList } from "../components/StaffBarList";
 import { StatCard } from "../components/StatCard";
-import { matchNcdGroups } from "../lib/icd10";
+import { ThaiDatePicker } from "../components/ThaiDatePicker";
+import { clinicShortName } from "../lib/clinicShortName";
+import { classifyBp, classifyLabValue } from "../lib/labRange";
+import { formatThaiDate } from "../lib/formatThaiDate";
 
 const GROUP_COLORS = ["#4F46E5", "#10B981", "#F59E0B", "#F97316", "#8B5CF6", "#F43F5E"];
 
-const TABS: { status: AppointmentStatus; label: string; pill: string }[] = [
-  { status: "on_time", label: "ตามนัด", pill: "status-pill approved" },
-  { status: "early", label: "มาก่อนนัด", pill: "status-pill pending" },
-  { status: "late", label: "มาหลังนัด", pill: "status-pill revoked" },
-  { status: "upcoming", label: "ยังไม่ถึงนัด", pill: "status-pill pending" },
-  { status: "missed", label: "ขาดนัด", pill: "status-pill revoked" },
-];
-
-function shiftDate(date: string, days: number): string {
-  const d = new Date(`${date}T00:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + days);
-  return d.toISOString().slice(0, 10);
+function toIso(d: Date): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
-function diffLabel(status: AppointmentStatus, daysDiff: number | null): string {
-  if (daysDiff === null) return "-";
-  if (status === "on_time") return "ตรงนัด";
-  return status === "early" ? `ก่อนนัด ${Math.abs(daysDiff)} วัน` : `หลังนัด ${daysDiff} วัน`;
+/** ช่วงวันที่เริ่มต้น: ตั้งแต่วันที่ 1 ของเดือนเมื่อ 4 เดือนก่อน ถึงวันนี้ */
+function defaultRange(): { from: string; to: string } {
+  const now = new Date();
+  return { from: toIso(new Date(now.getFullYear(), now.getMonth() - 4, 1)), to: toIso(now) };
 }
 
 export function DashboardPage() {
   const { auth, logout } = useAuth();
   const navigate = useNavigate();
-  const todayIso = new Date().toISOString().slice(0, 10);
-  const [from, setFrom] = useState(shiftDate(todayIso, -90));
-  const [to, setTo] = useState(shiftDate(todayIso, 30));
+  const initialRange = useMemo(defaultRange, []);
+  const [from, setFrom] = useState(initialRange.from);
+  const [to, setTo] = useState(initialRange.to);
   const [summary, setSummary] = useState<DashboardSummary | null>(null);
+  const [activity, setActivity] = useState<DashboardActivity | null>(null);
+  const [chronic, setChronic] = useState<ChronicStatusSummary | null>(null);
+  const [filterText, setFilterText] = useState("");
   const [patients, setPatients] = useState<PatientBasic[]>([]);
-  const [ncdGroups, setNcdGroups] = useState<NcdGroup[]>([]);
-  const [tab, setTab] = useState<AppointmentStatus>("on_time");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -47,14 +45,16 @@ export function DashboardPage() {
     setLoading(true);
     setError(null);
     try {
-      const [sum, { patients: list }, { groups }] = await Promise.all([
+      const [sum, act, chr, { patients: list }] = await Promise.all([
         api.getDashboardSummary(auth.idToken, from, to),
+        api.getDashboardActivity(auth.idToken, from, to),
+        api.getChronicStatus(auth.idToken),
         api.listPatients(auth.idToken),
-        api.listNcdGroups(),
       ]);
       setSummary(sum);
+      setActivity(act);
+      setChronic(chr);
       setPatients(list);
-      setNcdGroups(groups);
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) {
         logout();
@@ -72,21 +72,25 @@ export function DashboardPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // จำนวนผู้ป่วยแยกตามกลุ่มโรค NCDs — คำนวณจาก diagnosisCodes ของ visit ล่าสุดของแต่ละคน (ผู้ป่วย 1 คนอยู่ได้หลายกลุ่ม)
-  const groupRows = useMemo(() => {
-    const counts = new Map<string, number>();
-    for (const p of patients) {
-      for (const g of matchNcdGroups(p.diagnosisCodes, ncdGroups)) counts.set(g.id, (counts.get(g.id) ?? 0) + 1);
-    }
-    return ncdGroups.map((g, i) => ({
-      label: g.name,
-      value: counts.get(g.id) ?? 0,
-      color: GROUP_COLORS[i % GROUP_COLORS.length],
-    }));
-  }, [patients, ncdGroups]);
+  // จำนวนผู้ป่วยแยกตามโรค — นับตามทะเบียนโรคเรื้อรัง (clinic_member) ไม่นับผู้ที่เสียชีวิต (ผู้ป่วย 1 คนอยู่ได้หลายโรค)
+  const groupRows = useMemo(
+    () =>
+      (chronic?.diseases ?? []).map((d, i) => ({
+        label: d.name.replace(/^\d+-/, ""),
+        value: d.total,
+        color: GROUP_COLORS[i % GROUP_COLORS.length],
+      })),
+    [chronic]
+  );
 
-  const rows = useMemo(() => (summary?.appointments ?? []).filter((a) => a.status === tab), [summary, tab]);
-  const activeTab = TABS.find((t) => t.status === tab)!;
+  const patientByHn = useMemo(() => new Map(patients.map((p) => [p.hn, p])), [patients]);
+  const visits = useMemo(() => {
+    const all = activity?.visits ?? [];
+    const q = filterText.trim().toLowerCase();
+    if (!q) return all;
+    return all.filter((v) => v.hn.toLowerCase().includes(q) || v.fullName.toLowerCase().includes(q));
+  }, [activity, filterText]);
+  const rangeInvalid = !from || !to || from > to;
 
   return (
     <div>
@@ -96,7 +100,7 @@ export function DashboardPage() {
             📊 Dashboard NCD Clinic
           </h1>
           <p className="section-desc" style={{ margin: 0 }}>
-            สรุปจำนวนผู้ป่วยตามกลุ่มโรค และการมารับบริการตามนัด
+            สรุปผู้ป่วยและการมารับบริการตามช่วงวันที่ที่เลือก
           </p>
         </div>
         <button type="button" className="btn btn-secondary btn-sm" onClick={load} disabled={loading}>
@@ -113,6 +117,37 @@ export function DashboardPage() {
         </div>
       )}
 
+      <div className="card" style={{ marginBottom: "var(--sp-5)" }}>
+        <div style={{ display: "flex", gap: "var(--sp-4)", alignItems: "flex-end", flexWrap: "wrap" }}>
+          <ThaiDatePicker label="ตั้งแต่วันที่" value={from} onChange={setFrom} />
+          <ThaiDatePicker label="ถึงวันที่" value={to} onChange={setTo} />
+          <button type="button" className="btn btn-primary" onClick={load} disabled={loading || rangeInvalid}>
+            แสดงข้อมูล
+          </button>
+          <div style={{ flex: 1, minWidth: 220 }}>
+            <label className="field-label" htmlFor="dash-search">
+              ค้นหา HN / ชื่อ
+            </label>
+            <input
+              id="dash-search"
+              className="input"
+              placeholder="พิมพ์ HN หรือชื่อผู้ป่วยเพื่อกรองรายชื่อ"
+              value={filterText}
+              onChange={(e) => setFilterText(e.target.value)}
+            />
+          </div>
+        </div>
+        {rangeInvalid ? (
+          <p className="text-muted" style={{ marginTop: "var(--sp-2)", color: "var(--risk-critical, #BE123C)" }}>
+            วันที่เริ่มต้นต้องไม่เกินวันที่สิ้นสุด
+          </p>
+        ) : (
+          <p className="text-muted" style={{ marginTop: "var(--sp-2)" }}>
+            ข้อมูลช่วง {formatThaiDate(from)} – {formatThaiDate(to)}
+          </p>
+        )}
+      </div>
+
       <div className="stat-grid-v4" style={{ marginBottom: "var(--sp-5)" }}>
         <StatCard icon="👥" value={summary?.totalPatients ?? "-"} label="ผู้ป่วยทั้งหมด" sublabel="ในระบบขณะนี้" accent="#4F46E5" accentTint="#EEF2FF" />
         <StatCard icon="✅" value={summary?.counts.on_time ?? "-"} label="มาตามนัด" sublabel="ตรงวันนัด" accent="#10B981" accentTint="#ECFDF5" />
@@ -122,6 +157,26 @@ export function DashboardPage() {
 
       <div className="grid-2" style={{ marginBottom: "var(--sp-5)" }}>
         <div className="card">
+          <h2 className="text-h2">จำนวนผู้ป่วยรายเดือน (คน / ครั้ง)</h2>
+          {activity && activity.monthly.length > 0 ? <MonthlyBarChart data={activity.monthly} /> : <p className="text-muted">ยังไม่มีข้อมูล</p>}
+        </div>
+        <div className="card">
+          <h2 className="text-h2">ผู้ป่วยโรคเรื้อรังทั้งหมด แยกตามโรคและสถานะการรักษา</h2>
+          {chronic && chronic.diseases.length > 0 ? <ChronicStatusCard data={chronic} /> : <p className="text-muted">ยังไม่มีข้อมูล</p>}
+        </div>
+      </div>
+
+      <div className="grid-2" style={{ marginBottom: "var(--sp-5)" }}>
+        <div className="card">
+          <h2 className="text-h2">จำนวนที่ซักประวัติ แยกตามเจ้าหน้าที่</h2>
+          <p className="section-desc">เฉพาะผู้ป่วยที่รับบริการที่ห้องตรวจโรคไม่ติดต่อเรื้อรัง (จำนวน visit)</p>
+          {activity && activity.staffHistory.length > 0 ? (
+            <StaffBarList data={activity.staffHistory} />
+          ) : (
+            <p className="text-muted">ไม่มีข้อมูลการซักประวัติในช่วงวันที่เลือก</p>
+          )}
+        </div>
+        <div className="card">
           <h2 className="text-h2">ผู้ป่วยแยกตามกลุ่มโรค NCDs</h2>
           {groupRows.some((g) => g.value > 0) ? (
             <DonutChart data={groupRows.filter((g) => g.value > 0)} />
@@ -129,6 +184,9 @@ export function DashboardPage() {
             <p className="text-muted">ยังไม่มีข้อมูล</p>
           )}
         </div>
+      </div>
+
+      <div style={{ marginBottom: "var(--sp-5)" }}>
         <div className="card">
           <h2 className="text-h2">จำนวนผู้ป่วยรายกลุ่มโรค</h2>
           <div className="table-scroll">
@@ -154,14 +212,14 @@ export function DashboardPage() {
                     <strong>ผู้ป่วยทั้งหมด</strong>
                   </td>
                   <td style={{ textAlign: "right" }}>
-                    <strong>{summary?.totalPatients ?? patients.length}</strong>
+                    <strong>{chronic?.totalPatients ?? "-"}</strong>
                   </td>
                 </tr>
               </tbody>
             </table>
           </div>
           <p className="text-muted" style={{ marginTop: "var(--sp-2)" }}>
-            ผู้ป่วย 1 คนอาจอยู่ได้หลายกลุ่มโรค จึงรวมแล้วอาจมากกว่าจำนวนผู้ป่วยทั้งหมด
+            นับตามทะเบียนโรคเรื้อรัง ไม่นับผู้ที่เสียชีวิต · ผู้ป่วย 1 คนอาจอยู่ได้หลายโรค จึงรวมแล้วอาจมากกว่าจำนวนผู้ป่วยทั้งหมด
           </p>
         </div>
       </div>
@@ -169,72 +227,91 @@ export function DashboardPage() {
       <div className="card">
         <div className="card-title-row">
           <p className="section-eyebrow" style={{ margin: 0 }}>
-            รายชื่อผู้ป่วยตามการมารับบริการเทียบกับวันนัด
+            รายชื่อผู้ป่วยตามการมารับบริการ ({formatThaiDate(from)} – {formatThaiDate(to)})
           </p>
-        </div>
-
-        <div style={{ display: "flex", gap: "var(--sp-3)", alignItems: "flex-end", flexWrap: "wrap", marginBottom: "var(--sp-4)" }}>
-          <div>
-            <label className="field-label">วันนัดตั้งแต่</label>
-            <input className="input" type="date" value={from} max={to} onChange={(e) => setFrom(e.target.value)} />
-          </div>
-          <div>
-            <label className="field-label">ถึง</label>
-            <input className="input" type="date" value={to} min={from} onChange={(e) => setTo(e.target.value)} />
-          </div>
-          <button type="button" className="btn btn-primary btn-sm" onClick={load} disabled={loading || !from || !to}>
-            แสดงข้อมูล
-          </button>
-        </div>
-
-        <div style={{ display: "flex", gap: "var(--sp-2)", flexWrap: "wrap", marginBottom: "var(--sp-4)" }}>
-          {TABS.map((t) => (
-            <button
-              key={t.status}
-              type="button"
-              className={`btn btn-sm ${t.status === tab ? "btn-primary" : "btn-secondary"}`}
-              onClick={() => setTab(t.status)}
-            >
-              {t.label} ({summary?.counts[t.status] ?? 0})
-            </button>
-          ))}
+          <span className="text-muted">{visits.length} ครั้ง · ค่า HbA1c/FBS/BP เป็นค่าล่าสุดของผู้ป่วย</span>
         </div>
 
         {loading && !error && <p className="text-muted">กำลังโหลด...</p>}
-        {!loading && !error && rows.length === 0 && <p className="empty-state">ไม่มีผู้ป่วยในกลุ่ม “{activeTab.label}” ในช่วงวันที่เลือก</p>}
+        {!loading && !error && visits.length === 0 && <p className="empty-state">ไม่มีผู้ป่วยมารับบริการในช่วงวันที่เลือก</p>}
 
-        {!loading && rows.length > 0 && (
-          <div className="table-scroll">
+        {!loading && visits.length > 0 && (
+          <div className="table-scroll" style={{ maxHeight: 480, overflowY: "auto" }}>
             <table className="data-table">
               <thead>
                 <tr>
                   <th>ผู้ป่วย</th>
-                  <th>คลินิก</th>
-                  <th>วันนัด</th>
-                  <th>วันที่มาจริง</th>
-                  <th>สถานะ</th>
+                  <th>โรค</th>
+                  <th>วันที่รับบริการ</th>
+                  <th>ตรวจสุขภาพ</th>
+                  <th>HbA1c ล่าสุด / ก่อนหน้า</th>
                 </tr>
               </thead>
               <tbody>
-                {rows.map((a, i) => (
-                  <tr key={`${a.hn}-${a.appointmentDate}-${i}`}>
+                {visits.map((v) => {
+                  const pt = patientByHn.get(v.hn);
+                  const risk = pt ? patientCardRiskTone(pt) : "neutral";
+                  return (
+                  <tr key={v.vn}>
                     <td>
-                      <Link
-                        className="view-link"
-                        to={`/patients/${encodeURIComponent(a.hn)}${a.actualVn ? `?vn=${encodeURIComponent(a.actualVn)}` : ""}`}
-                      >
-                        {a.fullName || "(ไม่มีชื่อ)"}
+                      <Link className="view-link" to={`/patients/${encodeURIComponent(v.hn)}?vn=${encodeURIComponent(v.vn)}`}>
+                        {v.fullName || "(ไม่มีชื่อ)"}
                       </Link>
-                      <div className="text-muted">HN {a.hn}</div>
+                      <div className="text-muted">
+                        HN {v.hn}
+                        {risk && (
+                          <span className={`badge ${risk === "critical" ? "badge-risk-critical" : "badge-risk-safe"}`} style={{ marginLeft: 8 }}>
+                            เสี่ยง {risk === "critical" ? "สูงมาก" : "ต่ำ"}
+                          </span>
+                        )}
+                      </div>
                     </td>
-                    <td>{a.clinics.length > 0 ? a.clinics.join(", ") : "-"}</td>
-                    <td>{a.appointmentDate}</td>
-                    <td>{a.actualDate ?? "-"}</td>
                     <td>
-                      <span className={activeTab.pill}>{diffLabel(a.status, a.daysDiff) === "-" ? activeTab.label : diffLabel(a.status, a.daysDiff)}</span>
+                      <div>{v.clinics.length > 0 ? v.clinics.map(clinicShortName).join(", ") : "-"}</div>
+                      {pt && (
+                        <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 4 }}>
+                          <span className={`val-chip ${pt.hba1c ? classifyLabValue(pt.hba1c.value, pt.hba1c.normalRange) : "neutral"}`}>
+                            HbA1c <strong>{pt.hba1c ? `${pt.hba1c.value}%` : "-"}</strong>
+                          </span>
+                          <span className={`val-chip ${pt.fbs ? classifyLabValue(pt.fbs.value, pt.fbs.normalRange) : "neutral"}`}>
+                            FBS <strong>{pt.fbs?.value ?? "-"}</strong>
+                          </span>
+                          <span className={`val-chip ${classifyBp(pt.bpSystolic, pt.bpDiastolic)}`}>
+                            BP{" "}
+                            <strong>
+                              {pt.bpSystolic ?? "-"}/{pt.bpDiastolic ?? "-"}
+                            </strong>
+                          </span>
+                        </div>
+                      )}
+                    </td>
+                    <td>{formatThaiDate(v.visitDate)}</td>
+                    <td>{v.checkupDate ? <span className="status-pill approved">{formatThaiDate(v.checkupDate)}</span> : "-"}</td>
+                    <td>
+                      {v.hba1cLatest ? (
+                        <>
+                          <div>
+                            <span className="text-muted">ล่าสุด </span>
+                            {formatThaiDate(v.hba1cLatest.date)} <strong>({v.hba1cLatest.value}%)</strong>
+                          </div>
+                          <div>
+                            <span className="text-muted">ก่อนหน้า </span>
+                            {v.hba1cPrevious ? (
+                              <>
+                                {formatThaiDate(v.hba1cPrevious.date)} <strong>({v.hba1cPrevious.value}%)</strong>
+                              </>
+                            ) : (
+                              "-"
+                            )}
+                          </div>
+                        </>
+                      ) : (
+                        "-"
+                      )}
                     </td>
                   </tr>
-                ))}
+                  );
+                })}
               </tbody>
             </table>
           </div>

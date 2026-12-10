@@ -301,8 +301,8 @@ export function PatientDetailPage() {
   if (notFound) {
     return (
       <div>
-        <Link to="/patients" className="back-link">
-          ← กลับหน้ารายชื่อ
+        <Link to="/" className="back-link">
+          ← กลับหน้า Dashboard
         </Link>
         <div className="card">
           <div className="callout callout-critical">
@@ -320,8 +320,8 @@ export function PatientDetailPage() {
   if (connectionError) {
     return (
       <div>
-        <Link to="/patients" className="back-link">
-          ← กลับหน้ารายชื่อ
+        <Link to="/" className="back-link">
+          ← กลับหน้า Dashboard
         </Link>
         <div className="card">
           <div className="status-banner error">{connectionError}</div>
@@ -342,8 +342,8 @@ export function PatientDetailPage() {
 
   return (
     <div>
-      <Link to="/patients" className="back-link">
-        ← กลับหน้ารายชื่อ
+      <Link to="/" className="back-link">
+        ← กลับหน้า Dashboard
       </Link>
 
       <div className="patient-header-v4" style={{ marginBottom: "var(--sp-5)" }}>
