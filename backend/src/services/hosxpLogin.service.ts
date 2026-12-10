@@ -3,7 +3,13 @@ import * as admin from "firebase-admin";
 import { User, upsertUser, findUserByHosxpUsername } from "../repositories/users.repository";
 import { createLoginSession } from "../repositories/loginSessions.repository";
 import { findHosxpUser } from "../repositories/hosxpUsers.repository";
-import { AuthError, ValidationError } from "./emailPasswordAuth.service";
+import {
+  AuthError,
+  ValidationError,
+  MAX_FAILED_ATTEMPTS,
+  LOCK_DURATION_MINUTES,
+} from "./emailPasswordAuth.service";
+import { getActiveLock, recordFailure, clearAttempts } from "../repositories/hosxpLoginAttempts.repository";
 
 /**
  * OP-03 เข้าสู่ระบบด้วยบัญชี HOSXP (ฟีเจอร์ 7, FR-12/NFR-01) — ตรวจ username/password กับตาราง opduser
@@ -48,6 +54,11 @@ export async function loginWithHosxp(username: unknown, password: unknown): Prom
   }
   const loginname = username.trim();
 
+  // ตรวจล็อกก่อนแตะฐานข้อมูล HOSXP (ไม่นับ attempt ซ้ำระหว่างล็อก) — ใช้นโยบายเดียวกับ email/password (NFR-09)
+  if (await getActiveLock(loginname)) {
+    throw new AuthError("บัญชีนี้ถูกล็อกชั่วคราวจากการพยายาม login ผิดหลายครั้ง กรุณาลองใหม่ภายหลัง");
+  }
+
   let row;
   try {
     row = await findHosxpUser(loginname);
@@ -57,8 +68,12 @@ export async function loginWithHosxp(username: unknown, password: unknown): Prom
   }
 
   if (!row || !safeEqual(row.passweb, md5(password))) {
+    if (await recordFailure(loginname, MAX_FAILED_ATTEMPTS, LOCK_DURATION_MINUTES)) {
+      throw new AuthError("พยายาม login ผิดครบจำนวนครั้งที่กำหนด บัญชีถูกล็อกชั่วคราว กรุณาลองใหม่ภายหลัง");
+    }
     throw new AuthError("Username หรือ Password ของ HOSXP ไม่ถูกต้อง");
   }
+  await clearAttempts(loginname);
   if (row.account_disable === "Y") {
     throw new AuthError("บัญชี HOSXP นี้ถูกปิดการใช้งาน");
   }

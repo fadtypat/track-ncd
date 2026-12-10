@@ -24,8 +24,8 @@ export class AuthError extends Error {}
  * api-spec.md/db-spec.md (ลำดับตรวจสอบ, เงื่อนไข reset counter)
  */
 const MIN_PASSWORD_LENGTH = 8;
-const MAX_FAILED_ATTEMPTS = 5;
-const LOCK_DURATION_MINUTES = 15;
+export const MAX_FAILED_ATTEMPTS = 5;
+export const LOCK_DURATION_MINUTES = 15;
 
 function validatePasswordPolicy(password: string): void {
   if (

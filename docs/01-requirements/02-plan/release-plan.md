@@ -66,7 +66,7 @@ demo) สามารถทำได้โดยไม่กระทบคว�
 
 ## สถานะ implement ณ 2026-12-10
 
-- Phase 1: Provider ID login (OP-01/02) และ HOSXP login (OP-03) implement แล้ว (HOSXP ยังไม่มี brute-force lockout,
+- Phase 1: Provider ID login (OP-01/02) และ HOSXP login (OP-03) implement แล้ว (HOSXP มี brute-force lockout แล้วเมื่อ 2026-12-10,
   Provider ID ยังไม่ได้ทดสอบกับบริการจริง) และมีหน้าตั้งค่าระบบสำหรับผู้ดูแลระบบแล้ว
 - Phase 2: ไม่มีงานมอบ/เพิกถอนสิทธิ์รายผู้ป่วยแล้ว (โค้ดถูกลบ)
 - Phase 6: implement แล้วบางส่วน — ดู [[../03-task/phase-6-email-password-account-approval-superuser-tasks|งานย่อย phase 6]]
