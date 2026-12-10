@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { api, ApiError } from "../api/client";
-import type { NcdGroup, NcdRiskAssessment, PatientDetail, VisitDetail } from "../api/types";
+import type { AppointmentStatus, NcdGroup, NcdRiskAssessment, PatientAppointment, PatientDetail, VisitDetail } from "../api/types";
 import { useAuth } from "../auth/AuthContext";
 import { HnLookup } from "../components/HnLookup";
 import { MockBadge } from "../components/MockBadge";
@@ -10,24 +10,81 @@ import { LEVEL_BG, LEVEL_LABEL, NcdRiskPanel } from "../components/NcdRiskPanel"
 import { Sparkline } from "../components/Sparkline";
 import { matchNcdGroups } from "../lib/icd10";
 import { buildLabTrendRows, trendArrow } from "../lib/labTrend";
-import { mockAppointmentHistoryFor, mockMedicationsFor, mockVitalsFor } from "../lib/mockDemo";
+import { mockMedicationsFor, mockVitalsFor } from "../lib/mockDemo";
 
-function AppointmentHistory({ hn, latestVisitDate }: { hn: string; latestVisitDate: string | null }) {
-  const items = useMemo(() => mockAppointmentHistoryFor(hn, latestVisitDate), [hn, latestVisitDate]);
+const APPOINTMENT_STATUS: Record<AppointmentStatus, { label: string; className: string }> = {
+  on_time: { label: "มาตามนัด", className: "status-pill approved" },
+  early: { label: "มาก่อนนัด", className: "status-pill pending" },
+  late: { label: "มาหลังนัด", className: "status-pill revoked" },
+  upcoming: { label: "ยังไม่ถึงนัด", className: "status-pill pending" },
+  missed: { label: "ขาดนัด", className: "status-pill revoked" },
+};
+
+const APPOINTMENT_PREVIEW_COUNT = 3;
+const APPOINTMENT_MAX_SHOWN = 10;
+
+/** ประวัติการนัดหมายจริงจากตาราง oapp เทียบกับ visit จริงครั้งแรกหลังออกนัด */
+function AppointmentHistory({ hn, token }: { hn: string; token: string }) {
+  const [items, setItems] = useState<PatientAppointment[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [expanded, setExpanded] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    api
+      .getPatientAppointments(hn, token)
+      .then((res) => !cancelled && setItems(res.appointments))
+      .catch((err) => !cancelled && setError(err instanceof ApiError ? err.message : "โหลดประวัติการนัดหมายไม่สำเร็จ"));
+    return () => {
+      cancelled = true;
+    };
+  }, [hn, token]);
+
+  if (error) return <div className="status-banner error">{error}</div>;
+  if (!items) return <p className="text-muted">กำลังโหลด...</p>;
   if (items.length === 0) return <p className="empty-state">ไม่มีข้อมูลนัดหมาย</p>;
+  const limited = items.slice(0, APPOINTMENT_MAX_SHOWN);
+  const visible = expanded ? limited : limited.slice(0, APPOINTMENT_PREVIEW_COUNT);
+  const hiddenCount = limited.length - APPOINTMENT_PREVIEW_COUNT;
   return (
     <div className="mock-list">
-      {items.map((item, i) => (
-        <div className="mock-list-item" key={i}>
-          <div>
-            <div className="mli-title">{item.date}</div>
-            <div className="mli-meta">{item.clinic}</div>
+      {visible.map((item, i) => {
+        const s = APPOINTMENT_STATUS[item.status];
+        const diff =
+          item.daysDiff === null || item.daysDiff === 0
+            ? ""
+            : item.daysDiff < 0
+              ? ` (ก่อนนัด ${Math.abs(item.daysDiff)} วัน)`
+              : ` (หลังนัด ${item.daysDiff} วัน)`;
+        return (
+          <div className="mock-list-item" key={`${item.appointmentDate}-${i}`}>
+            <div>
+              <div className="mli-title">นัด {item.appointmentDate}</div>
+              <div className="mli-meta">
+                ออกนัดเมื่อ {item.madeDate ?? "-"} · มาจริง {item.actualDate ?? "-"}
+                {diff}
+              </div>
+            </div>
+            <span className={s.className}>{s.label}</span>
           </div>
-          <span className={item.status === "attended" ? "status-pill approved" : "status-pill pending"}>
-            {item.status === "attended" ? "มาตามนัด" : "นัดหมาย"}
-          </span>
-        </div>
-      ))}
+        );
+      })}
+      {hiddenCount > 0 && (
+        <button
+          type="button"
+          className="btn btn-secondary btn-sm"
+          style={{ alignSelf: "center" }}
+          aria-expanded={expanded}
+          onClick={() => setExpanded((v) => !v)}
+        >
+          {expanded ? "▲ ย่อรายการ" : `▼ ดูเพิ่มอีก ${hiddenCount} รายการ`}
+        </button>
+      )}
+      {items.length > APPOINTMENT_MAX_SHOWN && (
+        <p className="text-muted" style={{ textAlign: "center", margin: 0 }}>
+          แสดงสูงสุด {APPOINTMENT_MAX_SHOWN} รายการล่าสุด จากทั้งหมด {items.length} รายการ
+        </p>
+      )}
     </div>
   );
 }
@@ -375,9 +432,9 @@ export function PatientDetailPage() {
 
       <div className="card">
         <h2 className="text-h1">
-          ประวัติการนัดหมาย <MockBadge inline />
+          ประวัติการนัดหมาย
         </h2>
-        <AppointmentHistory hn={patient.hn} latestVisitDate={patient.visits[0]?.date ?? null} />
+        {auth && <AppointmentHistory hn={patient.hn} token={auth.idToken} />}
       </div>
     </div>
   );

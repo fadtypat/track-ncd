@@ -270,3 +270,12 @@ export interface NcdCriteriaSetSummary {
   };
   notes: { topic: string; noteTh: string }[];
 }
+
+export interface PatientAppointment {
+  appointmentDate: string;
+  madeDate: string | null;
+  actualDate: string | null;
+  actualVn: string | null;
+  daysDiff: number | null;
+  status: AppointmentStatus;
+}
