@@ -254,7 +254,7 @@ h1.text-display, .text-display { font-size: var(--text-display); font-weight: 70
   box-shadow: var(--shadow-card);
 }
 .card + .card { margin-top: var(--sp-6); }
-.grid-2 > .card + .card, .grid-3 > .card + .card { margin-top: 0; }
+.grid-2 > .card + .card, .grid-3 > .card + .card, .patient-grid > .card + .card { margin-top: 0; }
 
 .hero-card {
   background: var(--surface);
@@ -653,3 +653,19 @@ h1.text-display, .text-display { font-size: var(--text-display); font-weight: 70
 }
 .mock-list-item .mli-title { font-weight: 600; }
 .mock-list-item .mli-meta { color: var(--text-tertiary); font-size: 0.8125rem; }
+
+.thai-cal { position: relative; }
+.thai-cal-trigger { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); min-width: 180px; cursor: pointer; text-align: left; }
+.thai-cal-pop { position: absolute; z-index: 20; top: 100%; left: 0; margin-top: var(--sp-1); width: 300px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-control); box-shadow: 0 8px 24px rgba(15, 23, 42, 0.16); padding: var(--sp-3); }
+.thai-cal-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-1); margin-bottom: var(--sp-2); }
+.thai-cal-title { flex: 1; text-align: center; font-size: var(--text-meta); }
+.thai-cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; text-align: center; }
+.thai-cal-dow { font-size: var(--text-label); color: var(--text-tertiary); font-weight: 600; padding: 4px 0; }
+.thai-cal-day { border: 0; background: transparent; border-radius: 6px; padding: 6px 0; font-family: inherit; font-size: var(--text-meta); color: var(--text-primary); cursor: pointer; }
+.thai-cal-day:hover { background: var(--surface-subtle); }
+.thai-cal-day.today { outline: 1px solid var(--primary); }
+.thai-cal-day.selected { background: var(--primary); color: #fff; font-weight: 600; }
+.val-chip { display: inline-flex; gap: 4px; align-items: baseline; border: 1px solid; border-radius: 999px; padding: 1px 10px; font-size: var(--text-label); white-space: nowrap; }
+.val-chip.safe { background: var(--lab-safe-bg); color: var(--lab-safe); border-color: var(--lab-safe-border); }
+.val-chip.critical { background: var(--lab-critical-bg); color: var(--lab-critical); border-color: var(--lab-critical-border); }
+.val-chip.neutral { background: var(--surface-subtle); color: var(--text-tertiary); border-color: var(--border); }

@@ -279,3 +279,49 @@ export interface PatientAppointment {
   daysDiff: number | null;
   status: AppointmentStatus;
 }
+
+export interface MonthlyActivity {
+  month: string;
+  patients: number;
+  visits: number;
+}
+
+export interface StaffHistoryCount {
+  staff: string;
+  visits: number;
+}
+
+export interface ServiceVisit {
+  vn: string;
+  hn: string;
+  fullName: string;
+  clinics: string[];
+  visitDate: string;
+  checkupDate: string | null;
+  checkupForm: string | null;
+  hba1cLatest: { date: string; value: string } | null;
+  hba1cPrevious: { date: string; value: string } | null;
+}
+
+export interface DashboardActivity {
+  from: string;
+  to: string;
+  historyDepcode: string;
+  monthly: MonthlyActivity[];
+  staffHistory: StaffHistoryCount[];
+  visits: ServiceVisit[];
+}
+
+export interface ChronicDiseaseStatus {
+  clinic: string;
+  name: string;
+  total: number;
+  treating: number;
+  others: { status: string; count: number }[];
+}
+
+export interface ChronicStatusSummary {
+  totalPatients: number;
+  treatingPatients: number;
+  diseases: ChronicDiseaseStatus[];
+}

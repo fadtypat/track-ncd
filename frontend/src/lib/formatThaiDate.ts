@@ -9,3 +9,16 @@ export function formatThaiDate(date: string | null | undefined): string {
   if (!month) return date;
   return `${Number(m[3])} ${month} ${Number(m[1]) + 543}`;
 }
+
+export const THAI_MONTHS_FULL = [
+  "มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน",
+  "กรกฎาคม", "สิงหาคม", "กันยายน", "ตุลาคม", "พฤศจิกายน", "ธันวาคม",
+];
+
+/** แปลงเดือน "YYYY-MM" (ค.ศ.) เป็น "เดือนย่อ ปี พ.ศ." เช่น 2026-11 → พ.ย. 2569 */
+export function formatThaiMonth(month: string): string {
+  const m = /^(\d{4})-(\d{2})$/.exec(month);
+  if (!m) return month;
+  const name = THAI_MONTHS[Number(m[2]) - 1];
+  return name ? `${name} ${Number(m[1]) + 543}` : month;
+}
