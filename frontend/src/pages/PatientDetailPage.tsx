@@ -5,6 +5,7 @@ import type { NcdGroup, NcdRiskAssessment, PatientDetail, VisitDetail } from "..
 import { useAuth } from "../auth/AuthContext";
 import { HnLookup } from "../components/HnLookup";
 import { MockBadge } from "../components/MockBadge";
+import { ScreeningPanel } from "../components/ScreeningPanel";
 import { LEVEL_BG, LEVEL_LABEL, NcdRiskPanel } from "../components/NcdRiskPanel";
 import { Sparkline } from "../components/Sparkline";
 import { matchNcdGroups } from "../lib/icd10";
@@ -346,6 +347,8 @@ export function PatientDetailPage() {
         <h2 className="text-h1">ผลการตรวจทางห้องปฏิบัติการ (3 ครั้งล่าสุด)</h2>
         <LabTrendTable visits={patient.visits} />
       </div>
+
+      <ScreeningPanel screenings={patient.screenings} isDiabetic={allDiagnosisCodes.some((c) => /^E1[0-4]/i.test(c))} />
 
       <NcdRiskPanel assessment={risk} loading={riskLoading} error={riskError} />
 
