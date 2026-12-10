@@ -10,6 +10,7 @@ import { LEVEL_BG, LEVEL_LABEL, NcdRiskPanel } from "../components/NcdRiskPanel"
 import { Sparkline } from "../components/Sparkline";
 import { matchNcdGroups } from "../lib/icd10";
 import { buildLabTrendRows, trendArrow } from "../lib/labTrend";
+import { formatThaiDate } from "../lib/formatThaiDate";
 import { mockMedicationsFor, mockVitalsFor } from "../lib/mockDemo";
 
 const APPOINTMENT_STATUS: Record<AppointmentStatus, { label: string; className: string }> = {
@@ -59,9 +60,9 @@ function AppointmentHistory({ hn, token }: { hn: string; token: string }) {
         return (
           <div className="mock-list-item" key={`${item.appointmentDate}-${i}`}>
             <div>
-              <div className="mli-title">นัด {item.appointmentDate}</div>
+              <div className="mli-title">นัด {formatThaiDate(item.appointmentDate)}</div>
               <div className="mli-meta">
-                ออกนัดเมื่อ {item.madeDate ?? "-"} · มาจริง {item.actualDate ?? "-"}
+                ออกนัดเมื่อ {formatThaiDate(item.madeDate)} · มาจริง {formatThaiDate(item.actualDate)}
                 {diff}
               </div>
             </div>
@@ -143,7 +144,7 @@ function VisitPanel({ visit, hn }: { visit: VisitDetail; hn: string }) {
           </div>
           <div className="kv-row">
             <span>วันที่</span>
-            <span>{visit.date ?? "-"}</span>
+            <span>{formatThaiDate(visit.date)}</span>
           </div>
         </div>
 
@@ -187,7 +188,7 @@ function LabTrendTable({ visits }: { visits: VisitDetail[] }) {
           <tr>
             <th>ผล Lab</th>
             {visits.map((v, i) => (
-              <th key={v.vn}>{i === 0 ? "ล่าสุด" : v.date ?? v.vn}</th>
+              <th key={v.vn}>{i === 0 ? "ล่าสุด" : v.date ? formatThaiDate(v.date) : v.vn}</th>
             ))}
             <th>แนวโน้ม</th>
           </tr>
@@ -391,7 +392,7 @@ export function PatientDetailPage() {
                   onClick={() => setActiveVn(visit.vn)}
                 >
                   <span className="vt-title">{i === 0 ? "Current" : `Visit ${patient.visits.length - i}`}</span>
-                  <span className="vt-date">{visit.date ?? "-"}</span>
+                  <span className="vt-date">{formatThaiDate(visit.date)}</span>
                 </button>
               ))}
             </div>
@@ -409,32 +410,27 @@ export function PatientDetailPage() {
 
       <NcdRiskPanel assessment={risk} loading={riskLoading} error={riskError} />
 
-      <div style={{ marginBottom: "var(--sp-5)" }}>
-        <div>
-          <div className="card">
-            <h2 className="text-h2">โรคเรื้อรังที่ได้รับการวินิจฉัย</h2>
-            {matchedGroups.length === 0 ? (
-              <p className="empty-state">ไม่พบกลุ่มโรค NCDs ที่ตรงกับรหัสวินิจฉัยที่มี</p>
-            ) : (
-              matchedGroups.map((g) => (
-                <div className="dx-row" key={g.id}>
-                  <span>
-                    <span className="icd-chip">{g.icd10Range.split("-")[0]}</span>
-                    {g.name}
-                  </span>
-                  <span className="text-muted">พบในประวัติ 3 visit ล่าสุด</span>
-                </div>
-              ))
-            )}
-          </div>
+      <div className="grid-2" style={{ alignItems: "start", marginBottom: "var(--sp-5)" }}>
+        <div className="card">
+          <h2 className="text-h2">โรคเรื้อรังที่ได้รับการวินิจฉัย</h2>
+          {matchedGroups.length === 0 ? (
+            <p className="empty-state">ไม่พบกลุ่มโรค NCDs ที่ตรงกับรหัสวินิจฉัยที่มี</p>
+          ) : (
+            matchedGroups.map((g) => (
+              <div className="dx-row" key={g.id}>
+                <span>
+                  <span className="icd-chip">{g.icd10Range.split("-")[0]}</span>
+                  {g.name}
+                </span>
+              </div>
+            ))
+          )}
         </div>
-      </div>
 
-      <div className="card">
-        <h2 className="text-h1">
-          ประวัติการนัดหมาย
-        </h2>
-        {auth && <AppointmentHistory hn={patient.hn} token={auth.idToken} />}
+        <div className="card">
+          <h2 className="text-h2">ประวัติการนัดหมาย</h2>
+          {auth && <AppointmentHistory hn={patient.hn} token={auth.idToken} />}
+        </div>
       </div>
     </div>
   );
