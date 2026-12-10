@@ -23,7 +23,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <Link to="/" className="brand-v4">
           <span className="brand-icon">🩺</span>
           <span>
-            <div className="brand-name">NCD Clinic</div>
+            <div className="brand-name">Track NCD</div>
             <div className="brand-eyebrow">HosXP Integration</div>
           </span>
         </Link>

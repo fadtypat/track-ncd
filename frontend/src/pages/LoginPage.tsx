@@ -70,7 +70,7 @@ export function LoginPage() {
   return (
     <div className="login-wrap">
       <div className="card">
-        <p className="eyebrow">NCDs Clinic</p>
+        <p className="eyebrow">Track NCD</p>
         <h1 className="text-h1">เข้าสู่ระบบ</h1>
         <p className="section-desc">ระบบแสดงประวัติการรักษา &amp; วิเคราะห์โรคแทรกซ้อน NCDs</p>
 
