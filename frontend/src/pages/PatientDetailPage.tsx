@@ -410,7 +410,7 @@ export function PatientDetailPage() {
 
       <NcdRiskPanel assessment={risk} loading={riskLoading} error={riskError} />
 
-      <div className="grid-2" style={{ alignItems: "start", marginBottom: "var(--sp-5)" }}>
+      <div className="grid-2" style={{ marginBottom: "var(--sp-5)" }}>
         <div className="card">
           <h2 className="text-h2">โรคเรื้อรังที่ได้รับการวินิจฉัย</h2>
           {matchedGroups.length === 0 ? (
