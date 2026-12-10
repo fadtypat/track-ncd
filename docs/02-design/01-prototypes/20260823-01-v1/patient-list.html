@@ -12,7 +12,7 @@
   <strong>Prototype v1</strong>
   <a href="index.html">← สารบัญทุกหน้าจอ</a>
   <span>หน้านี้: Dashboard/รายชื่อผู้ป่วย (Journey 1 — จุดเริ่มต้น)</span>
-  <span class="proto-covers">ครอบคลุม: FR-01, FR-10 (บางส่วน), FR-14, NFR-02 (บางส่วน — login gate เท่านั้น ยังไม่กรองตาม PatientAccessGrant), NFR-08</span>
+  <span class="proto-covers">ครอบคลุม: FR-01, FR-10 (บางส่วน), FR-14, FR-20 (ก), NFR-02 (login gate ตามบทบาท/สถานะบัญชี), NFR-08</span>
 </div>
 
 <div class="container">
@@ -93,7 +93,7 @@
 var PATIENTS_API = 'http://localhost:8080/patients';
 
 /* ต้อง login ก่อนถึงจะเห็นหน้านี้ได้ (ปิดช่องโหว่ที่เคยเปิดสาธารณะไม่ต้อง login) — ยังไม่กรองตาม
-   PatientAccessGrant ของผู้ใช้แต่ละคน (ยืนยันแล้วว่าเป็นขอบเขตที่ต้องการแค่นี้ก่อน) */
+   สิทธิ์รายผู้ป่วย (ไม่มีกลไกมอบสิทธิ์รายผู้ป่วยอีกแล้ว ตั้งแต่ 2026-12-10 — การเข้าถึงตัดสินที่บทบาท+สถานะบัญชีเท่านั้น) */
 function getSession() {
   try { return JSON.parse(localStorage.getItem('ncdSession') || 'null'); } catch (e) { return null; }
 }

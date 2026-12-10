@@ -7,8 +7,7 @@ type LoginTab = "provider" | "hosxp" | "email";
 
 /**
  * ฟีเจอร์ 7: Provider ID ทำงานได้จริง (OP-01/OP-02) เมื่อ admin เปิดใช้และตั้งค่า Health ID ที่หน้า
- * "ตั้งค่าระบบ" แล้ว — ถ้ายังไม่เปิดจะแสดงข้อความ "ยังไม่เปิดให้บริการ"; แท็บ HosXP (OP-03) ยังเป็น
- * placeholder เพราะ backend ยังไม่ implement; Email/Password (ฟีเจอร์ 8) ใช้ได้ตามปกติ
+ * "ตั้งค่าระบบ" แล้ว — ถ้ายังไม่เปิดจะแสดงข้อความ "ยังไม่เปิดให้บริการ"; แท็บ HosXP (OP-03) ใช้งานได้จริง; Email/Password (ฟีเจอร์ 8) ใช้ได้ตามปกติ
  */
 export function LoginPage() {
   const [tab, setTab] = useState<LoginTab>("email");
@@ -16,6 +15,8 @@ export function LoginPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [hosxpUser, setHosxpUser] = useState("");
+  const [hosxpPass, setHosxpPass] = useState("");
   const [providerEnabled, setProviderEnabled] = useState(false);
   const { login } = useAuth();
   const navigate = useNavigate();
@@ -32,6 +33,21 @@ export function LoginPage() {
       window.location.href = authorizeUrl;
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "เริ่มเข้าสู่ระบบด้วย Provider ID ไม่สำเร็จ");
+      setLoading(false);
+    }
+  }
+
+  async function handleHosxpLogin(event: FormEvent) {
+    event.preventDefault();
+    setError(null);
+    setLoading(true);
+    try {
+      const r = await api.loginWithHosxp(hosxpUser, hosxpPass);
+      login({ idToken: r.idToken, userId: r.userId, email: r.email });
+      navigate("/", { replace: true });
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "เข้าสู่ระบบด้วย HOSXP ไม่สำเร็จ กรุณาลองใหม่");
+    } finally {
       setLoading(false);
     }
   }
@@ -93,13 +109,24 @@ export function LoginPage() {
         )}
 
         {tab === "hosxp" && (
-          <div className="callout callout-note">
-            <h3>ยังไม่เปิดให้บริการ</h3>
-            <p>
-              ช่องทางเข้าสู่ระบบด้วยบัญชี HosXP ยังอยู่ระหว่างพัฒนา กรุณาเข้าสู่ระบบด้วย Email/Password
-              แทนในระหว่างนี้
-            </p>
-          </div>
+          <form onSubmit={handleHosxpLogin}>
+            {error && <div className="status-banner error">{error}</div>}
+            <div className="field">
+              <label className="field-label" htmlFor="hosxp-user">
+                Username HOSXP
+              </label>
+              <input id="hosxp-user" className="input" required value={hosxpUser} onChange={(e) => setHosxpUser(e.target.value)} autoComplete="username" />
+            </div>
+            <div className="field">
+              <label className="field-label" htmlFor="hosxp-pass">
+                Password HOSXP
+              </label>
+              <input id="hosxp-pass" className="input" type="password" required value={hosxpPass} onChange={(e) => setHosxpPass(e.target.value)} autoComplete="current-password" />
+            </div>
+            <button type="submit" className="btn btn-primary btn-block" disabled={loading}>
+              {loading ? "กำลังเข้าสู่ระบบ..." : "เข้าสู่ระบบด้วย HOSXP"}
+            </button>
+          </form>
         )}
 
         {tab === "email" && (

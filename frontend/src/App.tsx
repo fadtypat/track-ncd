@@ -7,7 +7,6 @@ import { DashboardPage } from "./pages/DashboardPage";
 import { PatientDetailPage } from "./pages/PatientDetailPage";
 import { ClinicalCriteriaPage } from "./pages/ClinicalCriteriaPage";
 import { NcdCriteriaCertificationPage } from "./pages/NcdCriteriaCertificationPage";
-import { AccessManagementPage } from "./pages/AccessManagementPage";
 import { AdminAccountApprovalPage } from "./pages/AdminAccountApprovalPage";
 import { SettingsPage } from "./pages/SettingsPage";
 import { ProviderCallbackPage } from "./pages/ProviderCallbackPage";
@@ -49,16 +48,6 @@ export default function App() {
           <ProtectedRoute>
             <AppShell>
               <NcdCriteriaCertificationPage />
-            </AppShell>
-          </ProtectedRoute>
-        }
-      />
-      <Route
-        path="/access-management"
-        element={
-          <ProtectedRoute>
-            <AppShell>
-              <AccessManagementPage />
             </AppShell>
           </ProtectedRoute>
         }

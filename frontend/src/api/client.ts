@@ -10,7 +10,6 @@ import type {
   LoginResult,
   NcdGroup,
   NcdRiskAssessment,
-  PatientAccessGrant,
   PatientBasic,
   PatientDetail,
   PendingAccount,
@@ -70,6 +69,10 @@ export const api = {
 
   completeProviderLogin: (code: string, state: string) =>
     request<ProviderLoginResult>("/auth/providerid/callback", { method: "POST", body: JSON.stringify({ code, state }) }),
+
+  // HOSXP (OP-03, ฟีเจอร์ 7)
+  loginWithHosxp: (username: string, password: string) =>
+    request<ProviderLoginResult>("/auth/hosxp/login", { method: "POST", body: JSON.stringify({ username, password }) }),
 
   // ตั้งค่าระบบ (เฉพาะ admin)
   getSettings: (token: string) => request<SettingsView>("/admin/settings", {}, token),
@@ -141,22 +144,6 @@ export const api = {
       method: "POST",
       body: JSON.stringify(body),
     }),
-
-  // Access Management (OP-12/13/14)
-  listAccessGrants: (token: string) => request<{ grants: PatientAccessGrant[] }>("/access-grants", {}, token),
-
-  createAccessGrant: (token: string, body: { granteeEmail: string; patientHN: string; scope: string }) =>
-    request<PatientAccessGrant>("/access-grants", { method: "POST", body: JSON.stringify(body) }, token),
-
-  updateAccessGrantScope: (token: string, grantId: string, scope: string) =>
-    request<PatientAccessGrant>(
-      `/access-grants/${encodeURIComponent(grantId)}`,
-      { method: "PUT", body: JSON.stringify({ scope }) },
-      token
-    ),
-
-  revokeAccessGrant: (token: string, grantId: string) =>
-    request<PatientAccessGrant>(`/access-grants/${encodeURIComponent(grantId)}/revoke`, { method: "POST" }, token),
 
   // Admin account approval (OP-17/OP-18, ฟีเจอร์ 8/9 — เฉพาะบทบาท admin เท่านั้น, requireAdmin ฝั่ง backend)
   listPendingAccounts: (token: string) =>

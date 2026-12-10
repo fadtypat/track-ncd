@@ -14,11 +14,10 @@ Clickable HTML Prototype เวอร์ชันแรกของ [[../../../0
 | `register.html`              | Journey 4 — สมัครสมาชิก                     | ฟีเจอร์ 8                                       | FR-17, FR-18, NFR-09 |
 | `admin-account-approval.html` | Journey 5 — ผู้ดูแลระบบอนุมัติ/ปฏิเสธบัญชี  | ฟีเจอร์ 8                                       | FR-19 |
 | `patient-list.html`          | Journey 1 (จุดเริ่มต้น)                     | ฟีเจอร์ 1 (บางส่วน)                             | FR-01, FR-10, FR-14, NFR-08 |
-| `patient-detail-risk.html`   | Journey 1 — branch พบความเสี่ยง (node L)    | ฟีเจอร์ 2, 3, 4, 5                              | FR-02–FR-09, FR-10, FR-15, NFR-01, NFR-03, NFR-05, NFR-08 |
-| `patient-detail-normal.html` | Journey 1 — branch ไม่พบความเสี่ยง (node M) | ฟีเจอร์ 2, 3, 4, 5                              | FR-02–FR-09, FR-10, NFR-01, NFR-03, NFR-05, NFR-08 |
-| `access-denied.html`         | Journey 1 — branch ไม่มีสิทธิ์ (node C)     | ฟีเจอร์ 6                                       | NFR-02 |
-| `access-management.html`     | Journey 1 (cross-cutting, ไม่ผูก node เดียว) | ฟีเจอร์ 6                                       | NFR-02 (OP-12, OP-13, OP-14) |
-| `criteria-review.html`       | Journey 2                                   | ฟีเจอร์ 4                                       | FR-07, NFR-04 |
+| `patient-detail-risk.html`   | Journey 1 — branch พบความเสี่ยง (node L)    | ฟีเจอร์ 2, 3, 4, 5                              | FR-02–FR-09, FR-10, FR-15, FR-20 (ก), NFR-01, NFR-03, NFR-05, NFR-08 (สาธิต FR-20: TC-09-01) |
+| `patient-detail-normal.html` | Journey 1 — branch ไม่พบความเสี่ยง (node M) | ฟีเจอร์ 2, 3, 4, 5                              | FR-02–FR-09, FR-10, FR-20 (ก), NFR-01, NFR-03, NFR-05, NFR-08 (สาธิต FR-20: TC-09-01) |
+| `access-denied.html`         | ปฏิเสธระดับบทบาท/สถานะบัญชี (ไม่ผูก node ของ Journey 1 แล้ว) | ฟีเจอร์ 6                       | NFR-02 |
+| `criteria-review.html`       | Journey 2                                   | ฟีเจอร์ 4                                       | FR-07, FR-20 (ข), NFR-04 (สาธิต FR-20: TC-09-02) |
 | `index.html`                 | —                                           | —                                                | รวมลิงก์ทุกหน้า |
 
 ## สถานะฟีเจอร์ที่ยังไม่มีหน้าจอเฉพาะ
@@ -221,7 +220,10 @@ class เช่นเดียวกับหน้า risk
 approve/reject, HosXP-down simulation ทั้งหมดคงเดิมทุกจุด), ไม่แก้เนื้อหาข้อมูลผู้ป่วยจำลอง, ไม่แก้
 `DESIGN.md`
 
-## อัปเดต 2026-09-03 — เพิ่มหน้าจอ `access-management.html` ปิดช่องว่าง NFR-02 (provisioning)
+## อัปเดต 2026-09-03 — เพิ่มหน้าจอ `access-management.html` ปิดช่องว่าง NFR-02 (provisioning) **[ถอดแล้ว 2026-12-10 — เก็บไว้เป็นประวัติ]**
+
+> **ถอดแล้ว เมื่อ 2026-12-10**: หน้า `access-management.html` และ PatientAccessGrant/OP-12–OP-14 ถูกถอดถาวร
+> (ดูหัวข้อ "อัปเดต 2026-12-10" ท้ายไฟล์) เนื้อหาด้านล่างคงไว้เป็นประวัติเท่านั้น ไม่สะท้อนสถานะปัจจุบัน
 
 รัน `/audit-pipeline` ตรวจสอบทั้งสายงานเอกสาร (spec/backlog/feature-list/user-journey/test-plan/
 เอกสารเชิงเทคนิค) พบว่าทุกชั้น up to date ต่อกันครบแล้ว **ยกเว้น prototype** — `prototype-auditor`
@@ -333,7 +335,7 @@ test-cases สอดคล้องกันครบ, `DESIGN.md` มี token 
 แถว TC-08-14 ถึง TC-08-21:
 - ตารางบัญชี pending-approval seed 2 แถว (`USR-00101`/`USR-00102`) — ปุ่ม "อนุมัติ" กดครั้งเดียวสำเร็จทันที
   (TC-08-16), ปุ่ม "ปฏิเสธ" เปิดช่องกรอกเหตุผล inline แบบเดียวกับ pattern "แก้ไขขอบเขต" ของ
-  `access-management.html` — ยืนยันโดยไม่กรอกเหตุผลจะถูกปฏิเสธพร้อม error และสถานะยังคง pending-approval
+  `access-management.html` (ถอดแล้ว 2026-12-10) — ยืนยันโดยไม่กรอกเหตุผลจะถูกปฏิเสธพร้อม error และสถานะยังคง pending-approval
   (TC-08-18), กรอกเหตุผลแล้วยืนยันสำเร็จเปลี่ยนเป็นถูกปฏิเสธ (TC-08-17)
 - ตารางที่สอง seed 2 บัญชีที่ถูกพิจารณาไปแล้วล่วงหน้า (`USR-00103` อนุมัติแล้ว, `USR-00104` ถูกปฏิเสธ)
   พร้อมปุ่ม "ลองอนุมัติซ้ำ"/"ลองปฏิเสธซ้ำ" ต่อแถว สาธิตกรณีพิจารณาซ้ำ (TC-08-19) โดยไม่ต้องพิจารณาบัญชีจริง
@@ -342,7 +344,7 @@ test-cases สอดคล้องกันครบ, `DESIGN.md` มี token 
 - ปุ่มจำลอง "ไม่มีบัญชีใดรอการอนุมัติ" ล้างตารางหลักแล้วแสดงข้อความรายการว่างเปล่า (ไม่ใช่ error state
   ตามที่ api-spec.md § OP-17 ระบุไว้ชัดเจน, TC-08-15)
 - เมื่ออนุมัติสำเร็จ มีลิงก์ไป `login.html` เพื่อสาธิตว่า login (OP-16) ได้ทันที; ไม่ได้ผูกกับ state จริง
-  ข้ามหน้า (login.html ยังคงจำลองแยกอิสระผ่านปุ่มจำลองของตัวเอง เหมือน `access-management.html` ↔
+  ข้ามหน้า (login.html ยังคงจำลองแยกอิสระผ่านปุ่มจำลองของตัวเอง เหมือน `access-management.html` (ถอดแล้ว) ↔
   `access-denied.html` เดิมที่ไม่ผูก state ข้ามหน้าเช่นกัน)
 
 **`style.css`** — ไม่แก้ไข (reuse `.status-banner`, `.login-tab`/`.login-panel`, `.status-pill.pending/
@@ -357,10 +359,10 @@ proto-covers ใหม่
 
 ไม่แก้ 2 แท็บเดิม (Provider ID/HosXP) และ JS logic ของทั้งคู่ใน `login.html`, ไม่แก้
 `patient-list.html`, `patient-detail-risk.html`, `patient-detail-normal.html`, `access-denied.html`,
-`access-management.html`, `criteria-review.html`, `style.css`, `DESIGN.md`, และเอกสารอื่นนอกเหนือจาก
+`access-management.html` (ถอดแล้ว 2026-12-10), `criteria-review.html`, `style.css`, `DESIGN.md`, และเอกสารอื่นนอกเหนือจาก
 โฟลเดอร์ prototype เวอร์ชันนี้ — ไม่เชื่อมต่อ backend จริงใดๆ (OP-15–OP-18 ยังไม่มี endpoint จริงใน
 `backend/` ปัจจุบัน จึงจำลองด้วย JS state ในหน้าเท่านั้น เหมือน `criteria-review.html`/
-`access-management.html` เดิมก่อนที่ OP-07–OP-10 จะถูกเชื่อมต่อจริง)
+`access-management.html` (ถอดแล้ว 2026-12-10) เดิมก่อนที่ OP-07–OP-10 จะถูกเชื่อมต่อจริง)
 
 ## อัปเดต 2026-09-13 — `admin-account-approval.html` ส่ง `userRole` ไปกับ OP-18 จริงตาม backend ที่เชื่อมต่อแล้ว
 
@@ -403,3 +405,38 @@ attribute เดิมของ backend ทุกประการ
 `.status-pill.pending` เดิมทั้งหมด ไม่มี class/สีใหม่ใดๆ), ไม่แก้ไฟล์ HTML อื่นในโฟลเดอร์นี้,
 ไม่แก้ `DESIGN.md`, ไม่แก้ JS logic ของ OP-17 (โหลดรายการ), การกรอกเหตุผลปฏิเสธ (OP-18 ฝั่งปฏิเสธ),
 หรือปุ่มจำลองรายการว่างเปล่าใดๆ ที่มีอยู่แล้ว
+
+## อัปเดต 2026-12-10 — ถอดหน้าจัดการสิทธิ์เข้าถึงผู้ป่วย (PatientAccessGrant/OP-12–OP-14) และเพิ่มการสาธิต FR-20
+
+ผู้ใช้สั่งถอดฟีเจอร์จัดการสิทธิ์เข้าถึงผู้ป่วยรายบุคคลออกถาวร — FR-20 เหลือ (ก) admin ดูข้อมูลผู้ป่วยทุกคน
+และ (ข) admin เข้าหน้าเกณฑ์ทางคลินิก (ดู [[../../feature-list|feature-list]] ฟีเจอร์ 6/9 และ
+[[../../../03-testing/01-test-plan/test-cases/admin-superuser-access|test-cases/admin-superuser-access.md]])
+ผู้ใช้ยืนยันให้แก้เวอร์ชันนี้ในที่เดิม (ไม่สร้างเวอร์ชันใหม่) และคงหน้า `access-denied.html` ไว้เป็นหน้าปฏิเสธ
+ระดับบทบาท/สถานะบัญชี (NFR-02 AC-2)
+
+### สิ่งที่แก้ไข
+
+- **`access-management.html`** — ถอดแล้ว (ไม่มีลิงก์ใดชี้มาอีก; ดูหมายเหตุไฟล์ค้างด้านล่าง)
+- **`index.html`** — ลบรายการลิงก์ access-management; อัปเดตคำอธิบาย `access-denied.html`; เพิ่ม FR-20 ในรหัสของ
+  patient-detail-risk/normal (ก) และ criteria-review (ข)
+- **`patient-detail-risk.html`, `patient-detail-normal.html`** — ลบลิงก์ "จัดการสิทธิ์เข้าถึงข้อมูลผู้ป่วยรายนี้" และ
+  ข้อความมอบ/ปรับปรุง/เพิกถอนสิทธิ์; เพิ่ม callout "บทบาทที่เข้าถึงหน้านี้ได้ (FR-20)" แสดง badge แพทย์/พยาบาล/
+  ผู้ดูแลระบบ (admin) ว่าเข้าถึงได้เทียบเท่า (TC-09-01); proto-covers เพิ่ม FR-20 (ก)
+- **`criteria-review.html`** — เพิ่ม callout บทบาทเดียวกัน (TC-09-02) และ FR-20 (ข) ใน proto-covers
+- **`access-denied.html`** — แก้หัวข้อ/ข้อความ/proto-bar เป็นการปฏิเสธระดับบทบาท/สถานะบัญชี ไม่อ้างสิทธิ์รายผู้ป่วย
+  และไม่อ้าง Journey 1 branch C
+- **`admin-account-approval.html`** — ตัดข้อความ "ไม่กระทบกลไก self-service ของการมอบสิทธิ์..." เปลี่ยนเป็นอ้าง FR-20
+- **`patient-list.html`, `patient-detail.js`, `login.html`** — แก้ comment/proto-covers ที่อ้าง PatientAccessGrant /
+  access-management.html; ไม่แก้ JS logic (403 -> access-denied.html คงเป็น fallback ระดับบทบาท/สถานะบัญชี)
+- **`style.css`** — ไม่แก้ (ใช้ `.callout-info`, `.badge-neutral`, `.badge-disease` เดิม ไม่มีสี/class ใหม่)
+
+### การสาธิต FR-20
+
+การสาธิตเป็นแบบ static (callout + badge บทบาท) ไม่มีตัวสลับบทบาทจริง เพราะการเข้าถึงจริงตัดสินที่บทบาทและ
+สถานะบัญชีใน backend — อ้าง TC-09-01 (ข้อมูลผู้ป่วย/ประวัติ visit/ผลวิเคราะห์ความเสี่ยง), TC-09-02 (หน้าเกณฑ์
+ทางคลินิก) และ TC-09-04–06 (OP-17/OP-18 เฉพาะ admin ดูใน `admin-account-approval.html`); TC-09-03 ถอดแล้ว
+
+### หมายเหตุ
+
+ไม่มีเครื่องมือลบไฟล์ในการรันนี้ — ไฟล์ `access-management.html` ต้องถูกลบด้วยตนเอง (ยังคงอยู่ในโฟลเดอร์แต่ไม่มีหน้าใดลิงก์ไป)
+ยังไม่ได้ตรวจด้วยเบราว์เซอร์จริง

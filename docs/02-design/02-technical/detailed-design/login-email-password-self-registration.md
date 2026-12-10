@@ -14,8 +14,9 @@
 
 หมายเหตุ: ช่องทางนี้เป็น**ทางเลือกเสริม**ของ [[login-provider-id-hosxp|ฟีเจอร์ 7]] (ดู
 [[../api-spec#1. บทบาทผู้เรียกใช้ (Roles)|api-spec.md § 1]]) — ไม่อยู่ภายใต้
-[[../../../01-requirements/backlog|FR-13]] และไม่กระทบกลไก self-service ของ
-[[access-control-audit-log|OP-12–OP-14]] แต่อย่างใด ตรงกับ test case ใน
+[[../../../01-requirements/backlog|FR-13]] (*แก้ไขเมื่อ 2026-12-10*: เดิมข้อความนี้ระบุว่าไม่กระทบกลไก
+self-service ของ OP-12–OP-14 — ฟีเจอร์ OP-12–OP-14/PatientAccessGrant ถูกถอดถาวรแล้วเมื่อ 2026-12-10
+ดู [[access-control-audit-log]] ข้อความเดิมคงไว้เป็นประวัติ ไม่กระทบ flow ของเอกสารนี้) ตรงกับ test case ใน
 [[../../../03-testing/01-test-plan/test-cases/login-email-password-self-registration|test-cases/login-email-password-self-registration.md]]
 (เพิ่มเข้ามาแล้วเมื่อ 2026-09-12 ผ่าน `/sync-test-plan` — ครอบคลุม FR-16–FR-19/NFR-09 ฉบับก่อนการแก้ไข
 FR-19 ล่าสุด **ยังไม่ครอบคลุม**ความสามารถเลือก "บทบาทผู้ใช้ที่จะอนุมัติเป็น" ที่เพิ่มภายหลัง — ดูหมายเหตุ

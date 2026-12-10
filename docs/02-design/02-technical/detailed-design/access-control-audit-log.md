@@ -41,6 +41,17 @@ OP-12/OP-13/OP-14 — ผ่าน TC-06-06 ถึง TC-06-14 ที่เพ�
 > superuser — FR-20)** เข้าร่วม self-service pool ของ OP-12–OP-14 เท่าเทียมกับแพทย์/พยาบาล (ดู § 1.2)
 > — บันทึกละเอียดที่ `docs/05-log/20260913-log.md`
 
+> **แก้ไขเมื่อ 2026-12-10 (ถอดฟีเจอร์จัดการสิทธิ์เข้าถึงผู้ป่วยรายบุคคลออกถาวร — สำคัญ)**: ผู้ใช้สั่งถอด
+> PatientAccessGrant, [[../api-spec#OP-12 มอบสิทธิ์เข้าถึงข้อมูลผู้ป่วย|OP-12]]/
+> [[../api-spec#OP-13 ปรับปรุงขอบเขตสิทธิ์เข้าถึงข้อมูลผู้ป่วย|OP-13]]/
+> [[../api-spec#OP-14 เพิกถอนสิทธิ์เข้าถึงข้อมูลผู้ป่วย|OP-14]] และหน้า access-management ออก**ถาวร**
+> (ดู [[../api-spec|api-spec.md]] และ [[../db-spec|db-spec.md]] หมายเหตุ "แก้ไขเมื่อ 2026-12-10") —
+> ฟีเจอร์ 6 จึงเหลือเฉพาะฝั่ง **enforcement/audit (OP-04/OP-11)**; **ฝั่ง provisioning (§ 1.2, § 3 และ
+> แถว OP-12–OP-14 ใน § 2/§ 4) มีสถานะ "ยกเลิก/ถอดถาวร 2026-12-10"** — เนื้อหาเดิมคงไว้เป็นประวัติการ
+> ตัดสินใจ ไม่ลบ ให้อ่านข้อความทุกจุดที่บอกว่า "OP-12–OP-14 ยังคงใช้งานได้/ใช้ PatientAccessGrant"
+> ว่าเป็นข้อมูลประวัติที่ไม่มีผลแล้ว ส่วน OP-04 (ตรวจบทบาท+สถานะบัญชี) และ OP-11/AuditLogEntry
+> ([[../../../01-requirements/backlog|NFR-05]]) **ไม่กระทบ** ยังทำงานครบตามเดิม
+
 ## 1. Sequence Diagram
 
 ### 1.1 ตรวจสอบสิทธิ์และบันทึก Audit Log (Enforcement — OP-04/OP-11)
@@ -83,7 +94,11 @@ sequenceDiagram
 > จึงจะอนุญาต ไม่มีนัยว่าเงื่อนไขใดสำคัญกว่ากัน) diagram ด้านบนจึงตรวจบทบาทก่อนแล้วจึงตรวจสถานะบัญชี
 > เป็นเพียงลำดับการนำเสนอ ไม่กระทบผลลัพธ์สุดท้ายที่ผู้ใช้เห็น (ปฏิเสธเหมือนกันไม่ว่าจะไม่ผ่านเงื่อนไขใด)
 
-### 1.2 มอบ/ปรับปรุง/เพิกถอนสิทธิ์เข้าถึงข้อมูลผู้ป่วย (Provisioning — OP-12/OP-13/OP-14)
+### 1.2 มอบ/ปรับปรุง/เพิกถอนสิทธิ์เข้าถึงข้อมูลผู้ป่วย (Provisioning — OP-12/OP-13/OP-14) — ยกเลิก/ถอดถาวร 2026-12-10
+
+> **สถานะ: ยกเลิก/ถอดถาวร 2026-12-10** — ไม่มี operation/หน้าจอ/entity เหล่านี้ในระบบอีกแล้ว ไม่ต้อง
+> implement/ทดสอบ diagram ด้านล่างและข้อความ Precondition **คงไว้เป็นประวัติการออกแบบเท่านั้น**
+> (ผู้ดูแลระบบ/แพทย์/พยาบาลที่ "เรียกได้" ในข้อความเดิมไม่มีผลแล้ว; เลขรหัส OP-12–OP-14 ไม่ถูกนำกลับมาใช้ซ้ำ)
 
 Precondition: ผู้ใช้ที่เรียก operation กลุ่มนี้ผ่านการเข้าสู่ระบบแล้ว (ดู [[login-provider-id-hosxp]])
 บทบาท "แพทย์/พยาบาลคลินิก NCD" **หรือ** "ผู้ดูแลระบบ (admin, superuser — เพิ่มเมื่อ 2026-09-13,
@@ -164,6 +179,9 @@ sequenceDiagram
 
 ## 2. Operation ↔ Entity ที่กระทบ
 
+> **แก้ไขเมื่อ 2026-12-10**: แถว OP-12/OP-13/OP-14 ด้านล่างมีสถานะ **ยกเลิก/ถอดถาวร 2026-12-10**
+> (PatientAccessGrant ถอดถาวร) — คงไว้เป็นประวัติ ไม่มีผลต่อระบบปัจจุบัน; แถว OP-04/OP-11 ยังใช้งานจริง
+
 | Operation | Entity ที่กระทบ | ชนิดผลกระทบ | เงื่อนไข/ลำดับก่อน-หลัง |
 |---|---|---|---|
 | [[../api-spec#OP-04 ตรวจสอบสิทธิ์การเข้าถึงข้อมูลผู้ป่วย\|OP-04]] | [[../db-spec#2.1 User (ผู้ใช้ระบบ)\|User]] ("บทบาทผู้ใช้"/"สถานะบัญชี" — แก้ไขเมื่อ 2026-09-13, เดิมอ่าน PatientAccessGrant) | อ่าน | ต้องถูกเรียกและผ่านก่อนทุกครั้งที่จะไปถึง OP-05/OP-06/OP-07/OP-08/OP-09/OP-10 ([[../architecture#Data Flow Diagrams\|architecture.md § Journey 1, Journey 2]]) — **เลิกอ่าน PatientAccessGrant แล้วตั้งแต่ 2026-09-13** (NFR-02 ผ่อนคลายเป็นระดับรายบทบาทผู้ใช้, [[../../../01-requirements/backlog\|FR-20]]) |
@@ -172,7 +190,11 @@ sequenceDiagram
 | [[../api-spec#OP-13 ปรับปรุงขอบเขตสิทธิ์เข้าถึงข้อมูลผู้ป่วย\|OP-13]] | PatientAccessGrant | แก้ไข (เฉพาะ "ขอบเขตสิทธิ์" — ห้ามใช้เปลี่ยน "สถานะสิทธิ์") | ใช้ได้เฉพาะรายการสถานะปัจจุบัน = "มีผลใช้งาน" เท่านั้น; ปฏิเสธถ้ารายการนั้น "ถูกเพิกถอน" แล้ว |
 | [[../api-spec#OP-14 เพิกถอนสิทธิ์เข้าถึงข้อมูลผู้ป่วย\|OP-14]] | PatientAccessGrant | แก้ไข (สถานะ → "ถูกเพิกถอน", บันทึกผู้เพิกถอน+เวลา) | ปฏิเสธถ้ารายการนั้น "ถูกเพิกถอน" อยู่แล้ว (ป้องกันเพิกถอนซ้ำ); เป็นสถานะสุดท้าย ไม่มี operation ใดทำให้กลับเป็น "มีผลใช้งาน" ได้อีก (ต้องสร้างใหม่ผ่าน OP-12) — **แก้ไขเมื่อ 2026-09-13**: การเพิกถอนนี้**ไม่กระทบผล OP-04 ครั้งถัดไปอีกต่อไป** (OP-04 เลิกตรวจสอบ PatientAccessGrant แล้ว — ดู § 4) |
 
-## 3. State Diagram — PatientAccessGrant.สถานะสิทธิ์
+## 3. State Diagram — PatientAccessGrant.สถานะสิทธิ์ (ยกเลิก/ถอดถาวร 2026-12-10)
+
+> **สถานะ: ยกเลิก/ถอดถาวร 2026-12-10** — entity PatientAccessGrant ถูกถอดถาวร จึงไม่มีสถานะนี้ในระบบ
+> อีกต่อไป (ไม่มี state diagram ที่ใช้งานจริงสำหรับฟีเจอร์ 6 ในปัจจุบัน — OP-04/OP-11 ไม่มีสถานะที่
+> เปลี่ยนแปลง) แผนภาพด้านล่างคงไว้เป็นประวัติการออกแบบเท่านั้น
 
 ```mermaid
 stateDiagram-v2
@@ -196,6 +218,12 @@ stateDiagram-v2
 > สำหรับ sequence เต็ม)
 
 ## 4. Edge Case และวิธีจัดการ
+
+> **แก้ไขเมื่อ 2026-12-10**: แถวที่เกี่ยวกับ OP-12/OP-13/OP-14/PatientAccessGrant (สร้างซ้ำ, ข้อมูลไม่ครบ
+> OP-12, OP-12 ไม่ตรวจ HN กับ HOSXP, ปรับปรุง/เพิกถอนที่ไม่พบหรือถูกเพิกถอนแล้ว, หลังเพิกถอนสิทธิ์) มีสถานะ
+> **ยกเลิก/ถอดถาวร 2026-12-10** — คงไว้เป็นประวัติ ไม่ต้องจัดการใน implementation ปัจจุบัน; แถวอื่น
+> (บทบาท/สถานะบัญชีไม่ผ่าน, log ถูกปฏิเสธ, AuditLogEntry append-only, HOSXP read-only, OP-11 ล้มเหลว)
+> ยังใช้งานจริง
 
 | Edge Case | อ้างอิง | วิธีจัดการ |
 |---|---|---|
@@ -224,8 +252,8 @@ stateDiagram-v2
 - [[../db-spec#2.1 User (ผู้ใช้ระบบ)|db-spec.md § 2.1 User]] — attribute "บทบาทผู้ใช้"/"สถานะบัญชี" ที่
   OP-04 อ่านจริงตั้งแต่ 2026-09-13 (แทน PatientAccessGrant เดิม)
 - [[../db-spec#2.3 PatientAccessGrant (สิทธิ์การเข้าถึงข้อมูลผู้ป่วย)|db-spec.md § PatientAccessGrant]]
-  — ยังคงเก็บ/ใช้งานได้ตามเดิมทุกประการผ่าน OP-12–OP-14 เพียงแต่ไม่ใช่ access-control gate ของ OP-04
-  อีกต่อไป (แก้ไขเมื่อ 2026-09-13),
+  — **ถอดถาวร 2026-12-10** (เดิมระบุว่ายังคงใช้งานผ่าน OP-12–OP-14 ไม่ใช่ access-control gate ของ OP-04
+  ตั้งแต่ 2026-09-13 — ข้อความนั้นไม่เป็นจริงอีกต่อไป คงไว้เป็นประวัติ),
   [[../db-spec#2.6 AuditLogEntry (บันทึกการเข้าถึงข้อมูลผู้ป่วย)|db-spec.md § AuditLogEntry]]
 - [[../../feature-list#6. ควบคุมสิทธิ์เข้าถึงข้อมูลและบันทึกการตรวจสอบย้อนหลัง|feature-list.md § ฟีเจอร์ 6]],
   [[../../feature-list#9. สิทธิ์การเข้าถึงระบบแบบ Superuser ของผู้ดูแลระบบ (admin)|feature-list.md § ฟีเจอร์ 9]]
@@ -233,14 +261,12 @@ stateDiagram-v2
 - [[../nfr-review#ประวัติ: NFR-02 — ไม่มี operation กำหนด/เพิกถอนสิทธิ์เข้าถึงข้อมูลผู้ป่วย (ปิดแล้ว 2026-08-26)|nfr-review.md § NFR-02]]
   — รายงานที่ตรวจพบช่องว่างซึ่งปิดแล้วด้วย OP-12–OP-14 (ดู [[#3. State Diagram — PatientAccessGrant.สถานะสิทธิ์]])
 - [[../../../03-testing/01-test-plan/test-cases/access-control-audit-log|test-cases/access-control-audit-log.md]]
-  — ครอบคลุมทั้งฝั่ง enforcement/audit (TC-06-01–TC-06-05) และฝั่ง provisioning OP-12/13/14
-  (TC-06-06–TC-06-14)
+  — ครอบคลุมฝั่ง enforcement/audit (TC-06-01–TC-06-05); test case ฝั่ง provisioning OP-12/13/14
+  (TC-06-06–TC-06-14) ถูกถอดตามการถอดถาวร 2026-12-10 (ตรวจสถานะจริงในไฟล์ test case ก่อนอ้างอิง)
 - [[connect-identify-patient-hosxp]] — บริบทเต็มของ OP-04/OP-11 ใน flow จริง (ฟีเจอร์ 1)
 - [[login-provider-id-hosxp]] — จุดเชื่อมต่อ HOSXP แบบ read-only อีกจุดที่ NFR-01 ครอบคลุม (ฟีเจอร์ 7)
 - [[../technology-stack]] — ผลการตัดสินใจ technology stack ที่เอกสารนี้อ้างอิงชื่อ stack จริง (Firebase Authentication, Cloud Firestore)
-- [[firestore-data-model]] — โครงสร้าง collection `users`/`patientAccessGrants`/`auditLogEntries` ใน
-  Cloud Firestore ที่ OP-04 (อ่าน `userRole`/`accountStatus` ใน `users` — แก้ไขเมื่อ 2026-09-13,
-  เลิกอ่าน `patientAccessGrants` แล้ว)/OP-11 (`auditLogEntries`)/OP-12/OP-13/OP-14 (ยังคงใช้
-  `patientAccessGrants` เช่นเดิม) ในเอกสารนี้ใช้ พร้อม composite index ที่ query pattern ของ operation
-  เหล่านี้ต้องใช้ (ตรวจสอบสิทธิ์ตาม granteeUserId/patientHN, ค้นหา audit log ตาม
-  patientHN/accessedByUserId)
+- [[firestore-data-model]] — โครงสร้าง collection `users`/`auditLogEntries` ใน Cloud Firestore ที่
+  OP-04 (อ่าน `userRole`/`accountStatus` ใน `users`)/OP-11 (`auditLogEntries`) ในเอกสารนี้ใช้ พร้อม
+  composite index ของ audit log (ค้นตาม patientHN/accessedByUserId) — collection `patientAccessGrants`
+  และ index ของมัน (ที่ OP-12/OP-13/OP-14 เคยใช้) ถอดถาวร 2026-12-10
