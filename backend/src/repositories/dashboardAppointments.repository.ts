@@ -53,6 +53,58 @@ export function isValidDate(value: unknown): value is string {
   return typeof value === "string" && DATE_RE.test(value) && !Number.isNaN(Date.parse(`${value}T00:00:00Z`));
 }
 
+/** จัดสถานะการมาตามนัดจากวันนัดและวันที่มาจริงครั้งแรกหลังออกนัด (ใช้ร่วมกันทั้ง Dashboard และหน้าผู้ป่วย) */
+export function classifyAppointment(
+  appointmentDate: string,
+  actualDate: string | null,
+  today: string
+): { status: AppointmentStatus; daysDiff: number | null } {
+  if (actualDate) {
+    const daysDiff = diffDays(actualDate, appointmentDate);
+    return { status: daysDiff === 0 ? "on_time" : daysDiff < 0 ? "early" : "late", daysDiff };
+  }
+  return { status: appointmentDate >= today ? "upcoming" : "missed", daysDiff: null };
+}
+
+export interface PatientAppointment {
+  appointmentDate: string;
+  madeDate: string | null;
+  actualDate: string | null;
+  actualVn: string | null;
+  daysDiff: number | null;
+  status: AppointmentStatus;
+}
+
+/** ประวัติการนัดหมายของผู้ป่วย 1 คน (oapp) พร้อมสถานะการมาตามนัด — ใหม่สุดก่อน */
+export async function listPatientAppointments(hn: string): Promise<PatientAppointment[]> {
+  const today = toDateString(new Date());
+  const [rows] = await mysqlPool.query<RowDataPacket[]>(
+    `SELECT a.vstdate AS made_date, a.nextdate,
+            (SELECT MIN(v.vstdate) FROM vn_stat v WHERE v.hn = a.hn AND v.vstdate > a.vstdate) AS actual_date
+       FROM oapp a WHERE a.hn = ? AND a.nextdate IS NOT NULL ORDER BY a.nextdate DESC`,
+    [hn]
+  );
+  const dates = [...new Set(rows.map((r) => r.actual_date as string | null).filter((d): d is string => !!d))];
+  const vnByDate = new Map<string, string>();
+  if (dates.length > 0) {
+    const [vnRows] = await mysqlPool.query<RowDataPacket[]>(
+      "SELECT vstdate, MIN(vn) AS vn FROM vn_stat WHERE hn = ? AND vstdate IN (?) GROUP BY vstdate",
+      [hn, dates]
+    );
+    vnRows.forEach((r) => vnByDate.set(r.vstdate, r.vn));
+  }
+  return rows.map((r): PatientAppointment => {
+    const actualDate = (r.actual_date as string | null) ?? null;
+    return {
+      appointmentDate: r.nextdate,
+      madeDate: (r.made_date as string | null) ?? null,
+      actualDate,
+      actualVn: actualDate ? vnByDate.get(actualDate) ?? null : null,
+      ...classifyAppointment(r.nextdate, actualDate, today),
+    };
+  });
+}
+
 export async function getDashboardSummary(fromParam?: string, toParam?: string): Promise<DashboardSummary> {
   const today = toDateString(new Date());
   const from = fromParam ?? addDays(today, -90);
@@ -100,14 +152,7 @@ export async function getDashboardSummary(fromParam?: string, toParam?: string):
   const appointments = rows.map((r): DashboardAppointment => {
     const appointmentDate = r.nextdate as string;
     const actualDate = (r.actual_date as string | null) ?? null;
-    let status: AppointmentStatus;
-    let daysDiff: number | null = null;
-    if (actualDate) {
-      daysDiff = diffDays(actualDate, appointmentDate);
-      status = daysDiff === 0 ? "on_time" : daysDiff < 0 ? "early" : "late";
-    } else {
-      status = appointmentDate >= today ? "upcoming" : "missed";
-    }
+    const { status, daysDiff } = classifyAppointment(appointmentDate, actualDate, today);
     counts[status] += 1;
     return {
       hn: r.hn,

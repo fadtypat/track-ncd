@@ -4,6 +4,7 @@ import type {
   ClinicalCriteriaInput,
   DashboardSummary,
   NcdCriteriaSetSummary,
+  PatientAppointment,
   LoginResult,
   NcdGroup,
   NcdRiskAssessment,
@@ -61,6 +62,9 @@ export const api = {
 
   getPatientDetail: (hn: string, token: string) =>
     request<PatientDetail>(`/patients/${encodeURIComponent(hn)}`, {}, token),
+
+  getPatientAppointments: (hn: string, token: string) =>
+    request<{ appointments: PatientAppointment[] }>(`/patients/${encodeURIComponent(hn)}/appointments`, {}, token),
 
   getVisitRiskAssessment: (hn: string, vn: string, token: string) =>
     request<{ results: RiskAssessmentResult[] }>(

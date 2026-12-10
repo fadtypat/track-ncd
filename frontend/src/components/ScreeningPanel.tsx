@@ -1,3 +1,4 @@
+import { formatThaiDate } from "../lib/formatThaiDate";
 import type { EyeScreening, FootScreening, PatientScreenings } from "../api/types";
 
 type Tone = "approved" | "pending" | "revoked" | "neutral";
@@ -48,7 +49,7 @@ function EyeTable({ rows }: { rows: EyeScreening[] }) {
         <tbody>
           {rows.map((r, i) => (
             <tr key={`${r.vn}-${i}`}>
-              <td>{r.screenDate ?? "-"}</td>
+              <td>{formatThaiDate(r.screenDate)}</td>
               <td>{r.type ?? "-"}</td>
               <td>
                 <ResultPill result={r.left} />
@@ -85,7 +86,7 @@ function FootTable({ rows }: { rows: FootScreening[] }) {
         <tbody>
           {rows.map((r, i) => (
             <tr key={`${r.vn}-${i}`}>
-              <td>{r.screenDate ?? "-"}</td>
+              <td>{formatThaiDate(r.screenDate)}</td>
               <td>
                 <ResultPill result={r.left} />
               </td>

@@ -5,7 +5,7 @@ import { listPatientsBasic, getPatientDetail } from "./repositories/hosxpPatient
 import { mysqlPool } from "./config/mysql";
 import { listNcdCriteriaSets, certifyNcdCriteriaSet } from "./repositories/ncdCriteriaSets.repository";
 import { getUser } from "./repositories/users.repository";
-import { getDashboardSummary, isValidDate } from "./repositories/dashboardAppointments.repository";
+import { getDashboardSummary, isValidDate, listPatientAppointments } from "./repositories/dashboardAppointments.repository";
 import { analyzeVisitComplicationRisk } from "./services/complicationRiskAnalysis.service";
 import { assessPatientByNcdCriteria, CriteriaNotCertifiedError } from "./services/ncdRiskAssessment.service";
 import { listCriteria } from "./repositories/clinicalCriteria.repository";
@@ -165,6 +165,15 @@ app.get("/dashboard/summary", requireAuth, async (req: AuthenticatedRequest, res
       status: "error",
       message: error instanceof Error ? error.message : String(error),
     });
+  }
+});
+
+/** ประวัติการนัดหมายจริงของผู้ป่วย (oapp) พร้อมสถานะการมาตามนัด — ใหม่สุดก่อน */
+app.get("/patients/:hn/appointments", requireAuth, async (req: AuthenticatedRequest, res) => {
+  try {
+    res.json({ appointments: await listPatientAppointments(req.params.hn) });
+  } catch (error) {
+    res.status(500).json({ status: "error", message: error instanceof Error ? error.message : String(error) });
   }
 });
 
