@@ -4,12 +4,7 @@ import { api, ApiError } from "../api/client";
 import type { NcdGroup, PatientBasic } from "../api/types";
 import { useAuth } from "../auth/AuthContext";
 import { DiseaseBadges } from "../components/DiseaseBadges";
-import { StatCard } from "../components/StatCard";
-import { DonutChart } from "../components/DonutChart";
-import { MockBadge } from "../components/MockBadge";
-import { matchNcdGroups } from "../lib/icd10";
 import { classifyBp, classifyLabValue, type LabTone } from "../lib/labRange";
-import { mockAppointmentStats, mockTodayAppointments, seededRandom } from "../lib/mockDemo";
 
 /**
  * ป้ายเสี่ยงบนการ์ดรายชื่อ — ไม่ใช่ผลจาก OP-07 (เกณฑ์ certified + rule-based เต็มรูปแบบ ดูหน้า
@@ -26,13 +21,6 @@ function patientCardRiskTone(patient: PatientBasic): LabTone {
   if (tones.some((t) => t === "safe")) return "safe";
   return "neutral";
 }
-
-const GROUP_COLORS = ["#4F46E5", "#10B981", "#F59E0B", "#F97316", "#8B5CF6", "#F43F5E"];
-const APPOINTMENT_STATUS_LABEL: Record<string, { label: string; className: string }> = {
-  attended: { label: "มารับบริการ", className: "status-pill approved" },
-  pending: { label: "รอรับบริการ", className: "status-pill pending" },
-  no_show: { label: "ไม่มาตามนัด", className: "status-pill revoked" },
-};
 
 export function PatientListPage() {
   const { auth, logout } = useAuth();
@@ -71,55 +59,6 @@ export function PatientListPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // สัดส่วนผู้ป่วยตามกลุ่มโรค NCDs — คำนวณจริงจาก diagnosisCodes ของรายชื่อผู้ป่วยที่โหลดมาแล้ว
-  const groupCounts = useMemo(() => {
-    if (!patients) return [];
-    const counts = new Map<string, number>();
-    for (const p of patients) {
-      for (const g of matchNcdGroups(p.diagnosisCodes, ncdGroups)) {
-        counts.set(g.id, (counts.get(g.id) ?? 0) + 1);
-      }
-    }
-    return ncdGroups
-      .map((g, i) => ({ label: g.name, value: counts.get(g.id) ?? 0, color: GROUP_COLORS[i % GROUP_COLORS.length] }))
-      .filter((d) => d.value > 0);
-  }, [patients, ncdGroups]);
-
-  // สัดส่วนเพศ — real เช่นกัน (PatientBasic.sex มาจากข้อมูลจริง)
-  const sexCounts = useMemo(() => {
-    if (!patients) return [];
-    const counts = new Map<string, number>();
-    for (const p of patients) counts.set(p.sex, (counts.get(p.sex) ?? 0) + 1);
-    const palette: Record<string, string> = { ชาย: "#4F46E5", หญิง: "#F43F5E", ไม่ระบุ: "#94A3B8" };
-    return Array.from(counts.entries()).map(([label, value]) => ({ label, value, color: palette[label] ?? "#94A3B8" }));
-  }, [patients]);
-
-  const distinctGroupsWithPatients = groupCounts.length;
-
-  // ── ส่วนที่เป็นข้อมูลตัวอย่าง (mock) — ไม่มีระบบนัดหมายจริง ดู DESIGN.md § 7.8 ข้อ 1/5 ────────
-  const appointmentStats = useMemo(() => mockAppointmentStats("dashboard-appointments"), []);
-  const todayAppointments = useMemo(
-    () => mockTodayAppointments("dashboard-appointments", (patients ?? []).map((p) => p.fullName)),
-    [patients]
-  );
-  const highRiskMock = useMemo(() => {
-    if (!patients || patients.length === 0) return [];
-    return patients
-      .map((p) => ({ patient: p, score: 55 + Math.floor(seededRandom(`risk-${p.hn}`)() * 45) }))
-      .sort((a, b) => b.score - a.score)
-      .slice(0, 6);
-  }, [patients]);
-  const riskLevelMock = useMemo(() => {
-    const total = patients?.length ?? 0;
-    return [
-      { label: "ต่ำ", value: Math.round(total * 0.4), color: "#10B981" },
-      { label: "ปานกลาง", value: Math.round(total * 0.3), color: "#F59E0B" },
-      { label: "สูง", value: Math.round(total * 0.2), color: "#F43F5E" },
-      { label: "วิกฤต", value: Math.max(total - Math.round(total * 0.9), 0), color: "#8B5CF6" },
-    ];
-  }, [patients]);
-  // ──────────────────────────────────────────────────────────────────────────────────────────
-
   const filteredPatients = useMemo(() => {
     if (!patients) return [];
     const q = filterText.trim().toLowerCase();
@@ -132,10 +71,10 @@ export function PatientListPage() {
       <div className="card-title-row" style={{ marginBottom: "var(--sp-5)" }}>
         <div>
           <h1 className="text-h1" style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-            📊 Dashboard NCD Clinic
+            👥 รายชื่อผู้ป่วย
           </h1>
           <p className="section-desc" style={{ margin: 0 }}>
-            ระบบติดตามผู้ป่วยโรคไม่ติดต่อเรื้อรัง (NCDs) — HosXP Integration
+            ค้นหาและเปิดประวัติการรับบริการของผู้ป่วยโรคไม่ติดต่อเรื้อรัง (NCDs)
           </p>
         </div>
       </div>
@@ -153,107 +92,6 @@ export function PatientListPage() {
         <p className="text-muted" style={{ marginTop: "var(--sp-2)" }}>
           หรือกรอก HN ที่แน่ชัดแล้วกด Enter ที่ช่องค้นหาบน navbar เพื่อเปิดประวัติโดยตรง
         </p>
-      </div>
-
-      <div className="stat-grid-v4" style={{ marginBottom: "var(--sp-5)" }}>
-        <StatCard icon="👥" value={patients?.length ?? "-"} label="ผู้ป่วยทั้งหมด" sublabel="ในระบบขณะนี้" accent="#4F46E5" accentTint="#EEF2FF" />
-        <StatCard
-          icon="🏷️"
-          value={`${distinctGroupsWithPatients}/${ncdGroups.length}`}
-          label="กลุ่มโรค NCDs ที่พบ"
-          sublabel="มีผู้ป่วยอย่างน้อย 1 คน"
-          accent="#10B981"
-          accentTint="#ECFDF5"
-        />
-        <StatCard
-          icon="📅"
-          value={appointmentStats.total}
-          label="นัดหมายวันนี้"
-          sublabel="ข้อมูลตัวอย่าง"
-          accent="#F59E0B"
-          accentTint="#FEF3C7"
-          mock
-        />
-        <StatCard
-          icon="⚠️"
-          value={appointmentStats.noShow}
-          label="ไม่มาตามนัด"
-          sublabel="ข้อมูลตัวอย่าง"
-          accent="#F43F5E"
-          accentTint="#FFE4E6"
-          mock
-        />
-      </div>
-
-      <div className="chart-grid-v4" style={{ marginBottom: "var(--sp-5)" }}>
-        <div className="card">
-          <h2 className="text-h2">ผู้ป่วยแยกตามกลุ่มโรค NCDs</h2>
-          {groupCounts.length > 0 ? (
-            <DonutChart data={groupCounts} />
-          ) : (
-            <p className="text-muted">ยังไม่มีข้อมูล</p>
-          )}
-        </div>
-        <div className="card">
-          <h2 className="text-h2">
-            ระดับความเสี่ยงของผู้ป่วย <MockBadge inline />
-          </h2>
-          <DonutChart data={riskLevelMock} innerRadiusRatio={0} />
-        </div>
-        <div className="card">
-          <h2 className="text-h2">สัดส่วนเพศผู้ป่วย</h2>
-          {sexCounts.length > 0 ? <DonutChart data={sexCounts} innerRadiusRatio={0} /> : <p className="text-muted">ยังไม่มีข้อมูล</p>}
-        </div>
-      </div>
-
-      <div className="grid-2" style={{ marginBottom: "var(--sp-5)" }}>
-        <div className="card">
-          <h2 className="text-h2">
-            รายการนัดหมาย (วันนี้) <MockBadge inline />
-          </h2>
-          {todayAppointments.length === 0 ? (
-            <p className="empty-state">ไม่มีนัดหมายในวันนี้</p>
-          ) : (
-            <div className="mock-list">
-              {todayAppointments.map((appt, i) => (
-                <div className="mock-list-item" key={i}>
-                  <div>
-                    <div className="mli-title">
-                      {appt.time} · {appt.patientName}
-                    </div>
-                    <div className="mli-meta">{appt.clinic}</div>
-                  </div>
-                  <span className={APPOINTMENT_STATUS_LABEL[appt.status].className}>
-                    {APPOINTMENT_STATUS_LABEL[appt.status].label}
-                  </span>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-
-        <div className="card">
-          <h2 className="text-h2">
-            ผู้ป่วยความเสี่ยงสูง <MockBadge inline />
-          </h2>
-          {highRiskMock.length === 0 ? (
-            <p className="empty-state">ไม่มีข้อมูล</p>
-          ) : (
-            <div className="ranked-list">
-              {highRiskMock.map(({ patient, score }) => (
-                <div className="ranked-item" key={patient.hn}>
-                  <span className="ranked-badge" style={{ background: score >= 80 ? "#8B5CF6" : score >= 65 ? "#F43F5E" : "#F59E0B" }}>
-                    {score}
-                  </span>
-                  <div style={{ flex: 1 }}>
-                    <div className="ri-name">{patient.fullName}</div>
-                    <div className="ri-meta">HN: {patient.hn}</div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
       </div>
 
       <div className="card">

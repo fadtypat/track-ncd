@@ -27,7 +27,7 @@ export function LoginPage() {
     try {
       const result = await api.login(email, password);
       login({ idToken: result.idToken, userId: result.userId, email });
-      navigate("/patients", { replace: true });
+      navigate("/", { replace: true });
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "เข้าสู่ระบบไม่สำเร็จ กรุณาลองใหม่");
     } finally {

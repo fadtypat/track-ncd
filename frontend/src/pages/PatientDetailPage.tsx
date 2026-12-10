@@ -1,40 +1,15 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { api, ApiError } from "../api/client";
-import type { NcdGroup, PatientDetail, RiskAssessmentResult, VisitDetail } from "../api/types";
+import type { NcdGroup, NcdRiskAssessment, PatientDetail, VisitDetail } from "../api/types";
 import { useAuth } from "../auth/AuthContext";
 import { HnLookup } from "../components/HnLookup";
 import { MockBadge } from "../components/MockBadge";
-import { RadarChart } from "../components/RadarChart";
+import { LEVEL_BG, LEVEL_LABEL, NcdRiskPanel } from "../components/NcdRiskPanel";
 import { Sparkline } from "../components/Sparkline";
 import { matchNcdGroups } from "../lib/icd10";
 import { buildLabTrendRows, trendArrow } from "../lib/labTrend";
-import { computeGroupRiskRatios, computeOverallRiskPercent } from "../lib/riskProfile";
 import { mockAppointmentHistoryFor, mockMedicationsFor, mockVitalsFor } from "../lib/mockDemo";
-
-const OPERATOR_LABEL: Record<RiskAssessmentResult["comparisonOperator"], string> = {
-  gt: ">",
-  lt: "<",
-  gte: "≥",
-  lte: "≤",
-};
-
-const GROUP_ICON: Record<string, string> = {
-  diabetes: "🩸",
-  hypertension: "❤️",
-  ckd: "🫘",
-  "heart-disease": "💓",
-  stroke: "🧠",
-  copd: "🫁",
-};
-
-function overallScoreTone(percent: number | null): { bg: string; label: string } {
-  if (percent === null) return { bg: "linear-gradient(135deg, #94A3B8, #64748B)", label: "ข้อมูลไม่เพียงพอสำหรับประเมิน" };
-  if (percent >= 60) return { bg: "linear-gradient(135deg, #A78BFA, #6D28D9)", label: "วิกฤต" };
-  if (percent >= 40) return { bg: "linear-gradient(135deg, #FB7185, #E11D48)", label: "เสี่ยงสูง" };
-  if (percent >= 20) return { bg: "linear-gradient(135deg, #FBBF24, #D97706)", label: "เสี่ยงปานกลาง" };
-  return { bg: "linear-gradient(135deg, #34D399, #059669)", label: "เสี่ยงต่ำ" };
-}
 
 function AppointmentHistory({ hn, latestVisitDate }: { hn: string; latestVisitDate: string | null }) {
   const items = useMemo(() => mockAppointmentHistoryFor(hn, latestVisitDate), [hn, latestVisitDate]);
@@ -190,6 +165,8 @@ function LabTrendTable({ visits }: { visits: VisitDetail[] }) {
 
 export function PatientDetailPage() {
   const { hn = "" } = useParams<{ hn: string }>();
+  const [searchParams] = useSearchParams();
+  const requestedVn = searchParams.get("vn");
   const { auth, logout } = useAuth();
   const navigate = useNavigate();
 
@@ -200,8 +177,8 @@ export function PatientDetailPage() {
   const [connectionError, setConnectionError] = useState<string | null>(null);
   const [activeVn, setActiveVn] = useState<string | null>(null);
 
-  const [riskByVn, setRiskByVn] = useState<Record<string, RiskAssessmentResult[]>>({});
-  const [riskLoadingVn, setRiskLoadingVn] = useState<string | null>(null);
+  const [risk, setRisk] = useState<NcdRiskAssessment | null>(null);
+  const [riskLoading, setRiskLoading] = useState(false);
   const [riskError, setRiskError] = useState<string | null>(null);
 
   async function loadPatient() {
@@ -216,7 +193,7 @@ export function PatientDetailPage() {
       ]);
       setPatient(detail);
       setNcdGroups(groups);
-      setActiveVn(detail.visits[0]?.vn ?? null);
+      setActiveVn(detail.visits.find((v) => v.vn === requestedVn)?.vn ?? detail.visits[0]?.vn ?? null);
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) {
         logout();
@@ -240,17 +217,19 @@ export function PatientDetailPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hn]);
 
+  // ประเมินความเสี่ยงตามเกณฑ์ชุด ncd_* ต่อผู้ป่วย (ใช้ประวัติทั้งหมด ไม่ผูกกับ visit ที่เลือก)
   useEffect(() => {
-    if (!activeVn || !auth || riskByVn[activeVn]) return;
-    setRiskLoadingVn(activeVn);
+    if (!auth) return;
+    setRisk(null);
     setRiskError(null);
+    setRiskLoading(true);
     api
-      .getVisitRiskAssessment(hn, activeVn, auth.idToken)
-      .then(({ results }) => setRiskByVn((prev) => ({ ...prev, [activeVn]: results })))
+      .getNcdRiskAssessment(hn, auth.idToken)
+      .then(setRisk)
       .catch((err) => setRiskError(err instanceof ApiError ? err.message : "วิเคราะห์ความเสี่ยงไม่สำเร็จ"))
-      .finally(() => setRiskLoadingVn(null));
+      .finally(() => setRiskLoading(false));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeVn, auth]);
+  }, [hn, auth]);
 
   if (loading) {
     return (
@@ -300,12 +279,7 @@ export function PatientDetailPage() {
   const allDiagnosisCodes = patient.visits.flatMap((v) => v.diagnosisCodes);
   const matchedGroups = matchNcdGroups(allDiagnosisCodes, ncdGroups);
   const activeVisit = patient.visits.find((v) => v.vn === activeVn) ?? patient.visits[0] ?? null;
-  const activeRiskResults = activeVisit ? riskByVn[activeVisit.vn] ?? null : null;
-
-  const overallPercent = activeRiskResults ? computeOverallRiskPercent(activeRiskResults) : null;
-  const scoreTone = overallScoreTone(overallPercent);
-  const groupRatios = activeRiskResults ? computeGroupRiskRatios(activeRiskResults, ncdGroups) : [];
-  const complicationsFound = (activeRiskResults ?? []).filter((r) => r.status === "at_risk");
+  const overallLevel = risk?.overall.level ?? "unknown";
 
   return (
     <div>
@@ -330,9 +304,11 @@ export function PatientDetailPage() {
             </div>
           </div>
         </div>
-        <div className="risk-score-badge-v4" style={{ background: scoreTone.bg }}>
-          <div className="rs-value">{overallPercent === null ? "-" : `${overallPercent}%`}</div>
-          <div className="rs-label">{scoreTone.label}</div>
+        <div className="risk-score-badge-v4" style={{ background: LEVEL_BG[overallLevel] }}>
+          <div className="rs-value" style={{ fontSize: "1.2rem" }}>
+            {riskLoading ? "..." : LEVEL_LABEL[overallLevel]}
+          </div>
+          <div className="rs-label">ความเสี่ยงรวม</div>
         </div>
       </div>
 
@@ -371,59 +347,10 @@ export function PatientDetailPage() {
         <LabTrendTable visits={patient.visits} />
       </div>
 
-      <div className="grid-2" style={{ marginBottom: "var(--sp-5)", alignItems: "start" }}>
-        <div className="card">
-          <h2 className="text-h1">การวิเคราะห์ความเสี่ยง</h2>
-          <p className="section-desc" style={{ margin: "0 0 var(--sp-3)" }}>
-            สัดส่วนเกณฑ์ทางคลินิกที่รับรองแล้วซึ่งเข้าเกณฑ์เสี่ยง แยกตามกลุ่มโรค NCDs (visit {activeVisit?.vn})
-          </p>
-          {riskLoadingVn === activeVisit?.vn ? (
-            <p className="text-muted">กำลังวิเคราะห์ความเสี่ยง...</p>
-          ) : riskError ? (
-            <div className="status-banner error">{riskError}</div>
-          ) : groupRatios.length === 0 ? (
-            <p className="empty-state">ไม่มีเกณฑ์ที่ประเมินได้สำหรับ visit นี้</p>
-          ) : (
-            <>
-              {groupRatios.length >= 3 && (
-                <div style={{ display: "flex", justifyContent: "center" }}>
-                  <RadarChart axes={groupRatios.map((g) => ({ label: g.groupName, value: g.percent }))} />
-                </div>
-              )}
-              <div className="risk-factor-grid">
-                {groupRatios.map((g) => (
-                  <div className="risk-factor-item" key={g.ncdGroupId}>
-                    <span className="rf-name">
-                      {GROUP_ICON[g.ncdGroupId] ?? "🩺"} {g.groupName}
-                    </span>
-                    <strong>{g.percent}%</strong>
-                  </div>
-                ))}
-              </div>
-            </>
-          )}
-        </div>
+      <NcdRiskPanel assessment={risk} loading={riskLoading} error={riskError} />
 
+      <div style={{ marginBottom: "var(--sp-5)" }}>
         <div>
-          <div className="card" style={{ marginBottom: "var(--sp-4)" }}>
-            <h2 className="text-h2">โรคแทรกซ้อนที่พบ ({complicationsFound.length})</h2>
-            {complicationsFound.length === 0 ? (
-              <p className="empty-state">ไม่พบภาวะแทรกซ้อนจากเกณฑ์ที่รับรองแล้วใน visit นี้</p>
-            ) : (
-              complicationsFound.map((r) => (
-                <div className="risk-result at-risk" key={r.criteriaId}>
-                  <div className="rr-head">
-                    <span className="rr-title">{r.relatedComplicationName ?? r.labParameter}</span>
-                  </div>
-                  <p className="rr-detail">
-                    พบวันที่ {activeVisit?.date ?? "-"} · {r.labParameter} = {r.causingLabValue} {r.unit} (เกณฑ์:{" "}
-                    {OPERATOR_LABEL[r.comparisonOperator]} {r.thresholdValue} {r.unit})
-                  </p>
-                </div>
-              ))
-            )}
-          </div>
-
           <div className="card">
             <h2 className="text-h2">โรคเรื้อรังที่ได้รับการวินิจฉัย</h2>
             {matchedGroups.length === 0 ? (
