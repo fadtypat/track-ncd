@@ -182,6 +182,32 @@
     และแนะนำให้ใช้ [[#OP-03 เข้าสู่ระบบด้วยบัญชี HOSXP|OP-03]] แทนทันที **โดยไม่ต้องวนกลับไปหน้า
     เลือกวิธีเข้าสู่ระบบทั้งหมด** (ต่างจากกรณีแรกที่วนกลับไปเลือกใหม่ทั้งหมด)
 
+> **หมายเหตุการ implement OP-01/OP-02 (เพิ่มเมื่อ 2026-12-10)** — เปิดใช้งานจริงแล้วผ่าน Health ID
+> OAuth (อ้างอิงโครงจากโปรเจกต์ตัวอย่าง `recommend` ปรับเป็น stack ของโปรเจกต์นี้):
+>
+> | Endpoint | Operation | หมายเหตุ |
+> |---|---|---|
+> | `GET /auth/providerid/status` | (ช่วย OP-01) | คืน `{enabled}` — true เมื่อ admin เปิดใช้และตั้งค่าครบ ใช้ตัดสินใจว่าแท็บ Provider ID ที่หน้า login ใช้งานได้หรือไม่ |
+> | `POST /auth/providerid/start` | OP-01 | สร้าง `state` สุ่ม (เก็บใน Firestore `oauthStates/{state}` ใช้ได้ครั้งเดียว อายุ 10 นาที) คืน `{authorizeUrl}` ให้ client redirect ไป Health ID |
+> | `POST /auth/providerid/callback` | OP-02 | รับ `{code, state}` (client รับ redirect ที่หน้า `/auth/providerid/callback` แล้วส่งต่อ) → แลก Health ID token → Provider ID token → โปรไฟล์ (`provider_id`) → คืน `{sessionId, userId, idToken, email}` รูปแบบเดียวกับ OP-16 |
+>
+> - **การออก session**: Firebase custom token (`createCustomToken`) แลกเป็น `idToken` ผ่าน Identity Toolkit
+>   (`signInWithCustomToken`) — ใช้ `FIREBASE_WEB_API_KEY` ตัวเดียวกับ OP-16
+> - **การผูกบัญชี**: ค้นหา User ด้วย `providerId`; หากไม่พบ จะสร้าง User ใหม่ (document ID `pid_{providerId}`,
+>   `userRole = clinician`, `approvalStatus = pending_approval`) แล้วปฏิเสธการเข้าสู่ระบบจนกว่า admin จะอนุมัติ
+>   ผ่าน [[#OP-18 พิจารณาบัญชีที่สมัครใหม่|OP-18]] (สอดคล้อง FR-19 — ไม่มีทางลัดเข้าได้ทันที);
+>   `rejected`/`suspended` → ปฏิเสธ
+> - **ไม่เก็บ credential** ของผู้ใช้ (NFR-06) — ผู้ใช้กรอกที่หน้า Health ID เอง; เก็บเฉพาะ Provider ID/ชื่อ/หน่วยงาน
+>
+> **ตั้งค่าระบบ (เฉพาะ admin, ไม่มีรหัส OP แยก — เหมือน `GET /ncd-groups`)**: `GET /admin/settings` /
+> `PUT /admin/settings` (ต้อง `requireAuth` + `requireAdmin`) ตั้งค่า `pid_enabled`, `pid_env` (uat/prd),
+> `base_url`, `pid_redirect_uri` (เว้นว่าง = `{base_url}/auth/providerid/callback`), `hid_client_id`,
+> `hid_client_secret`, `pid_client_id`, `pid_secret_key` — เก็บใน Firestore เอกสาร `settings/app`;
+> ค่าลับเข้ารหัส AES-256-GCM (กุญแจ `APP_KEY` หรือ `backend/storage/app.key`) และ**ไม่ส่งกลับ** (ส่งแค่
+> `secretSet` บอกว่าตั้งไว้แล้ว; เว้นว่าง = ไม่เปลี่ยนค่าเดิม) ค่าที่บันทึกมีผลทันทีโดยไม่ต้องรีสตาร์ท
+> collection `settings` และ `oauthStates` ถูกปิดไม่ให้ client เข้าถึงโดยตรงใน `firestore.rules`
+> ส่วน OP-03 (HOSXP) ยังไม่ implement
+
 #### OP-03 เข้าสู่ระบบด้วยบัญชี HOSXP
 
 - **บทบาทที่เรียกได้**: ผู้ใช้ที่ยังไม่ผ่านการยืนยันตัวตน (Unauthenticated)

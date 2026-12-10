@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { api, ApiError } from "../api/client";
 import { useAuth } from "../auth/AuthContext";
@@ -6,10 +6,9 @@ import { useAuth } from "../auth/AuthContext";
 type LoginTab = "provider" | "hosxp" | "email";
 
 /**
- * ฟีเจอร์ 7 (Provider ID/HOSXP) เป็น Must-have ตาม feature-list.md แต่ backend ยังไม่มี endpoint
- * จริงรองรับ (OP-01/02/03 ยังไม่ implement — ดู backend/src/index.ts) จึงแสดงเป็นแท็บ placeholder
- * ที่ปิดใช้งานไว้ก่อน คงโครงหน้าจอ 3 ช่องทางตาม prototype (login.html) ไว้ให้ต่อยอดได้ทันทีเมื่อ
- * backend พร้อม — มีเฉพาะ Email/Password (ฟีเจอร์ 8, OP-15/OP-16) ที่ทำงานได้จริงในรอบนี้
+ * ฟีเจอร์ 7: Provider ID ทำงานได้จริง (OP-01/OP-02) เมื่อ admin เปิดใช้และตั้งค่า Health ID ที่หน้า
+ * "ตั้งค่าระบบ" แล้ว — ถ้ายังไม่เปิดจะแสดงข้อความ "ยังไม่เปิดให้บริการ"; แท็บ HosXP (OP-03) ยังเป็น
+ * placeholder เพราะ backend ยังไม่ implement; Email/Password (ฟีเจอร์ 8) ใช้ได้ตามปกติ
  */
 export function LoginPage() {
   const [tab, setTab] = useState<LoginTab>("email");
@@ -17,8 +16,25 @@ export function LoginPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [providerEnabled, setProviderEnabled] = useState(false);
   const { login } = useAuth();
   const navigate = useNavigate();
+
+  useEffect(() => {
+    api.getProviderLoginStatus().then((r) => setProviderEnabled(r.enabled)).catch(() => setProviderEnabled(false));
+  }, []);
+
+  async function handleProviderLogin() {
+    setError(null);
+    setLoading(true);
+    try {
+      const { authorizeUrl } = await api.startProviderLogin();
+      window.location.href = authorizeUrl;
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "เริ่มเข้าสู่ระบบด้วย Provider ID ไม่สำเร็จ");
+      setLoading(false);
+    }
+  }
 
   async function handleEmailLogin(event: FormEvent) {
     event.preventDefault();
@@ -54,13 +70,25 @@ export function LoginPage() {
           </button>
         </div>
 
-        {tab === "provider" && (
+        {tab === "provider" && !providerEnabled && (
           <div className="callout callout-note">
             <h3>ยังไม่เปิดให้บริการ</h3>
             <p>
-              ช่องทางเข้าสู่ระบบด้วย Provider ID กระทรวงสาธารณสุขยังอยู่ระหว่างพัฒนา (ต้องเชื่อมต่อ
-              OAuth ของ Health ID) กรุณาเข้าสู่ระบบด้วย Email/Password แทนในระหว่างนี้
+              ช่องทางเข้าสู่ระบบด้วย Provider ID ยังไม่ได้เปิดใช้งาน (ผู้ดูแลระบบตั้งค่าได้ที่เมนู "ตั้งค่าระบบ")
+              กรุณาเข้าสู่ระบบด้วย Email/Password แทนในระหว่างนี้
             </p>
+          </div>
+        )}
+
+        {tab === "provider" && providerEnabled && (
+          <div>
+            {error && <div className="status-banner error">{error}</div>}
+            <p className="section-desc">
+              ยืนยันตัวตนผ่าน Health ID ของกระทรวงสาธารณสุข ระบบไม่เก็บรหัสผ่านของคุณ
+            </p>
+            <button type="button" className="btn btn-primary btn-block" disabled={loading} onClick={handleProviderLogin}>
+              {loading ? "กำลังไปยัง Health ID..." : "เข้าสู่ระบบด้วย Provider ID"}
+            </button>
           </div>
         )}
 

@@ -207,8 +207,38 @@ export type UserRole = "clinician" | "admin";
 
 // ฟีเจอร์ 8/9 (OP-17/OP-18) — เฉพาะ field ที่หน้า admin account approval ต้องใช้จริง
 // (backend/src/repositories/users.repository.ts มี field เพิ่มเติมที่ไม่เกี่ยวข้องกับหน้านี้)
+export interface ProviderLoginResult extends LoginResult {
+  email: string;
+}
+
+export interface SettingsView {
+  values: {
+    base_url: string;
+    pid_enabled: boolean;
+    pid_env: "uat" | "prd";
+    pid_redirect_uri: string;
+    hid_client_id: string;
+    pid_client_id: string;
+  };
+  secretSet: Record<string, boolean>;
+  defaults: { redirectUri: string };
+}
+
+export interface SettingsInput {
+  base_url: string;
+  pid_enabled: boolean;
+  pid_env: "uat" | "prd";
+  pid_redirect_uri: string;
+  hid_client_id: string;
+  pid_client_id: string;
+  hid_client_secret?: string;
+  pid_secret_key?: string;
+}
+
 export interface PendingAccount {
   id: string;
+  fullName?: string;
+  providerId?: string | null;
   email: string | null;
   userRole: UserRole;
   approvalStatus: "pending_approval" | "approved" | "rejected" | null;

@@ -26,6 +26,17 @@ import {
   decideAccount,
   ValidationError as ApprovalValidationError,
 } from "./services/accountApproval.service";
+import {
+  getProviderLoginStatus,
+  startProviderLogin,
+  completeProviderLogin,
+} from "./services/providerIdLogin.service";
+import { ProviderError } from "./services/providerId.service";
+import {
+  getSettingsView,
+  updateSettings,
+  ValidationError as SettingsValidationError,
+} from "./services/settingsManagement.service";
 import { requireAuth, requireAdmin, AuthenticatedRequest } from "./middleware/auth";
 import { logPatientAccessSuccess } from "./services/patientAccessControl.service";
 import {
@@ -435,6 +446,68 @@ app.post("/auth/login", async (req, res) => {
       status: "error",
       message: error instanceof Error ? error.message : String(error),
     });
+  }
+});
+
+/**
+ * OP-01/OP-02 เข้าสู่ระบบด้วย Provider ID กระทรวงสาธารณสุข (ฟีเจอร์ 7, FR-11) ผ่าน Health ID OAuth —
+ * ค่า client_id/secret ตั้งได้ที่หน้า "ตั้งค่าระบบ" (เฉพาะ admin)
+ */
+app.get("/auth/providerid/status", async (_req, res) => {
+  try {
+    res.json(await getProviderLoginStatus());
+  } catch {
+    res.json({ enabled: false });
+  }
+});
+
+app.post("/auth/providerid/start", async (_req, res) => {
+  try {
+    res.json(await startProviderLogin());
+  } catch (error) {
+    if (error instanceof ProviderError) {
+      res.status(400).json({ status: "error", message: error.message });
+      return;
+    }
+    res.status(500).json({ status: "error", message: error instanceof Error ? error.message : String(error) });
+  }
+});
+
+app.post("/auth/providerid/callback", async (req, res) => {
+  try {
+    res.json(await completeProviderLogin(req.body?.code, req.body?.state));
+  } catch (error) {
+    if (error instanceof ProviderError) {
+      res.status(400).json({ status: "error", message: error.message });
+      return;
+    }
+    if (error instanceof AuthError) {
+      res.status(401).json({ status: "error", message: error.message });
+      return;
+    }
+    console.error("provider login error:", error instanceof Error ? error.message : error);
+    res.status(500).json({ status: "error", message: "เข้าสู่ระบบด้วย Provider ID ไม่สำเร็จ" });
+  }
+});
+
+/** ตั้งค่าระบบ (เฉพาะ admin) — ไม่ส่งค่าลับกลับ มีแค่ secretSet บอกว่าตั้งไว้แล้วหรือยัง */
+app.get("/admin/settings", requireAuth, requireAdmin, async (_req, res) => {
+  try {
+    res.json(await getSettingsView());
+  } catch (error) {
+    res.status(500).json({ status: "error", message: error instanceof Error ? error.message : String(error) });
+  }
+});
+
+app.put("/admin/settings", requireAuth, requireAdmin, async (req, res) => {
+  try {
+    res.json(await updateSettings(req.body ?? {}));
+  } catch (error) {
+    if (error instanceof SettingsValidationError) {
+      res.status(400).json({ status: "error", message: error.message });
+      return;
+    }
+    res.status(500).json({ status: "error", message: error instanceof Error ? error.message : String(error) });
   }
 });
 

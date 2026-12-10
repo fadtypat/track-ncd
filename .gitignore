@@ -46,3 +46,6 @@ frontend/build/
 **/*.credentials.json
 secrets/
 .secrets/
+
+# กุญแจเข้ารหัสค่าลับในหน้า "ตั้งค่าระบบ" (สร้างอัตโนมัติ)
+backend/storage/
