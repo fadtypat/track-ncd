@@ -577,6 +577,12 @@ export interface PatientRiskInputs {
   bpReadings: BpReading[];
   /** ผลแล็บเรียงเก่า→ใหม่ แยกตามชนิด */
   labs: Record<keyof typeof LAB_CODE, DatedValue[]>;
+  /** ผลตรวจเท้าครั้งล่าสุดที่มีผลจริง (ไม่นับ "ไม่ได้ตรวจ") — null = ไม่มีผลตรวจเท้า */
+  footScreening: FootScreening | null;
+  /** ผลตรวจจอประสาทตาครั้งล่าสุดที่มีผลจริง — null = ไม่มีผลตรวจตา */
+  eyeScreening: EyeScreening | null;
+  /** สถานะสูบบุหรี่ล่าสุดที่ทราบ (opdscreen.smoking_type_id: 1 ไม่สูบ, 2 นานๆครั้ง, 3 เป็นครั้งคราว, 4 เป็นประจำ, 9 ไม่ทราบ) — null = ไม่ทราบ */
+  smoking: { status: "never" | "occasional" | "sometimes" | "regular"; date: string } | null;
 }
 
 /**
@@ -591,15 +597,19 @@ export async function getPatientRiskInputs(hn: string): Promise<PatientRiskInput
   if (patientRows.length === 0) return null;
 
   const [visitRows] = await hosxpPool.query<RowDataPacket[]>(
-    `SELECT o.vn, o.vstdate, o.bps, o.bpd FROM opdscreen o WHERE o.hn = ? ORDER BY ${VISIT_ORDER}`,
+    `SELECT o.vn, o.vstdate, o.bps, o.bpd, o.smoking_type_id FROM opdscreen o WHERE o.hn = ? ORDER BY ${VISIT_ORDER}`,
     [hn]
   );
   const dateByVn = new Map<string, string>();
   const bpReadings: BpReading[] = [];
+  const SMOKING = { "1": "never", "2": "occasional", "3": "sometimes", "4": "regular" } as const;
+  let smoking: PatientRiskInputs["smoking"] = null;
   visitRows.forEach((v) => {
     const date = strOrNull(v.vstdate)?.slice(0, 10);
     if (!date) return;
     dateByVn.set(v.vn, date);
+    const sm = SMOKING[String(v.smoking_type_id) as keyof typeof SMOKING];
+    if (sm && (!smoking || date > smoking.date)) smoking = { status: sm, date };
     bpReadings.push({ date, vn: v.vn, systolic: numOrNull(v.bps), diastolic: numOrNull(v.bpd) });
   });
 
@@ -636,5 +646,11 @@ export async function getPatientRiskInputs(hn: string): Promise<PatientRiskInput
   });
   Object.values(labs).forEach((list) => list.sort((a, b) => a.date.localeCompare(b.date)));
 
-  return { hn, age: computeAge(patientRows[0].birthday), diagnosisCodes, bpReadings, labs };
+  const screenings = await loadScreenings(hn);
+  const footScreening =
+    screenings.foot.find((f) => [f.left, f.right].some((r) => r && !r.startsWith("ไม่ได้ตรวจ"))) ?? null;
+  const eyeScreening =
+    screenings.eye.find((e) => [e.left, e.right].some((r) => r && !r.startsWith("ไม่ได้"))) ?? null;
+
+  return { hn, age: computeAge(patientRows[0].birthday), diagnosisCodes, bpReadings, labs, footScreening, eyeScreening, smoking };
 }
