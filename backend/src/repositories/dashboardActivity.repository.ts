@@ -1,5 +1,5 @@
 import type { RowDataPacket } from "mysql2";
-import { mysqlPool } from "../config/mysql";
+import { hosxpPool } from "../config/mysql";
 
 /**
  * ข้อมูลกิจกรรมการรับบริการสำหรับหน้า Dashboard ตามช่วงวันที่ที่เลือก
@@ -75,7 +75,7 @@ function monthsBetween(from: string, to: string): string[] {
 }
 
 export async function getDashboardActivity(from: string, to: string): Promise<DashboardActivity> {
-  const [monthRows] = await mysqlPool.query<RowDataPacket[]>(
+  const [monthRows] = await hosxpPool.query<RowDataPacket[]>(
     `SELECT DATE_FORMAT(vstdate, '%Y-%m') AS ym, COUNT(*) AS visits, COUNT(DISTINCT hn) AS patients
        FROM vn_stat WHERE vstdate BETWEEN ? AND ? GROUP BY ym`,
     [from, to]
@@ -86,7 +86,7 @@ export async function getDashboardActivity(from: string, to: string): Promise<Da
     return { month, patients: r ? Number(r.patients) : 0, visits: r ? Number(r.visits) : 0 };
   });
 
-  const [staffRows] = await mysqlPool.query<RowDataPacket[]>(
+  const [staffRows] = await hosxpPool.query<RowDataPacket[]>(
     `SELECT staff, COUNT(*) AS visits FROM screen_staff_visit
       WHERE depcode = ? AND vstdate BETWEEN ? AND ?
       GROUP BY staff ORDER BY visits DESC, staff`,
@@ -94,7 +94,7 @@ export async function getDashboardActivity(from: string, to: string): Promise<Da
   );
   const staffHistory = staffRows.map((r): StaffHistoryCount => ({ staff: r.staff ?? "ไม่ระบุ", visits: Number(r.visits) }));
 
-  const [visitRows] = await mysqlPool.query<RowDataPacket[]>(
+  const [visitRows] = await hosxpPool.query<RowDataPacket[]>(
     `SELECT v.vn, v.hn, v.vstdate, p.pname, p.fname, p.lname
        FROM vn_stat v LEFT JOIN patient p ON p.hn = v.hn
       WHERE v.vstdate BETWEEN ? AND ?
@@ -108,13 +108,13 @@ export async function getDashboardActivity(from: string, to: string): Promise<Da
   const clinicsByHn = new Map<string, string[]>();
   const hba1cByHn = new Map<string, Hba1cPoint[]>();
   if (vns.length > 0) {
-    const [checkupRows] = await mysqlPool.query<RowDataPacket[]>(
+    const [checkupRows] = await hosxpPool.query<RowDataPacket[]>(
       "SELECT vn, MIN(order_date) AS order_date, MIN(form_name) AS form_name FROM lab_checkup_form WHERE vn IN (?) GROUP BY vn",
       [vns]
     );
     checkupRows.forEach((r) => checkupByVn.set(r.vn, { date: (r.order_date as string | null) ?? null, form: r.form_name }));
 
-    const [hbRows] = await mysqlPool.query<RowDataPacket[]>(
+    const [hbRows] = await hosxpPool.query<RowDataPacket[]>(
       `SELECT h.hn, h.order_date, lo.lab_order_result AS result
          FROM lab_head h JOIN lab_order lo ON lo.lab_order_number = h.lab_order_number
         WHERE h.hn IN (?) AND lo.lab_items_code = ? AND lo.lab_order_result <> '' AND h.order_date IS NOT NULL
@@ -128,7 +128,7 @@ export async function getDashboardActivity(from: string, to: string): Promise<Da
       hba1cByHn.set(r.hn, list);
     });
 
-    const [clinicRows] = await mysqlPool.query<RowDataPacket[]>(
+    const [clinicRows] = await hosxpPool.query<RowDataPacket[]>(
       "SELECT m.hn, c.name FROM clinic_member m JOIN clinic c ON c.clinic = m.clinic WHERE m.hn IN (?)",
       [hns]
     );
@@ -182,7 +182,7 @@ export interface ChronicStatusSummary {
 
 /** ผู้ป่วยโรคเรื้อรังทั้งหมด (clinic_member) แยกตามโรค และสถานะการรักษา — ไม่นับผู้ที่เสียชีวิต และไม่ขึ้นกับช่วงวันที่ */
 export async function getChronicStatusSummary(): Promise<ChronicStatusSummary> {
-  const [rows] = await mysqlPool.query<RowDataPacket[]>(
+  const [rows] = await hosxpPool.query<RowDataPacket[]>(
     `SELECT m.clinic, c.name AS clinic_name, m.hn, m.clinic_member_status_id AS sid, s.name AS status_name
        FROM clinic_member m
        JOIN clinic c ON c.clinic = m.clinic

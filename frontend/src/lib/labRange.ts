@@ -40,3 +40,21 @@ export function classifyBp(systolic: number | null, diastolic: number | null): L
   if (systolic === null || diastolic === null) return "neutral";
   return systolic >= 140 || diastolic >= 90 ? "critical" : "safe";
 }
+
+/** ช่วงอ้างอิงทั่วไปสำหรับแสดงสีบน vital tile เท่านั้น (ไม่ใช่การวินิจฉัย) — BMI 18.5–24.9 kg/m² */
+export function classifyBmi(bmi: number | null): LabTone {
+  if (bmi === null || Number.isNaN(bmi)) return "neutral";
+  return bmi >= 18.5 && bmi < 25 ? "safe" : "critical";
+}
+
+/** ชีพจรขณะพัก 60–100 bpm */
+export function classifyHeartRate(bpm: number | null): LabTone {
+  if (bpm === null || Number.isNaN(bpm)) return "neutral";
+  return bpm >= 60 && bpm <= 100 ? "safe" : "critical";
+}
+
+/** อัตราการหายใจขณะพัก 12–20 ครั้ง/นาที */
+export function classifyRespRate(rr: number | null): LabTone {
+  if (rr === null || Number.isNaN(rr)) return "neutral";
+  return rr >= 12 && rr <= 20 ? "safe" : "critical";
+}

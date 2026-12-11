@@ -138,8 +138,8 @@ padding `6px 8px` — ⚠️ สังเกตว่า**เข้มกว่�
 | `color-primary-active` | sky-500 | `#0EA5E9` | แท็บ/สถานะ active (เช่น visit tab ที่เลือกอยู่) | **[extrapolated — ไม่มีตัวอย่างในไฟล์อ้างอิง]** |
 | `color-primary-tint-bg` | sky-50 | `#F0F9FF` | พื้นหลังปุ่มรอง/badge โทนน้ำเงิน ("Sync to HosXP", disease badge) | **[sourced]** |
 | `color-primary-tint-text` | sky-700/800/900 | `#0369A1` / `#075985` / `#0C4A6E` | ตัวอักษรบนพื้นหลัง tint (เลือกตามคอนทราสต์ที่ต้องการ) | **[sourced]** (0369A1 = disease badge, 075985 = "Sync to HosXP" ปุ่ม, 0C4A6E = ยังไม่พบตัวอย่างตรง ใช้ตามสเกล) |
-| `color-secondary-tint-bg` | indigo-50 | `#EEF2FF` | พื้นหลังปุ่ม/ลิงก์รองที่ต้องแยกจาก primary (เช่น "เปิดผ่าน Lookup") | **[extrapolated — ไม่มีตัวอย่างในไฟล์อ้างอิง]** |
-| `color-secondary-tint-text` | indigo-800 | `#3730A3` | ตัวอักษรบนพื้นหลัง indigo-50 | **[extrapolated]** |
+| `color-secondary-tint-bg` | teal-50 | `#F0FDFA` | พื้นหลังปุ่ม/ลิงก์รองที่ต้องแยกจาก primary (เช่น "เปิดผ่าน Lookup") | **[extrapolated — ไม่มีตัวอย่างในไฟล์อ้างอิง]** |
+| `color-secondary-tint-text` | teal-800 | `#115E59` | ตัวอักษรบนพื้นหลัง teal-50 | **[extrapolated]** |
 | `color-accent-purple-bg` | purple-50→100 gradient | `#FAF5FF` → `#F3E8FF` | Gradient Stat Tile รอง (เช่นจำนวนผู้ป่วย CKD ≥ Stage 3), badge "CKD stage N" | **[sourced]** |
 | `color-accent-purple-text` | purple-700/800 | `#7E22CE` (badge) / `#6B21A8` (stat tile) | ตัวอักษรบน accent purple | **[sourced]** |
 
@@ -160,8 +160,8 @@ padding `6px 8px` — ⚠️ สังเกตว่า**เข้มกว่�
 #### 2.1.4 พื้นหลังและพื้นผิว (Surface & Background)
 
 - **พื้นหลังหน้าทั้งหมด (page background)** **[sourced]**: gradient ทิศทาง 135° (to bottom-right) 3
-  จุดสี — `linear-gradient(to right bottom, #F8FAFC, #F0F9FF, #EEF2FF)` (slate-50 → sky-50 →
-  indigo-50) ตรวจสอบตรงจาก `getComputedStyle(document.body).backgroundImage` ของไฟล์อ้างอิงจริง
+  จุดสี — `linear-gradient(to right bottom, #F8FAFC, #F0F9FF, #F0FDFA)` (slate-50 → sky-50 →
+  teal-50) ตรวจสอบตรงจาก `getComputedStyle(document.body).backgroundImage` ของไฟล์อ้างอิงจริง
   ใช้ทุกหน้าเป็นค่าเริ่มต้น ไม่ใช้พื้นหลังเทาแบนทึบ
 - **การ์ดมาตรฐาน (standard card)** **[sourced]**: พื้นหลังขาวล้วน (`--color-surface`), เส้นขอบ 1px
   `--color-border`, เงานุ่ม `box-shadow: 0 1px 2px rgba(0,0,0,0.05)` — ไม่ใช้เงาหนัก/ลอยสูง
@@ -515,21 +515,21 @@ Criteria/Access Management/Admin Approval) เป็นเพียง token/com
 | `--nav-bg` | `#1B1E3C` (กรมท่าเข้มเกือบดำ) | พื้นหลัง navbar |
 | `--nav-text` | `#F8FAFC` (slate-50) | ตัวอักษร/ลิงก์บน navbar |
 | `--nav-text-muted` | `#94A3B8` (slate-400) | eyebrow รอง เช่น "HosXP Integration" |
-| `--nav-icon-gradient` | `linear-gradient(135deg, #6366F1, #8B5CF6)` (indigo-500→violet-500) | ไอคอนสี่เหลี่ยมมุมโค้งหน้าโลโก้ |
+| `--nav-icon-gradient` | `linear-gradient(135deg, #14B8A6, #0F766E)` (teal-500→teal-700) | ไอคอนสี่เหลี่ยมมุมโค้งหน้าโลโก้ |
 | `--nav-search-bg` | `rgba(255,255,255,0.08)` | ช่องค้นหาบน navbar |
 
 โครงสร้าง: [ไอคอนโลโก้] "NCD Clinic" (ตัวหนา) + eyebrow "HosXP Integration" ชิดซ้าย → ลิงก์เมนู →
 ช่องค้นหา → อีเมลผู้ใช้ + ปุ่มออกจากระบบ ชิดขวาสุด คงเดิมทุกหน้า
 
-### 7.2 Primary accent — Indigo/Violet [ประเมินจากภาพ]
+### 7.2 Primary accent — Teal [ปรับ 2026-12-11 จากเดิม Indigo/Violet]
 
-ปุ่ม primary และองค์ประกอบเน้นหลักของหน้า v4 เปลี่ยนจาก sky-600 (§2.1.2 เดิม) เป็นโทน indigo/violet:
+ปุ่ม primary และองค์ประกอบเน้นหลักของหน้า v4 เปลี่ยนจาก sky-600 (§2.1.2 เดิม) เป็นโทน teal (เปลี่ยนจาก indigo เดิมเมื่อ 2026-12-11 เพื่อให้ดูเป็นระบบการแพทย์ ไม่ใช่โทนม่วงแบบเทมเพลตทั่วไป):
 
 | Token | ค่า | หมายเหตุ |
 |---|---|---|
-| `--color-primary-v4` | `#4F46E5` (indigo-600) | ปุ่มหลัก, ลิงก์เน้น, ไอคอน stat card ทั่วไป |
-| `--color-primary-v4-active` | `#6366F1` (indigo-500) | hover/active |
-| `--color-primary-v4-tint-bg` | `#EEF2FF` (indigo-50) | พื้นหลัง badge/ไอคอนวงกลมรอง |
+| `--color-primary-v4` | `#0F766E` (teal-700) | ปุ่มหลัก, ลิงก์เน้น, ไอคอน stat card ทั่วไป |
+| `--color-primary-v4-active` | `#14B8A6` (teal-500) | hover/active |
+| `--color-primary-v4-tint-bg` | `#F0FDFA` (teal-50) | พื้นหลัง badge/ไอคอนวงกลมรอง |
 
 หน้าที่ยังไม่ปรับ (Login/Register/Clinical Criteria/Access Management/Admin Approval) ยังคงใช้
 `--primary` (sky-600) เดิมต่อไปโดยตั้งใจ — จำกัดขอบเขตรอบนี้เฉพาะ Dashboard/รายละเอียดผู้ป่วย

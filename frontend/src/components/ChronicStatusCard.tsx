@@ -1,7 +1,7 @@
 import type { ChronicStatusSummary } from "../api/types";
 import { clinicShortName } from "../lib/clinicShortName";
 
-const TREATING_COLOR = "#4F46E5";
+const TREATING_COLOR = "#0F766E";
 const OTHER_COLOR = "#CBD5E1";
 
 /** ผู้ป่วยโรคเรื้อรังทั้งหมดแยกตามโรค พร้อมสัดส่วนที่ยังรักษาอยู่ */

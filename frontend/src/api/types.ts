@@ -37,8 +37,19 @@ export interface VisitDetail {
   waist: number | null;
   bpSystolic: number | null;
   bpDiastolic: number | null;
+  pulse: number | null;
+  respRate: number | null;
   diagnosisCodes: string[];
   labResults: VisitLabResult[];
+  medications: VisitMedication[];
+}
+
+export interface VisitMedication {
+  icode: string;
+  name: string;
+  strength: string | null;
+  qty: number | null;
+  units: string | null;
 }
 
 export interface EyeScreening {

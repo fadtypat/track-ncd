@@ -1,17 +1,17 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { api, ApiError } from "../api/client";
-import type { AppointmentStatus, NcdGroup, NcdRiskAssessment, PatientAppointment, PatientDetail, VisitDetail } from "../api/types";
+import type { AppointmentStatus, NcdGroup, NcdRiskAssessment, PatientAppointment, PatientDetail, VisitDetail, VisitMedication } from "../api/types";
 import { useAuth } from "../auth/AuthContext";
 import { HnLookup } from "../components/HnLookup";
-import { MockBadge } from "../components/MockBadge";
 import { ScreeningPanel } from "../components/ScreeningPanel";
 import { LEVEL_BG, LEVEL_LABEL, NcdRiskPanel } from "../components/NcdRiskPanel";
 import { Sparkline } from "../components/Sparkline";
 import { matchNcdGroups } from "../lib/icd10";
 import { buildLabTrendRows, trendArrow } from "../lib/labTrend";
 import { formatThaiDate } from "../lib/formatThaiDate";
-import { mockMedicationsFor, mockVitalsFor } from "../lib/mockDemo";
+import { classifyBmi, classifyBp, classifyHeartRate, classifyRespRate, type LabTone } from "../lib/labRange";
+import { Icon, type IconName } from "../components/Icon";
 
 const APPOINTMENT_STATUS: Record<AppointmentStatus, { label: string; className: string }> = {
   on_time: { label: "มาตามนัด", className: "status-pill approved" },
@@ -90,38 +90,79 @@ function AppointmentHistory({ hn, token }: { hn: string; token: string }) {
   );
 }
 
-function VisitPanel({ visit, hn }: { visit: VisitDetail; hn: string }) {
-  const mockVitals = useMemo(() => mockVitalsFor(`${hn}-${visit.vn}`), [hn, visit.vn]);
-  const medications = useMemo(() => mockMedicationsFor(`${hn}-${visit.vn}`), [hn, visit.vn]);
+/** ข้อความกำกับสถานะ — ไม่ใช้สีอย่างเดียว เพื่อให้ผู้ที่แยกสีไม่ได้ก็อ่านได้ */
+function ToneTag({ tone }: { tone: LabTone }) {
+  if (tone === "neutral") return null;
+  return <div className="vt-status">{tone === "safe" ? "ปกติ" : "ผิดปกติ"}</div>;
+}
+
+type MedChange = "new" | "up" | "down" | "same";
+
+/** เทียบยาตามรหัสยา (icode) กับ visit ก่อนหน้า — จำนวนที่สั่งอาจสะท้อนทั้งขนาดยาและจำนวนวันที่จ่าย จึงใช้คำว่า "จำนวนสั่ง" */
+function diffVisits(visit: VisitDetail, previous: VisitDetail | null) {
+  if (!previous) return null;
+  const prevDx = new Set(previous.diagnosisCodes);
+  const curDx = new Set(visit.diagnosisCodes);
+  const prevMeds = new Map(previous.medications.map((m) => [m.icode, m]));
+  const curMeds = new Set(visit.medications.map((m) => m.icode));
+  const medChange = (m: VisitMedication): MedChange => {
+    const p = prevMeds.get(m.icode);
+    if (!p) return "new";
+    if (m.qty === null || p.qty === null || m.qty === p.qty) return "same";
+    return m.qty > p.qty ? "up" : "down";
+  };
+  return {
+    newDx: (code: string) => !prevDx.has(code),
+    removedDx: previous.diagnosisCodes.filter((c) => !curDx.has(c)),
+    medChange,
+    prevQty: (m: VisitMedication) => prevMeds.get(m.icode)?.qty ?? null,
+    removedMeds: previous.medications.filter((m) => !curMeds.has(m.icode)),
+    prevDate: previous.date,
+  };
+}
+
+const MED_TAG: Record<Exclude<MedChange, "same">, { label: string; icon: IconName; cls: string }> = {
+  new: { label: "เพิ่มยาใหม่", icon: "plus", cls: "diff-new" },
+  up: { label: "สั่งเพิ่ม", icon: "arrowUp", cls: "diff-up" },
+  down: { label: "สั่งลด", icon: "arrowDown", cls: "diff-down" },
+};
+
+function VisitPanel({ visit, previous }: { visit: VisitDetail; previous: VisitDetail | null }) {
+  const medications = visit.medications;
+  const diff = diffVisits(visit, previous);
 
   return (
     <div>
       <div className="vital-grid" style={{ marginBottom: "var(--sp-4)" }}>
-        <div className="vital-tile">
-          <div className="vt-icon">🩺</div>
+        <div className={`vital-tile tone-${classifyBp(visit.bpSystolic, visit.bpDiastolic)}`}>
+          <div className="vt-icon"><Icon name="stethoscope" size={20} /></div>
           <div className="vt-value">
             {visit.bpSystolic ?? "-"}/{visit.bpDiastolic ?? "-"}
           </div>
           <div className="vt-label">ความดันโลหิต mmHg</div>
+          <ToneTag tone={classifyBp(visit.bpSystolic, visit.bpDiastolic)} />
         </div>
-        <div className="vital-tile">
-          <div className="vt-icon">💓</div>
-          <div className="vt-value">{mockVitals.heartRate}</div>
+        <div className={`vital-tile tone-${classifyHeartRate(visit.pulse)}`}>
+          <div className="vt-icon"><Icon name="activity" size={20} /></div>
+          <div className="vt-value">{visit.pulse ?? "-"}</div>
           <div className="vt-label">
-            ชีพจร bpm <MockBadge inline />
+            ชีพจร bpm
           </div>
+          <ToneTag tone={classifyHeartRate(visit.pulse)} />
         </div>
-        <div className="vital-tile">
-          <div className="vt-icon">⚖️</div>
+        <div className={`vital-tile tone-${classifyBmi(visit.bmi)}`}>
+          <div className="vt-icon"><Icon name="gauge" size={20} /></div>
           <div className="vt-value">{visit.bmi ?? "-"}</div>
           <div className="vt-label">BMI kg/m²</div>
+          <ToneTag tone={classifyBmi(visit.bmi)} />
         </div>
-        <div className="vital-tile">
-          <div className="vt-icon">🫁</div>
-          <div className="vt-value">{mockVitals.o2sat}%</div>
+        <div className={`vital-tile tone-${classifyRespRate(visit.respRate)}`}>
+          <div className="vt-icon"><Icon name="wind" size={20} /></div>
+          <div className="vt-value">{visit.respRate ?? "-"}</div>
           <div className="vt-label">
-            O2 Sat <MockBadge inline />
+            อัตราหายใจ /นาที
           </div>
+          <ToneTag tone={classifyRespRate(visit.respRate)} />
         </div>
       </div>
 
@@ -150,25 +191,68 @@ function VisitPanel({ visit, hn }: { visit: VisitDetail; hn: string }) {
 
         <div className="subcard">
           <h3 className="text-h2">การวินิจฉัย (ICD-10)</h3>
+          {diff && <p className="diff-note">เทียบกับ visit {formatThaiDate(diff.prevDate)}</p>}
           {visit.diagnosisCodes.length === 0 ? (
             <p className="text-muted">ไม่มีรหัสวินิจฉัย</p>
           ) : (
             visit.diagnosisCodes.map((code, idx) => (
               <div className="dx-row" key={`${code}-${idx}`}>
                 <span className="icd-chip">{code}</span>
+                {diff?.newDx(code) && (
+                  <span className="diff-tag diff-new">
+                    <Icon name="plus" size={12} /> วินิจฉัยใหม่
+                  </span>
+                )}
               </div>
             ))
           )}
+          {diff?.removedDx.map((code) => (
+            <div className="dx-row diff-removed" key={`rm-${code}`}>
+              <span className="icd-chip">{code}</span>
+              <span className="diff-tag diff-gone">
+                <Icon name="minus" size={12} /> ไม่พบใน visit นี้
+              </span>
+            </div>
+          ))}
         </div>
 
         <div className="subcard">
-          <h3 className="text-h2">
-            ยาที่สั่ง <MockBadge inline />
-          </h3>
-          {medications.map((med, idx) => (
-            <div className="med-item" key={idx}>
-              <span className="med-name">{med.name}</span>
-              <span className="med-dose">{med.dose}</span>
+          <h3 className="text-h2">ยาที่สั่ง</h3>
+          {diff && <p className="diff-note">เทียบกับ visit {formatThaiDate(diff.prevDate)}</p>}
+          {medications.length === 0 ? (
+            <p className="empty-state">ไม่มีรายการยาใน visit นี้</p>
+          ) : (
+            medications.map((med, idx) => {
+              const change = diff?.medChange(med) ?? "same";
+              const tag = change === "same" ? null : MED_TAG[change];
+              const prevQty = diff?.prevQty(med);
+              return (
+                <div className="med-item" key={idx}>
+                  <div className="med-main">
+                    <span className="med-name">
+                      {med.name}
+                      {med.strength ? ` ${med.strength}` : ""}
+                    </span>
+                    <span className="med-dose">{med.qty !== null ? `${med.qty} ${med.units ?? ""}`.trim() : ""}</span>
+                  </div>
+                  {tag && (
+                    <span className={`diff-tag ${tag.cls}`}>
+                      <Icon name={tag.icon} size={12} /> {tag.label}
+                      {change !== "new" && prevQty != null && ` (จาก ${prevQty} เป็น ${med.qty})`}
+                    </span>
+                  )}
+                </div>
+              );
+            })
+          )}
+          {diff?.removedMeds.map((med) => (
+            <div className="med-item diff-removed" key={`rm-${med.icode}`}>
+              <div className="med-main">
+                <span className="med-name">{med.name}</span>
+              </div>
+              <span className="diff-tag diff-gone">
+                <Icon name="minus" size={12} /> หยุดยา (ไม่มีใน visit นี้)
+              </span>
             </div>
           ))}
         </div>
@@ -348,7 +432,7 @@ export function PatientDetailPage() {
 
       <div className="patient-header-v4" style={{ marginBottom: "var(--sp-5)" }}>
         <div className="ph-identity">
-          <div className="ph-avatar">{patient.sex === "หญิง" ? "👩" : patient.sex === "ชาย" ? "👨" : "🧑"}</div>
+          <div className="ph-avatar"><Icon name="user" size={26} /></div>
           <div>
             <div className="ph-name">{patient.fullName || "(ไม่มีชื่อ)"}</div>
             <div className="ph-meta">
@@ -373,7 +457,7 @@ export function PatientDetailPage() {
 
       {patient.drugAllergy && (
         <div className="status-banner error" style={{ marginBottom: "var(--sp-5)" }}>
-          ⚠️ แพ้ยา: {patient.drugAllergy}
+          <Icon name="alert" size={15} /> แพ้ยา: {patient.drugAllergy}
         </div>
       )}
 
@@ -396,7 +480,7 @@ export function PatientDetailPage() {
                 </button>
               ))}
             </div>
-            {activeVisit && <VisitPanel visit={activeVisit} hn={patient.hn} />}
+            {activeVisit && <VisitPanel visit={activeVisit} previous={patient.visits[patient.visits.indexOf(activeVisit) + 1] ?? null} />}
           </>
         )}
       </div>

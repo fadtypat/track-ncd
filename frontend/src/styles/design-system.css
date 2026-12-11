@@ -5,8 +5,6 @@
    chrome ออก เช่น .proto-bar, index-links)
    ========================================================================== */
 
-@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap');
-
 :root {
   --risk-safe-bg: #D1FAE5;
   --risk-safe: #065F46;
@@ -46,9 +44,9 @@
   --primary-tint-900: #0C4A6E;
   --primary-tint-border: #BAE6FD;
 
-  --secondary-tint-bg: #EEF2FF;
-  --secondary-tint-800: #3730A3;
-  --secondary-tint-border: #C7D2FE;
+  --secondary-tint-bg: #F0FDFA;
+  --secondary-tint-800: #115E59;
+  --secondary-tint-border: #99F6E4;
 
   --text-primary: #0F172A;
   --text-secondary: #334155;
@@ -95,19 +93,19 @@
 
   --shadow-card: 0 1px 2px rgba(0,0,0,0.05);
 
-  --font-thai: 'Noto Sans Thai', 'Inter', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji';
+  --font-thai: 'Noto Sans Thai', 'Inter', ui-sans-serif, system-ui, sans-serif;
 
   /* ── Dashboard v4 (DESIGN.md §7) — [ประเมินจากภาพ] ────────────────────── */
   --nav-bg: #1B1E3C;
   --nav-text: #F8FAFC;
   --nav-text-muted: #94A3B8;
-  --nav-icon-gradient: linear-gradient(135deg, #6366F1, #8B5CF6);
+  --nav-icon-gradient: linear-gradient(135deg, #14B8A6, #0F766E);
   --nav-search-bg: rgba(255, 255, 255, 0.08);
   --nav-search-border: rgba(255, 255, 255, 0.16);
 
-  --primary-v4: #4F46E5;
-  --primary-v4-active: #6366F1;
-  --primary-v4-tint-bg: #EEF2FF;
+  --primary-v4: #0F766E;
+  --primary-v4-active: #14B8A6;
+  --primary-v4-tint-bg: #F0FDFA;
 
   --risk-violet-bg: #F5F3FF;
   --risk-violet: #6D28D9;
@@ -124,7 +122,7 @@ html, body, #root { height: 100%; }
 
 body {
   margin: 0;
-  background: linear-gradient(to right bottom, #F8FAFC, #F0F9FF, #EEF2FF);
+  background: linear-gradient(to right bottom, #F8FAFC, #F0F9FF, #F0FDFA);
   color: var(--text-primary);
   font-family: var(--font-thai);
   font-size: var(--text-body);
@@ -209,7 +207,7 @@ h1.text-display, .text-display { font-size: var(--text-display); font-weight: 70
 .btn-secondary-tint-sky { background: var(--primary-tint-bg); color: var(--primary-tint-800); border-color: var(--primary-tint-border); }
 .btn-secondary-tint-sky:hover { background: #E0F2FE; }
 .btn-secondary-tint-indigo { background: var(--secondary-tint-bg); color: var(--secondary-tint-800); border-color: var(--secondary-tint-border); }
-.btn-secondary-tint-indigo:hover { background: #E0E7FF; }
+.btn-secondary-tint-indigo:hover { background: #CCFBF1; }
 .btn-sm { padding: var(--sp-1) var(--sp-2_5); min-height: 32px; font-size: var(--text-button-sm); }
 .btn-block { width: 100%; justify-content: center; }
 .btn[disabled] { opacity: 0.5; cursor: not-allowed; }
@@ -447,7 +445,7 @@ h1.text-display, .text-display { font-size: var(--text-display); font-weight: 70
 /* Criteria review / Access management tables */
 .data-table { width: 100%; border-collapse: collapse; font-size: var(--text-label); }
 .data-table th, .data-table td { padding: var(--sp-3); border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
-.data-table thead th { color: var(--text-secondary); font-weight: 600; }
+.data-table thead th { color: var(--text-secondary); font-weight: 600; position: sticky; top: 0; z-index: 1; background: var(--surface); box-shadow: 0 1px 0 var(--border); }
 .data-table tbody tr:last-child td { border-bottom: none; }
 .data-table .row-actions { display: flex; gap: var(--sp-2); flex-wrap: wrap; }
 @media (max-width: 639px) {
@@ -583,6 +581,25 @@ h1.text-display, .text-display { font-size: var(--text-display); font-weight: 70
 }
 .risk-factor-item .rf-name { display: flex; align-items: center; gap: 6px; }
 
+/* ช่องความเสี่ยงรายระบบ/ภาวะแทรกซ้อน — สีพื้น/กรอบตามระดับหรือกลุ่มสี, ป้ายระดับทึบเพื่อให้สะดุดตา */
+.risk-tile {
+  --t-bg: var(--surface-subtle); --t-border: var(--border); --t-accent: #64748B; --t-fg: var(--text-primary);
+  background: var(--t-bg); border: 1px solid var(--t-border); border-left: 5px solid var(--t-accent);
+  border-radius: var(--radius-control); padding: var(--sp-3) var(--sp-4); font-size: var(--text-label); color: var(--t-fg);
+  display: flex; flex-direction: column; justify-content: center; gap: 4px; min-height: 56px;
+}
+.risk-tile .rt-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); }
+.risk-tile .rf-name { display: flex; align-items: center; gap: 8px; font-weight: 600; color: var(--t-fg); }
+.risk-tile .rt-pill { background: var(--t-accent); color: #fff; font-weight: 700; font-size: 0.8125rem; padding: 2px 12px; border-radius: 999px; white-space: nowrap; }
+.risk-tile .rt-detail { font-size: 0.8125rem; color: var(--text-secondary); }
+.risk-tile.tone-violet { --t-bg: var(--risk-violet-bg); --t-border: var(--risk-violet-border); --t-accent: #6D28D9; --t-fg: #4C1D95; }
+.risk-tile.tone-critical { --t-bg: var(--risk-critical-bg); --t-border: var(--risk-critical-border); --t-accent: #E11D48; --t-fg: var(--risk-critical); }
+.risk-tile.tone-caution { --t-bg: var(--risk-caution-bg); --t-border: var(--risk-caution-border); --t-accent: #B45309; --t-fg: var(--risk-caution); }
+.risk-tile.tone-warning { --t-bg: var(--risk-warning-bg); --t-border: var(--risk-warning-border); --t-accent: #EA580C; --t-fg: var(--risk-warning); }
+.risk-tile.tone-safe { --t-bg: var(--risk-safe-bg); --t-border: var(--risk-safe-border); --t-accent: #047857; --t-fg: var(--risk-safe); }
+.risk-tile.tone-neutral { --t-accent: #64748B; --t-fg: var(--text-secondary); }
+.risk-tile.tone-black { --t-bg: #F1F5F9; --t-border: #94A3B8; --t-accent: #111827; --t-fg: #111827; }
+
 /* ranked patient list */
 .ranked-list { display: flex; flex-direction: column; gap: var(--sp-3); }
 .ranked-item {
@@ -628,6 +645,12 @@ h1.text-display, .text-display { font-size: var(--text-display); font-weight: 70
   background: var(--surface-subtle); border-radius: var(--radius-subcard);
   padding: var(--sp-3); text-align: center;
 }
+.vital-tile { border: 1px solid transparent; }
+.vital-tile.tone-safe { background: var(--risk-safe-bg); border-color: var(--risk-safe-border); }
+.vital-tile.tone-safe .vt-value, .vital-tile.tone-safe .vt-icon, .vital-tile.tone-safe .vt-status { color: var(--risk-safe); }
+.vital-tile.tone-critical { background: var(--risk-critical-bg); border-color: var(--risk-critical-border); }
+.vital-tile.tone-critical .vt-value, .vital-tile.tone-critical .vt-icon, .vital-tile.tone-critical .vt-status { color: var(--risk-critical); }
+.vital-tile .vt-status { font-size: 0.8125rem; font-weight: 600; margin-top: 2px; }
 .vital-tile .vt-icon { font-size: 18px; }
 .vital-tile .vt-value { font-size: var(--text-h1); font-weight: 700; margin-top: 4px; }
 .vital-tile .vt-label { font-size: 0.8125rem; color: var(--text-tertiary); }
@@ -669,3 +692,26 @@ h1.text-display, .text-display { font-size: var(--text-display); font-weight: 70
 .val-chip.safe { background: var(--lab-safe-bg); color: var(--lab-safe); border-color: var(--lab-safe-border); }
 .val-chip.critical { background: var(--lab-critical-bg); color: var(--lab-critical); border-color: var(--lab-critical-border); }
 .val-chip.neutral { background: var(--surface-subtle); color: var(--text-tertiary); border-color: var(--border); }
+
+/* รายการใน subcard ของ visit (วินิจฉัย/ยา) — ขนาดตัวอักษรและเส้นคั่นเดียวกับ .kv-row */
+.dx-row, .med-item {
+  font-size: var(--text-label); padding: 6px 0; border-bottom: 1px solid var(--border);
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2);
+}
+.dx-row:last-child, .med-item:last-child { border-bottom: none; }
+.dx-row .icd-chip { margin-right: 0; font-size: inherit; font-weight: 400; padding: 0; background: none; color: var(--text-primary); }
+.med-item { flex-direction: column; align-items: stretch; gap: 2px; }
+.med-main { display: flex; justify-content: space-between; gap: var(--sp-3); }
+.med-name { font-weight: 400; }
+.med-dose { color: var(--text-secondary); white-space: nowrap; }
+.diff-note { margin: 0 0 var(--sp-2); font-size: 0.8125rem; color: var(--text-tertiary); }
+.diff-tag {
+  display: inline-flex; align-items: center; gap: 3px; align-self: flex-start;
+  font-size: 0.8125rem; font-weight: 600; padding: 1px 8px; border-radius: 999px; border: 1px solid transparent;
+}
+.dx-row .diff-tag { margin-left: auto; }
+.diff-new { background: var(--primary-v4-tint-bg); color: var(--primary-v4); border-color: var(--secondary-tint-border); }
+.diff-up { background: var(--risk-warning-bg); color: var(--risk-warning); border-color: var(--risk-warning-border); }
+.diff-down { background: #F0F9FF; color: #0369A1; border-color: #BAE6FD; }
+.diff-gone { background: var(--neutral-pill-bg); color: var(--neutral-pill-text); border-color: var(--border); }
+.diff-removed .icd-chip, .diff-removed .med-name { text-decoration: line-through; color: var(--text-tertiary); }

@@ -1,5 +1,5 @@
 import type { RowDataPacket } from "mysql2";
-import { mysqlPool } from "../config/mysql";
+import { hosxpPool } from "../config/mysql";
 
 /**
  * ข้อมูลผู้ป่วย HOSXP อ่านจาก MySQL/MariaDB ในเครื่อง ฐานข้อมูล trackncd (ดู config/mysql.ts):
@@ -74,7 +74,7 @@ const FBS_NAME_PATTERN = /(fbs|blood gluc)/i;
 const VISIT_ORDER = "o.vstdate DESC, o.vsttime DESC, o.vn DESC";
 
 async function loadLabUnitByCode(): Promise<Map<string, string | null>> {
-  const [rows] = await mysqlPool.query<RowDataPacket[]>(
+  const [rows] = await hosxpPool.query<RowDataPacket[]>(
     "SELECT lab_items_code, lab_items_unit FROM lab_items"
   );
   const map = new Map<string, string | null>();
@@ -86,7 +86,7 @@ async function loadLabUnitByCode(): Promise<Map<string, string | null>> {
 async function loadLabRowsByVn(vns: string[]): Promise<Map<string, RowDataPacket[]>> {
   const byVn = new Map<string, RowDataPacket[]>();
   if (vns.length === 0) return byVn;
-  const [rows] = await mysqlPool.query<RowDataPacket[]>(
+  const [rows] = await hosxpPool.query<RowDataPacket[]>(
     `SELECT h.vn, lo.lab_items_code, lo.lab_items_name_ref, lo.lab_items_normal_value_ref, lo.lab_order_result
        FROM lab_head h
        JOIN lab_order lo ON lo.lab_order_number = h.lab_order_number
@@ -106,7 +106,7 @@ async function loadLabRowsByVn(vns: string[]): Promise<Map<string, RowDataPacket
 async function loadDiagnosisCodesByVn(vns: string[]): Promise<Map<string, string[]>> {
   const byVn = new Map<string, string[]>();
   if (vns.length === 0) return byVn;
-  const [rows] = await mysqlPool.query<RowDataPacket[]>(
+  const [rows] = await hosxpPool.query<RowDataPacket[]>(
     "SELECT vn, pdx, dx0, dx1, dx2, dx3, dx4, dx5 FROM vn_stat WHERE vn IN (?)",
     [vns]
   );
@@ -121,6 +121,24 @@ async function loadDiagnosisCodesByVn(vns: string[]): Promise<Map<string, string
   return byVn;
 }
 
+/** ยาที่สั่งต่อ visit — เฉพาะรายการที่จับคู่ drugitems ได้ (ตัดค่าบริการ/หัตถการออก) */
+async function loadMedicationsByVn(vns: string[]): Promise<Map<string, VisitMedication[]>> {
+  const byVn = new Map<string, VisitMedication[]>();
+  if (vns.length === 0) return byVn;
+  const [rows] = await hosxpPool.query<RowDataPacket[]>(
+    `SELECT r.vn, r.icode, d.name, d.strength, d.units, CAST(SUM(r.qty) AS DOUBLE) AS qty
+       FROM opitemrece r JOIN drugitems d ON d.icode = r.icode
+      WHERE r.vn IN (?) GROUP BY r.vn, r.icode, d.name, d.strength, d.units ORDER BY d.name`,
+    [vns]
+  );
+  rows.forEach((r) => {
+    const list = byVn.get(r.vn) ?? [];
+    list.push({ icode: String(r.icode), name: String(r.name), strength: strOrNull(r.strength), qty: numOrNull(r.qty), units: strOrNull(r.units) });
+    byVn.set(r.vn, list);
+  });
+  return byVn;
+}
+
 /**
  * รายชื่อผู้ป่วยพื้นฐาน (ไม่มี risk score/badge เต็มรูปแบบ — OP-07 คำนวณต่อ visit เดียว ดู
  * GET /patients/:hn/visits/:vn/risk-assessment) พร้อมรหัสวินิจฉัย ความดันโลหิต HbA1c FBS ของ visit
@@ -128,10 +146,10 @@ async function loadDiagnosisCodesByVn(vns: string[]): Promise<Map<string, string
  * ไม่เคยบันทึก audit log อยู่แล้ว)
  */
 export async function listPatientsBasic(): Promise<PatientBasic[]> {
-  const [patientRows] = await mysqlPool.query<RowDataPacket[]>(
+  const [patientRows] = await hosxpPool.query<RowDataPacket[]>(
     "SELECT hn, pname, fname, lname, birthday, sex FROM patient"
   );
-  const [visitRows] = await mysqlPool.query<RowDataPacket[]>(
+  const [visitRows] = await hosxpPool.query<RowDataPacket[]>(
     `SELECT o.vn, o.hn, o.vstdate, o.bps, o.bpd FROM opdscreen o ORDER BY ${VISIT_ORDER}`
   );
 
@@ -204,8 +222,22 @@ export interface VisitDetail {
   waist: number | null;
   bpSystolic: number | null;
   bpDiastolic: number | null;
+  /** ชีพจร (opdscreen.pulse) ครั้ง/นาที */
+  pulse: number | null;
+  /** อัตราการหายใจ (opdscreen.rr) ครั้ง/นาที */
+  respRate: number | null;
   diagnosisCodes: string[];
   labResults: VisitLabResult[];
+  /** ยาที่สั่งใน visit นี้ (opitemrece ⨝ drugitems) */
+  medications: VisitMedication[];
+}
+
+export interface VisitMedication {
+  icode: string;
+  name: string;
+  strength: string | null;
+  qty: number | null;
+  units: string | null;
 }
 
 /** ผลตรวจตา (clinicmember_cormobidity_eye_screen) ของการคัดกรองภาวะแทรกซ้อน 1 ครั้ง — ค่าทุกช่องถอดรหัสเป็นข้อความแล้ว */
@@ -280,18 +312,18 @@ const SCREENING_LOOKUPS = [
 async function loadScreenings(hn: string): Promise<PatientScreenings> {
   const empty: PatientScreenings = { eye: [], foot: [] };
   try {
-    const [screens] = await mysqlPool.query<RowDataPacket[]>(
+    const [screens] = await hosxpPool.query<RowDataPacket[]>(
       `SELECT clinicmember_cormobidity_screen_id AS id, vn, screen_date
          FROM clinicmember_cormobidity_screen WHERE hn = ? ORDER BY screen_date DESC, id DESC`,
       [hn]
     );
     if (screens.length === 0) return empty;
     const ids = screens.map((s) => s.id as number);
-    const [eyeRows] = await mysqlPool.query<RowDataPacket[]>(
+    const [eyeRows] = await hosxpPool.query<RowDataPacket[]>(
       "SELECT * FROM clinicmember_cormobidity_eye_screen WHERE clinicmember_cormobidity_screen_id IN (?)",
       [ids]
     );
-    const [footRows] = await mysqlPool.query<RowDataPacket[]>(
+    const [footRows] = await hosxpPool.query<RowDataPacket[]>(
       "SELECT * FROM clinicmember_cormobidity_foot_screen WHERE clinicmember_cormobidity_screen_id IN (?)",
       [ids]
     );
@@ -299,7 +331,7 @@ async function loadScreenings(hn: string): Promise<PatientScreenings> {
     const lookups = new Map<string, Map<number, string>>();
     await Promise.all(
       SCREENING_LOOKUPS.map(async (table) => {
-        const [rows] = await mysqlPool.query<RowDataPacket[]>(
+        const [rows] = await hosxpPool.query<RowDataPacket[]>(
           `SELECT \`${table}_id\` AS id, \`${table}_name\` AS name FROM \`${table}\``
         );
         lookups.set(table, new Map(rows.map((r) => [Number(r.id), String(r.name)])));
@@ -369,25 +401,26 @@ async function loadScreenings(hn: string): Promise<PatientScreenings> {
  * ปนอยู่บางแถว แม้ pname/fname/lname จะ anonymize แล้วก็ตาม ผู้ใช้ยืนยันให้ไม่แสดง (PDPA)
  */
 export async function getPatientDetail(hn: string): Promise<PatientDetail | null> {
-  const [patientRows] = await mysqlPool.query<RowDataPacket[]>(
+  const [patientRows] = await hosxpPool.query<RowDataPacket[]>(
     "SELECT hn, pname, fname, lname, birthday, sex, drugallergy FROM patient WHERE hn = ? LIMIT 1",
     [hn]
   );
   const patient = patientRows[0];
   if (!patient) return null;
 
-  const [visitRows] = await mysqlPool.query<RowDataPacket[]>(
-    `SELECT o.vn, o.vstdate, o.bw, o.bmi, o.waist, o.bps, o.bpd
+  const [visitRows] = await hosxpPool.query<RowDataPacket[]>(
+    `SELECT o.vn, o.vstdate, o.bw, o.bmi, o.waist, o.bps, o.bpd, o.pulse, o.rr
        FROM opdscreen o WHERE o.hn = ? ORDER BY ${VISIT_ORDER} LIMIT 3`,
     [hn]
   );
   const vns = visitRows.map((v) => v.vn as string);
 
-  const [diagnosisByVn, labRowsByVn, labUnitByCode, screenings] = await Promise.all([
+  const [diagnosisByVn, labRowsByVn, labUnitByCode, screenings, medicationsByVn] = await Promise.all([
     loadDiagnosisCodesByVn(vns),
     loadLabRowsByVn(vns),
     loadLabUnitByCode(),
     loadScreenings(hn),
+    loadMedicationsByVn(vns),
   ]);
 
   const visits = visitRows.map((v): VisitDetail => {
@@ -415,8 +448,11 @@ export async function getPatientDetail(hn: string): Promise<PatientDetail | null
       waist: numOrNull(v.waist),
       bpSystolic: numOrNull(v.bps),
       bpDiastolic: numOrNull(v.bpd),
+      pulse: numOrNull(v.pulse),
+      respRate: numOrNull(v.rr),
       diagnosisCodes: diagnosisByVn.get(v.vn) ?? [],
       labResults,
+      medications: medicationsByVn.get(v.vn) ?? [],
     };
   });
 
@@ -447,7 +483,7 @@ export async function getVisitForRiskAnalysis(
   hn: string,
   vn: string
 ): Promise<VisitForRiskAnalysis | null> {
-  const [visitRows] = await mysqlPool.query<RowDataPacket[]>(
+  const [visitRows] = await hosxpPool.query<RowDataPacket[]>(
     "SELECT vn FROM opdscreen WHERE hn = ? AND vn = ? LIMIT 1",
     [hn, vn]
   );
@@ -509,13 +545,13 @@ export interface PatientRiskInputs {
  * ไม่ใช่ visit เดียวแบบ OP-07 เดิม เพราะเกณฑ์ใช้ค่าล่าสุด แนวโน้ม และ "เคยมีรหัสโรค")
  */
 export async function getPatientRiskInputs(hn: string): Promise<PatientRiskInputs | null> {
-  const [patientRows] = await mysqlPool.query<RowDataPacket[]>(
+  const [patientRows] = await hosxpPool.query<RowDataPacket[]>(
     "SELECT hn, birthday FROM patient WHERE hn = ? LIMIT 1",
     [hn]
   );
   if (patientRows.length === 0) return null;
 
-  const [visitRows] = await mysqlPool.query<RowDataPacket[]>(
+  const [visitRows] = await hosxpPool.query<RowDataPacket[]>(
     `SELECT o.vn, o.vstdate, o.bps, o.bpd FROM opdscreen o WHERE o.hn = ? ORDER BY ${VISIT_ORDER}`,
     [hn]
   );
@@ -528,7 +564,7 @@ export async function getPatientRiskInputs(hn: string): Promise<PatientRiskInput
     bpReadings.push({ date, vn: v.vn, systolic: numOrNull(v.bps), diastolic: numOrNull(v.bpd) });
   });
 
-  const [dxRows] = await mysqlPool.query<RowDataPacket[]>(
+  const [dxRows] = await hosxpPool.query<RowDataPacket[]>(
     "SELECT pdx, dx0, dx1, dx2, dx3, dx4, dx5 FROM vn_stat WHERE hn = ?",
     [hn]
   );
@@ -538,7 +574,7 @@ export async function getPatientRiskInputs(hn: string): Promise<PatientRiskInput
       .map((c) => c.replace(/\./g, "").toUpperCase())
   );
 
-  const [labRows] = await mysqlPool.query<RowDataPacket[]>(
+  const [labRows] = await hosxpPool.query<RowDataPacket[]>(
     `SELECT h.vn, h.order_date, lo.lab_items_code, lo.lab_order_result
        FROM lab_head h JOIN lab_order lo ON lo.lab_order_number = h.lab_order_number
       WHERE h.hn = ?`,

@@ -10,7 +10,7 @@ interface MonthlyBarChartProps {
   data: MonthlyBarDatum[];
 }
 
-const PATIENT_COLOR = "#4F46E5";
+const PATIENT_COLOR = "#0F766E";
 const VISIT_COLOR = "#10B981";
 
 function niceMax(value: number): number {

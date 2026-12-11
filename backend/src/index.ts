@@ -2,7 +2,7 @@ import "dotenv/config";
 import express from "express";
 import { countNcdGroups, listNcdGroups } from "./repositories/ncdGroups.repository";
 import { listPatientsBasic, getPatientDetail } from "./repositories/hosxpPatients.repository";
-import { mysqlPool } from "./config/mysql";
+import { mysqlPool, hosxpPool, hosxpIsSeparate } from "./config/mysql";
 import { listNcdCriteriaSets, certifyNcdCriteriaSet } from "./repositories/ncdCriteriaSets.repository";
 import { getUser } from "./repositories/users.repository";
 import { getDashboardSummary, isValidDate, listPatientAppointments } from "./repositories/dashboardAppointments.repository";
@@ -63,19 +63,22 @@ app.use((req, res, next) => {
  * backend <-> MySQL ในเครื่อง ฐานข้อมูล trackncd (ข้อมูลผู้ป่วยและเกณฑ์ทางคลินิก) แบบ end-to-end
  */
 app.get("/health", async (_req, res) => {
-  const [firestore, mysql] = await Promise.allSettled([
+  const [firestore, mysql, hosxp] = await Promise.allSettled([
     countNcdGroups(),
     mysqlPool.query("SELECT 1"),
+    // ถ้าไม่ได้ตั้งฐาน HOSXP แยก hosxpPool คือ pool เดียวกับ mysqlPool จึงไม่ต้องยิงซ้ำ
+    hosxpIsSeparate ? hosxpPool.query("SELECT 1") : Promise.resolve(null),
   ]);
-  const ok = firestore.status === "fulfilled" && mysql.status === "fulfilled";
+  const ok = firestore.status === "fulfilled" && mysql.status === "fulfilled" && hosxp.status === "fulfilled";
   const reason = (r: PromiseSettledResult<unknown>) =>
     r.status === "rejected" ? (r.reason instanceof Error ? r.reason.message : String(r.reason)) : undefined;
   res.status(ok ? 200 : 500).json({
     status: ok ? "ok" : "error",
     firestore: firestore.status === "fulfilled" ? "connected" : "disconnected",
     mysql: mysql.status === "fulfilled" ? "connected" : "disconnected",
+    hosxp: !hosxpIsSeparate ? "same-as-mysql" : hosxp.status === "fulfilled" ? "connected" : "disconnected",
     ...(firestore.status === "fulfilled" ? { ncdGroupCount: firestore.value } : {}),
-    ...(ok ? {} : { message: [reason(firestore), reason(mysql)].filter(Boolean).join(" | ") }),
+    ...(ok ? {} : { message: [reason(firestore), reason(mysql), reason(hosxp)].filter(Boolean).join(" | ") }),
   });
 });
 

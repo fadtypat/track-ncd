@@ -1,5 +1,5 @@
 import type { RowDataPacket } from "mysql2";
-import { mysqlPool } from "../config/mysql";
+import { hosxpPool } from "../config/mysql";
 
 /**
  * สถานะการมาตามนัดของนัดหมาย 1 รายการ (ตาราง oapp) เทียบกับ visit จริงครั้งแรกหลังวันที่ออกนัด (vn_stat)
@@ -78,7 +78,7 @@ export interface PatientAppointment {
 /** ประวัติการนัดหมายของผู้ป่วย 1 คน (oapp) พร้อมสถานะการมาตามนัด — ใหม่สุดก่อน */
 export async function listPatientAppointments(hn: string): Promise<PatientAppointment[]> {
   const today = toDateString(new Date());
-  const [rows] = await mysqlPool.query<RowDataPacket[]>(
+  const [rows] = await hosxpPool.query<RowDataPacket[]>(
     `SELECT a.vstdate AS made_date, a.nextdate,
             (SELECT MIN(v.vstdate) FROM vn_stat v WHERE v.hn = a.hn AND v.vstdate > a.vstdate) AS actual_date
        FROM oapp a WHERE a.hn = ? AND a.nextdate IS NOT NULL ORDER BY a.nextdate DESC`,
@@ -87,7 +87,7 @@ export async function listPatientAppointments(hn: string): Promise<PatientAppoin
   const dates = [...new Set(rows.map((r) => r.actual_date as string | null).filter((d): d is string => !!d))];
   const vnByDate = new Map<string, string>();
   if (dates.length > 0) {
-    const [vnRows] = await mysqlPool.query<RowDataPacket[]>(
+    const [vnRows] = await hosxpPool.query<RowDataPacket[]>(
       "SELECT vstdate, MIN(vn) AS vn FROM vn_stat WHERE hn = ? AND vstdate IN (?) GROUP BY vstdate",
       [hn, dates]
     );
@@ -110,10 +110,10 @@ export async function getDashboardSummary(fromParam?: string, toParam?: string):
   const from = fromParam ?? addDays(today, -90);
   const to = toParam ?? addDays(today, 30);
 
-  const [[totalRow]] = await mysqlPool.query<RowDataPacket[]>("SELECT COUNT(DISTINCT hn) AS n FROM patient");
+  const [[totalRow]] = await hosxpPool.query<RowDataPacket[]>("SELECT COUNT(DISTINCT hn) AS n FROM patient");
 
   // visit จริงครั้งแรกหลังวันที่ออกนัด (ไม่นับ visit ในวันที่ออกนัดเอง)
-  const [rows] = await mysqlPool.query<RowDataPacket[]>(
+  const [rows] = await hosxpPool.query<RowDataPacket[]>(
     `SELECT a.oapp_id, a.hn, a.vstdate AS made_date, a.nextdate,
             p.pname, p.fname, p.lname,
             (SELECT MIN(v.vstdate) FROM vn_stat v WHERE v.hn = a.hn AND v.vstdate > a.vstdate) AS actual_date
@@ -128,7 +128,7 @@ export async function getDashboardSummary(fromParam?: string, toParam?: string):
   const clinicsByHn = new Map<string, string[]>();
   const actualVnByKey = new Map<string, string>();
   if (hns.length > 0) {
-    const [clinicRows] = await mysqlPool.query<RowDataPacket[]>(
+    const [clinicRows] = await hosxpPool.query<RowDataPacket[]>(
       `SELECT m.hn, c.name FROM clinic_member m JOIN clinic c ON c.clinic = m.clinic WHERE m.hn IN (?)`,
       [hns]
     );
@@ -140,7 +140,7 @@ export async function getDashboardSummary(fromParam?: string, toParam?: string):
 
     const actualPairs = rows.filter((r) => r.actual_date).map((r) => [r.hn, r.actual_date] as [string, string]);
     if (actualPairs.length > 0) {
-      const [vnRows] = await mysqlPool.query<RowDataPacket[]>(
+      const [vnRows] = await hosxpPool.query<RowDataPacket[]>(
         `SELECT hn, vstdate, MIN(vn) AS vn FROM vn_stat WHERE hn IN (?) AND vstdate IN (?) GROUP BY hn, vstdate`,
         [hns, [...new Set(actualPairs.map((p) => p[1]))]]
       );
