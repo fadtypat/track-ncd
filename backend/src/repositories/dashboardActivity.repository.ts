@@ -41,6 +41,10 @@ export interface ServiceVisit {
   /** วันที่สั่งฟอร์มแล็บ "ตรวจสุขภาพ" ใน visit นี้ (null = ไม่ได้สั่ง) */
   checkupDate: string | null;
   checkupForm: string | null;
+  /** วันที่ตรวจสุขภาพ (lab_checkup_form) ล่าสุดของผู้ป่วย ทุก visit ไม่จำกัดช่วงวันที่ — null = ไม่มีบันทึก */
+  lastCheckupDate: string | null;
+  /** วันนัดครั้งถัดไปที่ใกล้ที่สุด (oapp, ตั้งแต่วันนี้เป็นต้นไป) — oapp ไม่มีฟิลด์ระบุว่านัดเพื่อตรวจสุขภาพหรือไม่ จึงเป็นนัดทั่วไป */
+  nextAppointmentDate: string | null;
   /** ผล HbA1c ครั้งล่าสุดของผู้ป่วย (ทุก visit ไม่จำกัดช่วงวันที่) */
   hba1cLatest: Hba1cPoint | null;
   /** ผล HbA1c ครั้งก่อนหน้าครั้งล่าสุด (คนละวันกัน) */
@@ -51,7 +55,6 @@ export interface DashboardActivity {
   from: string;
   to: string;
   historyDepcode: string;
-  monthly: MonthlyActivity[];
   staffHistory: StaffHistoryCount[];
   visits: ServiceVisit[];
 }
@@ -75,17 +78,6 @@ function monthsBetween(from: string, to: string): string[] {
 }
 
 export async function getDashboardActivity(from: string, to: string): Promise<DashboardActivity> {
-  const [monthRows] = await hosxpPool.query<RowDataPacket[]>(
-    `SELECT DATE_FORMAT(vstdate, '%Y-%m') AS ym, COUNT(*) AS visits, COUNT(DISTINCT hn) AS patients
-       FROM vn_stat WHERE vstdate BETWEEN ? AND ? GROUP BY ym`,
-    [from, to]
-  );
-  const byMonth = new Map(monthRows.map((r) => [r.ym as string, r]));
-  const monthly = monthsBetween(from, to).map((month): MonthlyActivity => {
-    const r = byMonth.get(month);
-    return { month, patients: r ? Number(r.patients) : 0, visits: r ? Number(r.visits) : 0 };
-  });
-
   const [staffRows] = await hosxpPool.query<RowDataPacket[]>(
     `SELECT staff, COUNT(*) AS visits FROM screen_staff_visit
       WHERE depcode = ? AND vstdate BETWEEN ? AND ?
@@ -107,12 +99,26 @@ export async function getDashboardActivity(from: string, to: string): Promise<Da
   const checkupByVn = new Map<string, { date: string | null; form: string }>();
   const clinicsByHn = new Map<string, string[]>();
   const hba1cByHn = new Map<string, Hba1cPoint[]>();
+  const lastCheckupByHn = new Map<string, string>();
+  const nextApptByHn = new Map<string, string>();
   if (vns.length > 0) {
     const [checkupRows] = await hosxpPool.query<RowDataPacket[]>(
       "SELECT vn, MIN(order_date) AS order_date, MIN(form_name) AS form_name FROM lab_checkup_form WHERE vn IN (?) GROUP BY vn",
       [vns]
     );
     checkupRows.forEach((r) => checkupByVn.set(r.vn, { date: (r.order_date as string | null) ?? null, form: r.form_name }));
+
+    const [lastCheckupRows] = await hosxpPool.query<RowDataPacket[]>(
+      "SELECT hn, MAX(order_date) AS d FROM lab_checkup_form WHERE hn IN (?) AND order_date IS NOT NULL GROUP BY hn",
+      [hns]
+    );
+    lastCheckupRows.forEach((r) => lastCheckupByHn.set(r.hn, String(r.d)));
+
+    const [nextApptRows] = await hosxpPool.query<RowDataPacket[]>(
+      "SELECT hn, MIN(nextdate) AS d FROM oapp WHERE hn IN (?) AND nextdate >= CURDATE() GROUP BY hn",
+      [hns]
+    );
+    nextApptRows.forEach((r) => nextApptByHn.set(r.hn, String(r.d)));
 
     const [hbRows] = await hosxpPool.query<RowDataPacket[]>(
       `SELECT h.hn, h.order_date, lo.lab_order_result AS result
@@ -149,12 +155,69 @@ export async function getDashboardActivity(from: string, to: string): Promise<Da
       visitDate: r.vstdate,
       checkupDate: checkup?.date ?? null,
       checkupForm: checkup?.form ?? null,
+      lastCheckupDate: lastCheckupByHn.get(r.hn) ?? null,
+      nextAppointmentDate: nextApptByHn.get(r.hn) ?? null,
       hba1cLatest: hba1cByHn.get(r.hn)?.[0] ?? null,
       hba1cPrevious: hba1cByHn.get(r.hn)?.[1] ?? null,
     };
   });
 
-  return { from, to, historyDepcode: HISTORY_DEPCODE, monthly, staffHistory, visits };
+  return { from, to, historyDepcode: HISTORY_DEPCODE, staffHistory, visits };
+}
+
+/**
+ * จำนวนผู้ป่วย/ครั้งที่มารับบริการห้องตรวจโรคไม่ติดต่อเรื้อรัง (depcode HISTORY_DEPCODE) รายเดือน
+ * ตั้งแต่เดือนแรกที่มีข้อมูลจนถึงเดือนปัจจุบัน (เดือนที่ไม่มีข้อมูลเป็น 0)
+ *
+ * เดือนที่ผ่านไปแล้วถือว่านิ่ง — คิวรี่ครั้งเดียวแล้วเก็บในหน่วยความจำของ server เดือนปัจจุบันเท่านั้นที่คิวรี่ใหม่
+ * ทุกครั้ง (เมื่อขึ้นเดือนใหม่ จะคิวรี่เดือนที่เพิ่งจบเพิ่มเข้า cache เองอัตโนมัติ) — cache หายเมื่อ restart server
+ */
+const monthlyCache = new Map<string, MonthlyActivity>();
+/** cache ครอบคลุมเดือนที่ก่อนวันที่นี้ (YYYY-MM-01) แล้ว; null = ยังไม่เคยโหลด */
+let monthlyCachedBefore: string | null = null;
+let earliestMonth: string | null = null;
+
+async function queryMonthly(fromDate: string | null, beforeDate: string | null): Promise<MonthlyActivity[]> {
+  const conds = ["s.depcode = ?"];
+  const params: unknown[] = [HISTORY_DEPCODE];
+  if (fromDate) {
+    conds.push("s.vstdate >= ?");
+    params.push(fromDate);
+  }
+  if (beforeDate) {
+    conds.push("s.vstdate < ?");
+    params.push(beforeDate);
+  }
+  const [rows] = await hosxpPool.query<RowDataPacket[]>(
+    `SELECT DATE_FORMAT(s.vstdate, '%Y-%m') AS ym, COUNT(DISTINCT s.vn) AS visits, COUNT(DISTINCT v.hn) AS patients
+       FROM screen_staff_visit s LEFT JOIN vn_stat v ON v.vn = s.vn
+      WHERE ${conds.join(" AND ")} GROUP BY ym`,
+    params
+  );
+  return rows.map((r) => ({ month: r.ym as string, patients: Number(r.patients), visits: Number(r.visits) }));
+}
+
+export async function getMonthlyClinicActivity(): Promise<{ historyDepcode: string; monthly: MonthlyActivity[] }> {
+  const now = new Date();
+  const curMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+  const curFirst = `${curMonth}-01`;
+
+  if (monthlyCachedBefore === null || monthlyCachedBefore < curFirst) {
+    const fresh = await queryMonthly(monthlyCachedBefore, curFirst);
+    fresh.forEach((m) => {
+      monthlyCache.set(m.month, m);
+      if (earliestMonth === null || m.month < earliestMonth) earliestMonth = m.month;
+    });
+    monthlyCachedBefore = curFirst;
+  }
+
+  const current = (await queryMonthly(curFirst, null)).find((m) => m.month === curMonth);
+  const start = earliestMonth && earliestMonth < curMonth ? earliestMonth : curMonth;
+  const monthly = monthsBetween(`${start}-01`, `${curMonth}-31`).map((month): MonthlyActivity => {
+    if (month === curMonth) return current ?? { month, patients: 0, visits: 0 };
+    return monthlyCache.get(month) ?? { month, patients: 0, visits: 0 };
+  });
+  return { historyDepcode: HISTORY_DEPCODE, monthly };
 }
 
 /** สถานะที่ถือว่า "รักษาอยู่" ในตาราง clinic_member_status ของ HOSxP (03-ยังรักษาอยู่) */

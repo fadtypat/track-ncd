@@ -134,10 +134,10 @@ padding `6px 8px` — ⚠️ สังเกตว่า**เข้มกว่�
 
 | Token | ตระกูล Tailwind | สี (hex) | ใช้กับ | ที่มา |
 |---|---|---|---|---|
-| `color-primary` | sky-600 | `#0284C7` | ปุ่มหลัก (primary button), ลิงก์ "ดูประวัติ →" | **[sourced]** |
-| `color-primary-active` | sky-500 | `#0EA5E9` | แท็บ/สถานะ active (เช่น visit tab ที่เลือกอยู่) | **[extrapolated — ไม่มีตัวอย่างในไฟล์อ้างอิง]** |
-| `color-primary-tint-bg` | sky-50 | `#F0F9FF` | พื้นหลังปุ่มรอง/badge โทนน้ำเงิน ("Sync to HosXP", disease badge) | **[sourced]** |
-| `color-primary-tint-text` | sky-700/800/900 | `#0369A1` / `#075985` / `#0C4A6E` | ตัวอักษรบนพื้นหลัง tint (เลือกตามคอนทราสต์ที่ต้องการ) | **[sourced]** (0369A1 = disease badge, 075985 = "Sync to HosXP" ปุ่ม, 0C4A6E = ยังไม่พบตัวอย่างตรง ใช้ตามสเกล) |
+| `color-primary` | teal-700 | `#0F766E` | ปุ่มหลัก (primary button), ลิงก์ "ดูประวัติ →" | **[sourced]** |
+| `color-primary-active` | teal-600 | `#0D9488` | แท็บ/สถานะ active (เช่น visit tab ที่เลือกอยู่) | **[extrapolated — ไม่มีตัวอย่างในไฟล์อ้างอิง]** |
+| `color-primary-tint-bg` | teal-50 | `#F0FDFA` | พื้นหลังปุ่มรอง/badge โทนน้ำเงิน ("Sync to HosXP", disease badge) | **[sourced]** |
+| `color-primary-tint-text` | teal-700/800/900 | `#0F766E` / `#115E59` / `#134E4A` | ตัวอักษรบนพื้นหลัง tint (เลือกตามคอนทราสต์ที่ต้องการ) | **[sourced]** (0369A1 = disease badge, 075985 = "Sync to HosXP" ปุ่ม, 0C4A6E = ยังไม่พบตัวอย่างตรง ใช้ตามสเกล) |
 | `color-secondary-tint-bg` | teal-50 | `#F0FDFA` | พื้นหลังปุ่ม/ลิงก์รองที่ต้องแยกจาก primary (เช่น "เปิดผ่าน Lookup") | **[extrapolated — ไม่มีตัวอย่างในไฟล์อ้างอิง]** |
 | `color-secondary-tint-text` | teal-800 | `#115E59` | ตัวอักษรบนพื้นหลัง teal-50 | **[extrapolated]** |
 | `color-accent-purple-bg` | purple-50→100 gradient | `#FAF5FF` → `#F3E8FF` | Gradient Stat Tile รอง (เช่นจำนวนผู้ป่วย CKD ≥ Stage 3), badge "CKD stage N" | **[sourced]** |
@@ -247,8 +247,8 @@ padding `6px 8px` — ⚠️ สังเกตว่า**เข้มกว่�
 
 | ชนิด | สี | Radius | ใช้กับ | ที่มา |
 |---|---|---|---|---|
-| Primary | bg `color-primary` (`#0284C7`), ตัวอักษรขาว, `text-meta` (14px/600), padding `8px 16px` | 8px | Action หลักของหน้า ("เปิดประวัติ") | **[sourced]** |
-| Secondary tint (sky) | bg `color-primary-tint-bg` (`#F0F9FF`), ตัวอักษร `#075985` (sky-800), เส้นขอบ `#BAE6FD` (sky-200), `text-button-sm` (11px/500), padding `4px 10px` | 6px | Action ที่เกี่ยวกับ HosXP โดยตรง ("Sync to HosXP") | **[sourced]** |
+| Primary | bg `color-primary` (`#0F766E`), ตัวอักษรขาว, `text-meta` (14px/600), padding `8px 16px` | 8px | Action หลักของหน้า ("เปิดประวัติ") | **[sourced]** |
+| Secondary tint (sky) | bg `color-primary-tint-bg` (`#F0FDFA`), ตัวอักษร `#115E59` (teal-800), เส้นขอบ `#99F6E4` (teal-200), `text-button-sm` (11px/500), padding `4px 10px` | 6px | Action ที่เกี่ยวกับ HosXP โดยตรง ("Sync to HosXP") | **[sourced]** |
 | Icon/Help button | bg ขาว, ตัวอักษร `#334155` (slate-700), เส้นขอบ `color-border`, `text-button-sm`, padding `4px 10px` | 6px | ปุ่มช่วยเหลือ "?" | **[sourced]** |
 | Secondary/outline | bg ขาว, ตัวอักษร `color-text-secondary`, เส้นขอบ `color-border`, `text-button-sm` | 6px | Action รอง อื่นๆ ("เปิดแท็บใหม่") | **[extrapolated — ต่อยอดจาก Icon/Help button pattern]** |
 | Secondary tint (indigo) | bg `color-secondary-tint-bg`, ตัวอักษร indigo-800 | 6px | Action ที่เป็นทางเลือก/navigation รอง ("เปิดผ่าน Lookup") | **[extrapolated]** |
@@ -319,7 +319,7 @@ Component สรุปตัวเลขบนสุดของหน้า das
 
 - ปุ่มแนวนอน 1 ปุ่มต่อ 1 visit, radius 8px, แสดงหมายเลข visit + วันที่ 2 บรรทัด
 - **Inactive**: พื้นขาว, ตัวอักษร slate-700, เส้นขอบ slate-200
-- **Active**: พื้นหลัง `color-primary-active` (sky-500 `#0EA5E9`) ล้วน (เฉดอ่อนกว่าปุ่ม primary
+- **Active**: พื้นหลัง `color-primary-active` (teal-600 `#0D9488`) ล้วน (เฉดอ่อนกว่าปุ่ม primary
   หนึ่งระดับเพื่อแยกบทบาท), ตัวอักษรขาว
 
 ### 3.7 Callout / Info Box — **[extrapolated ทั้งหมด, ไม่มีในไฟล์อ้างอิง]** (radius 12px, ไม่มีเส้นขอบซ้ายหนา — ใช้พื้นหลังสีอ่อนเต็มกล่องแทน)
@@ -532,7 +532,7 @@ Criteria/Access Management/Admin Approval) เป็นเพียง token/com
 | `--color-primary-v4-tint-bg` | `#F0FDFA` (teal-50) | พื้นหลัง badge/ไอคอนวงกลมรอง |
 
 หน้าที่ยังไม่ปรับ (Login/Register/Clinical Criteria/Access Management/Admin Approval) ยังคงใช้
-`--primary` (sky-600) เดิมต่อไปโดยตั้งใจ — จำกัดขอบเขตรอบนี้เฉพาะ Dashboard/รายละเอียดผู้ป่วย
+`--primary` (เดิม sky-600 ปัจจุบันเปลี่ยนเป็น teal-700 `#0F766E` เมื่อ 2026-12-12 ให้ตรงกับโทนหลัก) เดิมต่อไปโดยตั้งใจ — จำกัดขอบเขตรอบนี้เฉพาะ Dashboard/รายละเอียดผู้ป่วย
 
 ### 7.3 Risk level palette v4 — เพิ่มโทน "วิกฤต" สีม่วง [ประเมินจากภาพ]
 

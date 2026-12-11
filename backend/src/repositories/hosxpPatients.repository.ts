@@ -73,6 +73,46 @@ const FBS_NAME_PATTERN = /(fbs|blood gluc)/i;
 /** ORDER BY ที่ใช้จัด visit ใหม่สุดก่อนเสมอ (วันที่ → เวลา → vn เพื่อให้ผลคงที่เมื่อวัน/เวลาซ้ำ) */
 const VISIT_ORDER = "o.vstdate DESC, o.vsttime DESC, o.vn DESC";
 
+/** จำนวน visit ล่าสุดที่แสดงในประวัติการรักษา และจำนวน visit ที่มีผลแล็บที่ใช้แสดงแนวโน้ม */
+const VISIT_HISTORY_COUNT = 5;
+const LAB_HISTORY_COUNT = 5;
+
+function toLabResults(rows: RowDataPacket[], unitByCode: Map<string, string | null>): VisitLabResult[] {
+  const labResults: VisitLabResult[] = [];
+  rows.forEach((r) => {
+    const value = strOrNull(r.lab_order_result);
+    if (!value) return;
+    const itemCode = String(r.lab_items_code);
+    labResults.push({
+      itemCode,
+      name: strOrNull(r.lab_items_name_ref) ?? itemCode,
+      unit: unitByCode.get(itemCode) ?? null,
+      normalRange: strOrNull(r.lab_items_normal_value_ref),
+      value,
+    });
+  });
+  return labResults;
+}
+
+/** visit ล่าสุด N รายการของผู้ป่วยที่มีผลแล็บ (มีค่าผลจริง) พร้อมผลแล็บ — ใหม่สุดก่อน */
+async function loadLabHistory(hn: string, unitByCode: Map<string, string | null>): Promise<LabHistoryVisit[]> {
+  const [heads] = await hosxpPool.query<RowDataPacket[]>(
+    `SELECT h.vn, MAX(h.order_date) AS d
+       FROM lab_head h JOIN lab_order lo ON lo.lab_order_number = h.lab_order_number
+      WHERE h.hn = ? AND h.vn IS NOT NULL AND h.vn <> ''
+        AND lo.lab_order_result IS NOT NULL AND lo.lab_order_result <> ''
+      GROUP BY h.vn ORDER BY d DESC, h.vn DESC LIMIT ${LAB_HISTORY_COUNT}`,
+    [hn]
+  );
+  const vns = heads.map((h) => String(h.vn));
+  const rowsByVn = await loadLabRowsByVn(vns);
+  return heads.map((h) => ({
+    vn: String(h.vn),
+    date: strOrNull(h.d) ?? (h.d ? String(h.d) : null),
+    labResults: toLabResults(rowsByVn.get(String(h.vn)) ?? [], unitByCode),
+  }));
+}
+
 async function loadLabUnitByCode(): Promise<Map<string, string | null>> {
   const [rows] = await hosxpPool.query<RowDataPacket[]>(
     "SELECT lab_items_code, lab_items_unit FROM lab_items"
@@ -232,6 +272,13 @@ export interface VisitDetail {
   medications: VisitMedication[];
 }
 
+/** ผลแล็บของ visit ที่มีการตรวจแล็บ — ใช้แสดงแนวโน้ม (อาจเป็น visit เก่ากว่า visit ล่าสุดที่แสดงในประวัติการรักษา) */
+export interface LabHistoryVisit {
+  vn: string;
+  date: string | null;
+  labResults: VisitLabResult[];
+}
+
 export interface VisitMedication {
   icode: string;
   name: string;
@@ -286,6 +333,7 @@ export interface PatientDetail {
   age: number | null;
   drugAllergy: string | null;
   visits: VisitDetail[];
+  labHistory: LabHistoryVisit[];
   screenings: PatientScreenings;
 }
 
@@ -410,7 +458,7 @@ export async function getPatientDetail(hn: string): Promise<PatientDetail | null
 
   const [visitRows] = await hosxpPool.query<RowDataPacket[]>(
     `SELECT o.vn, o.vstdate, o.bw, o.bmi, o.waist, o.bps, o.bpd, o.pulse, o.rr
-       FROM opdscreen o WHERE o.hn = ? ORDER BY ${VISIT_ORDER} LIMIT 3`,
+       FROM opdscreen o WHERE o.hn = ? ORDER BY ${VISIT_ORDER} LIMIT ${VISIT_HISTORY_COUNT}`,
     [hn]
   );
   const vns = visitRows.map((v) => v.vn as string);
@@ -423,20 +471,10 @@ export async function getPatientDetail(hn: string): Promise<PatientDetail | null
     loadMedicationsByVn(vns),
   ]);
 
+  const labHistory = await loadLabHistory(hn, labUnitByCode);
+
   const visits = visitRows.map((v): VisitDetail => {
-    const labResults: VisitLabResult[] = [];
-    (labRowsByVn.get(v.vn) ?? []).forEach((r) => {
-      const value = strOrNull(r.lab_order_result);
-      if (!value) return;
-      const itemCode = String(r.lab_items_code);
-      labResults.push({
-        itemCode,
-        name: strOrNull(r.lab_items_name_ref) ?? itemCode,
-        unit: labUnitByCode.get(itemCode) ?? null,
-        normalRange: strOrNull(r.lab_items_normal_value_ref),
-        value,
-      });
-    });
+    const labResults = toLabResults(labRowsByVn.get(v.vn) ?? [], labUnitByCode);
 
     return {
       vn: v.vn,
@@ -463,6 +501,7 @@ export async function getPatientDetail(hn: string): Promise<PatientDetail | null
     age: computeAge(patient.birthday),
     drugAllergy: strOrNull(patient.drugallergy),
     visits,
+    labHistory,
     screenings,
   };
 }
@@ -476,7 +515,7 @@ export interface VisitForRiskAnalysis {
 
 /**
  * ดึง visit เดียว (ตาม HN + รหัส visit) พร้อมรหัสวินิจฉัยและผลแล็บที่เป็นตัวเลข — ใช้โดย OP-07
- * (complication-risk-analysis service) เท่านั้น ต่างจาก getPatientDetail ที่ดึง 3 visit ล่าสุด
+ * (complication-risk-analysis service) เท่านั้น ต่างจาก getPatientDetail ที่ดึง visit ล่าสุดตามจำนวนที่กำหนด (VISIT_HISTORY_COUNT)
  * เพื่อแสดงผลบนหน้าจอ
  */
 export async function getVisitForRiskAnalysis(
