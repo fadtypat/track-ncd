@@ -1,5 +1,5 @@
 import type { RowDataPacket } from "mysql2";
-import { mysqlPool } from "../config/mysql";
+import { hosxpPool } from "../config/mysql";
 
 /**
  * ตาราง opduser ของ HOSXP (read-only — NFR-01) ใช้ตรวจ credential ของ OP-03
@@ -24,7 +24,7 @@ export async function findHosxpUser(loginname: string): Promise<HosxpUserRow | n
   let lastError: unknown;
   for (let attempt = 0; attempt <= RETRIES; attempt++) {
     try {
-      const query = mysqlPool.query<RowDataPacket[]>(
+      const query = hosxpPool.query<RowDataPacket[]>(
         "SELECT loginname, passweb, name, entryposition, groupname, account_disable FROM opduser WHERE loginname = ? LIMIT 1",
         [loginname]
       );

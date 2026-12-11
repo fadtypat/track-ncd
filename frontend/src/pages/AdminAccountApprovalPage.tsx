@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { api, ApiError } from "../api/client";
 import type { PendingAccount, UserRole } from "../api/types";
 import { useAuth } from "../auth/AuthContext";
+import { Icon } from "../components/Icon";
 
 export function AdminAccountApprovalPage() {
   const { auth, logout } = useAuth();
@@ -95,7 +96,7 @@ export function AdminAccountApprovalPage() {
   if (forbidden) {
     return (
       <div className="denied-wrap">
-        <div className="denied-icon">🚫</div>
+        <div className="denied-icon"><Icon name="ban" size={48} /></div>
         <h1 className="text-h1">เฉพาะผู้ดูแลระบบ (admin) เท่านั้น</h1>
         <p className="section-desc">บัญชีของคุณไม่มีบทบาทผู้ดูแลระบบ จึงไม่สามารถอนุมัติ/ปฏิเสธบัญชีผู้สมัครได้</p>
       </div>

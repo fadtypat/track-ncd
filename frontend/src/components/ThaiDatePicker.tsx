@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { formatThaiDate, THAI_MONTHS_FULL } from "../lib/formatThaiDate";
+import { Icon } from "./Icon";
 
 interface ThaiDatePickerProps {
   label: string;
@@ -61,7 +62,7 @@ export function ThaiDatePicker({ label, value, onChange }: ThaiDatePickerProps) 
       <span className="field-label">{label}</span>
       <button type="button" className="input thai-cal-trigger" aria-haspopup="dialog" aria-expanded={open} onClick={toggle}>
         <span>{formatThaiDate(value)}</span>
-        <span aria-hidden="true">📅</span>
+        <Icon name="calendar" size={16} />
       </button>
       {open && (
         <div className="thai-cal-pop" role="dialog" aria-label={`เลือก${label}`}>

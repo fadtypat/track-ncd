@@ -4,7 +4,6 @@ import { api, ApiError } from "../api/client";
 import type { ChronicStatusSummary, DashboardActivity, DashboardSummary, PatientBasic } from "../api/types";
 import { useAuth } from "../auth/AuthContext";
 import { ChronicStatusCard } from "../components/ChronicStatusCard";
-import { DonutChart } from "../components/DonutChart";
 import { MonthlyBarChart } from "../components/MonthlyBarChart";
 import { patientCardRiskTone } from "../lib/patientRisk";
 import { StaffBarList } from "../components/StaffBarList";
@@ -13,8 +12,8 @@ import { ThaiDatePicker } from "../components/ThaiDatePicker";
 import { clinicShortName } from "../lib/clinicShortName";
 import { classifyBp, classifyLabValue } from "../lib/labRange";
 import { formatThaiDate } from "../lib/formatThaiDate";
+import { Icon } from "../components/Icon";
 
-const GROUP_COLORS = ["#4F46E5", "#10B981", "#F59E0B", "#F97316", "#8B5CF6", "#F43F5E"];
 
 function toIso(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -72,16 +71,23 @@ export function DashboardPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // จำนวนผู้ป่วยแยกตามโรค — นับตามทะเบียนโรคเรื้อรัง (clinic_member) ไม่นับผู้ที่เสียชีวิต (ผู้ป่วย 1 คนอยู่ได้หลายโรค)
-  const groupRows = useMemo(
-    () =>
-      (chronic?.diseases ?? []).map((d, i) => ({
-        label: d.name.replace(/^\d+-/, ""),
-        value: d.total,
-        color: GROUP_COLORS[i % GROUP_COLORS.length],
-      })),
-    [chronic]
-  );
+  // จำนวนผู้ป่วยรายกลุ่มโรค — นับ HN ไม่ซ้ำของผู้ที่มารับบริการในช่วงวันที่เลือก แยกตามคลินิกโรคเรื้อรังของแต่ละ visit
+  const { groupRows, patientsInRange } = useMemo(() => {
+    const byClinic = new Map<string, Set<string>>();
+    const everyone = new Set<string>();
+    (activity?.visits ?? []).forEach((v) => {
+      everyone.add(v.hn);
+      v.clinics.forEach((c) => {
+        const name = c.replace(/^\d+-/, "");
+        if (!byClinic.has(name)) byClinic.set(name, new Set());
+        byClinic.get(name)!.add(v.hn);
+      });
+    });
+    const rows = [...byClinic.entries()]
+      .map(([staff, hns]) => ({ staff, visits: hns.size }))
+      .sort((x, y) => y.visits - x.visits);
+    return { groupRows: rows, patientsInRange: everyone.size };
+  }, [activity]);
 
   const patientByHn = useMemo(() => new Map(patients.map((p) => [p.hn, p])), [patients]);
   const visits = useMemo(() => {
@@ -97,7 +103,7 @@ export function DashboardPage() {
       <div className="card-title-row" style={{ marginBottom: "var(--sp-5)" }}>
         <div>
           <h1 className="text-h1" style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-            📊 Dashboard Track NCD
+            <Icon name="chart" size={22} /> Dashboard Track NCD
           </h1>
           <p className="section-desc" style={{ margin: 0 }}>
             สรุปผู้ป่วยและการมารับบริการตามช่วงวันที่ที่เลือก
@@ -149,10 +155,10 @@ export function DashboardPage() {
       </div>
 
       <div className="stat-grid-v4" style={{ marginBottom: "var(--sp-5)" }}>
-        <StatCard icon="👥" value={summary?.totalPatients ?? "-"} label="ผู้ป่วยทั้งหมด" sublabel="ในระบบขณะนี้" accent="#4F46E5" accentTint="#EEF2FF" />
-        <StatCard icon="✅" value={summary?.counts.on_time ?? "-"} label="มาตามนัด" sublabel="ตรงวันนัด" accent="#10B981" accentTint="#ECFDF5" />
-        <StatCard icon="⏪" value={summary?.counts.early ?? "-"} label="มาก่อนนัด" sublabel="มาก่อนวันนัด" accent="#F59E0B" accentTint="#FEF3C7" />
-        <StatCard icon="⏩" value={summary?.counts.late ?? "-"} label="มาหลังนัด" sublabel="มาหลังวันนัด" accent="#F43F5E" accentTint="#FFE4E6" />
+        <StatCard icon={<Icon name="users" size={20} />} value={summary?.totalPatients ?? "-"} label="ผู้ป่วยทั้งหมด" sublabel="ในระบบขณะนี้" accent="#0F766E" accentTint="#F0FDFA" />
+        <StatCard icon={<Icon name="checkCircle" size={20} />} value={summary?.counts.on_time ?? "-"} label="มาตามนัด" sublabel="ตรงวันนัด" accent="#10B981" accentTint="#ECFDF5" />
+        <StatCard icon={<Icon name="skipBack" size={20} />} value={summary?.counts.early ?? "-"} label="มาก่อนนัด" sublabel="มาก่อนวันนัด" accent="#F59E0B" accentTint="#FEF3C7" />
+        <StatCard icon={<Icon name="skipForward" size={20} />} value={summary?.counts.late ?? "-"} label="มาหลังนัด" sublabel="มาหลังวันนัด" accent="#F43F5E" accentTint="#FFE4E6" />
       </div>
 
       <div className="grid-2" style={{ marginBottom: "var(--sp-5)" }}>
@@ -168,6 +174,17 @@ export function DashboardPage() {
 
       <div className="grid-2" style={{ marginBottom: "var(--sp-5)" }}>
         <div className="card">
+          <h2 className="text-h2">จำนวนผู้ป่วยรายกลุ่มโรค</h2>
+          <p className="section-desc">
+            ผู้ป่วยที่มารับบริการในช่วงวันที่เลือก นับคนไม่ซ้ำ · รวม {patientsInRange} คน (1 คนอาจอยู่ได้หลายโรค)
+          </p>
+          {groupRows.length > 0 ? (
+            <StaffBarList data={groupRows} />
+          ) : (
+            <p className="text-muted">ไม่มีผู้ป่วยโรคเรื้อรังมารับบริการในช่วงวันที่เลือก</p>
+          )}
+        </div>
+        <div className="card">
           <h2 className="text-h2">จำนวนที่ซักประวัติ แยกตามเจ้าหน้าที่</h2>
           <p className="section-desc">เฉพาะผู้ป่วยที่รับบริการที่ห้องตรวจโรคไม่ติดต่อเรื้อรัง (จำนวน visit)</p>
           {activity && activity.staffHistory.length > 0 ? (
@@ -175,52 +192,6 @@ export function DashboardPage() {
           ) : (
             <p className="text-muted">ไม่มีข้อมูลการซักประวัติในช่วงวันที่เลือก</p>
           )}
-        </div>
-        <div className="card">
-          <h2 className="text-h2">ผู้ป่วยแยกตามกลุ่มโรค NCDs</h2>
-          {groupRows.some((g) => g.value > 0) ? (
-            <DonutChart data={groupRows.filter((g) => g.value > 0)} />
-          ) : (
-            <p className="text-muted">ยังไม่มีข้อมูล</p>
-          )}
-        </div>
-      </div>
-
-      <div style={{ marginBottom: "var(--sp-5)" }}>
-        <div className="card">
-          <h2 className="text-h2">จำนวนผู้ป่วยรายกลุ่มโรค</h2>
-          <div className="table-scroll">
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th>กลุ่มโรค</th>
-                  <th style={{ textAlign: "right" }}>จำนวน (คน)</th>
-                </tr>
-              </thead>
-              <tbody>
-                {groupRows.map((g) => (
-                  <tr key={g.label}>
-                    <td>
-                      <span style={{ display: "inline-block", width: 10, height: 10, borderRadius: 2, background: g.color, marginRight: 8 }} />
-                      {g.label}
-                    </td>
-                    <td style={{ textAlign: "right" }}>{g.value}</td>
-                  </tr>
-                ))}
-                <tr>
-                  <td>
-                    <strong>ผู้ป่วยทั้งหมด</strong>
-                  </td>
-                  <td style={{ textAlign: "right" }}>
-                    <strong>{chronic?.totalPatients ?? "-"}</strong>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-          <p className="text-muted" style={{ marginTop: "var(--sp-2)" }}>
-            นับตามทะเบียนโรคเรื้อรัง ไม่นับผู้ที่เสียชีวิต · ผู้ป่วย 1 คนอาจอยู่ได้หลายโรค จึงรวมแล้วอาจมากกว่าจำนวนผู้ป่วยทั้งหมด
-          </p>
         </div>
       </div>
 

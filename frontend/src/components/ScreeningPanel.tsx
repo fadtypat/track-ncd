@@ -1,5 +1,6 @@
 import { formatThaiDate } from "../lib/formatThaiDate";
 import type { EyeScreening, FootScreening, PatientScreenings } from "../api/types";
+import { Icon } from "./Icon";
 
 type Tone = "approved" | "pending" | "revoked" | "neutral";
 
@@ -57,7 +58,7 @@ function ScreeningNotice({ rows, total }: { rows: { screenDate: string | null }[
     <>
       {isOverdue(rows[0]?.screenDate ?? null) && months !== null && (
         <div className="status-banner warn" role="alert" style={{ marginBottom: "var(--sp-3)" }}>
-          ⚠️ ตรวจครั้งล่าสุดเกิน 1 ปีแล้ว (ผ่านมา {Math.floor(months / 12)} ปี {months % 12} เดือน) ควรนัดตรวจซ้ำ
+          <Icon name="alert" size={15} /> ตรวจครั้งล่าสุดเกิน 1 ปีแล้ว (ผ่านมา {Math.floor(months / 12)} ปี {months % 12} เดือน) ควรนัดตรวจซ้ำ
         </div>
       )}
       {total > SHOWN_COUNT && (
@@ -75,7 +76,7 @@ function OverdueDate({ date, overdue }: { date: string | null; overdue: boolean 
       {formatThaiDate(date)}
       {overdue && (
         <span className="status-pill revoked" style={{ marginLeft: 8, whiteSpace: "nowrap" }}>
-          ⚠️ เกิน 1 ปี
+          <Icon name="alert" size={13} /> เกิน 1 ปี
         </span>
       )}
     </>
@@ -170,7 +171,7 @@ export function ScreeningPanel({ screenings, isDiabetic }: { screenings: Patient
       <h2 className="text-h1">ผลการตรวจตาและเท้า</h2>
 
       <h3 className="text-h2" style={{ marginTop: "var(--sp-3)" }}>
-        👁️ ตรวจจอประสาทตา
+        <Icon name="eye" size={15} /> ตรวจจอประสาทตา
       </h3>
       {eye.length === 0 ? (
         <p className="empty-state">ยังไม่มีบันทึกการตรวจตา</p>
@@ -182,7 +183,7 @@ export function ScreeningPanel({ screenings, isDiabetic }: { screenings: Patient
       )}
 
       <h3 className="text-h2" style={{ marginTop: "var(--sp-5)" }}>
-        🦶 ตรวจเท้า
+        <Icon name="foot" size={15} /> ตรวจเท้า
       </h3>
       {foot.length === 0 ? (
         <p className="empty-state">ยังไม่มีบันทึกการตรวจเท้า</p>

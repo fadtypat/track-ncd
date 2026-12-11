@@ -1,4 +1,5 @@
 import type { NcdRiskAssessment, NcdRiskLevel } from "../api/types";
+import { Icon, type IconName } from "./Icon";
 
 export const LEVEL_LABEL: Record<NcdRiskLevel, string> = {
   very_high: "เสี่ยงสูงมาก",
@@ -16,6 +17,14 @@ export const LEVEL_BG: Record<NcdRiskLevel, string> = {
   unknown: "linear-gradient(135deg, #94A3B8, #64748B)",
 };
 
+const LEVEL_TONE: Record<NcdRiskLevel, string> = {
+  very_high: "violet",
+  high: "critical",
+  moderate: "caution",
+  low: "safe",
+  unknown: "neutral",
+};
+
 const BAND_COLOR: Record<string, string> = {
   dark_green: "#15803D",
   yellow: "#EAB308",
@@ -24,12 +33,12 @@ const BAND_COLOR: Record<string, string> = {
   black: "#111827",
 };
 
-const ORGAN_LABEL: Record<string, string> = {
-  kidney: "🫘 ไต",
-  cardio: "❤️ หัวใจและหลอดเลือด",
-  eye: "👁️ ตา",
-  foot: "🦶 เท้า",
-  hypoglycemia: "🩸 น้ำตาลต่ำ",
+const ORGAN_LABEL: Record<string, { icon: IconName; text: string }> = {
+  kidney: { icon: "kidney", text: "ไต" },
+  cardio: { icon: "heart", text: "หัวใจและหลอดเลือด" },
+  eye: { icon: "eye", text: "ตา" },
+  foot: { icon: "foot", text: "เท้า" },
+  hypoglycemia: { icon: "droplet", text: "น้ำตาลต่ำ" },
 };
 
 function BandDot({ band, label }: { band: string | null; label: string | null }) {
@@ -88,7 +97,7 @@ export function NcdRiskPanel({
 
       {criteriaSet.isDraft && (
         <div className="status-banner error" style={{ marginBottom: "var(--sp-4)" }}>
-          ⚠️ ชุดเกณฑ์นี้ยังเป็นฉบับร่าง รอทีมแพทย์รับรอง — ใช้เพื่อทดลองเท่านั้น ห้ามใช้ตัดสินใจรักษา
+          <Icon name="alert" size={15} /> ชุดเกณฑ์นี้ยังเป็นฉบับร่าง รอทีมแพทย์รับรอง — ใช้เพื่อทดลองเท่านั้น ห้ามใช้ตัดสินใจรักษา
         </div>
       )}
 
@@ -149,10 +158,20 @@ export function NcdRiskPanel({
       <h3 className="text-h2">ความเสี่ยงรายระบบ</h3>
       <div className="risk-factor-grid" style={{ marginBottom: "var(--sp-4)" }}>
         {organRisks.map((o) => (
-          <div className="risk-factor-item" key={o.organ} title={o.unevaluable.join(", ")}>
-            <span className="rf-name">{ORGAN_LABEL[o.organ] ?? o.organ}</span>
-            <strong>{LEVEL_LABEL[o.level]}</strong>
-            {o.matched.length > 0 && <span className="text-muted">{o.matched.join(", ")}</span>}
+          <div className={`risk-tile tone-${LEVEL_TONE[o.level]}`} key={o.organ} title={o.unevaluable.join(", ")}>
+            <div className="rt-head">
+              <span className="rf-name">
+                {ORGAN_LABEL[o.organ] ? (
+                  <>
+                    <Icon name={ORGAN_LABEL[o.organ].icon} size={18} /> {ORGAN_LABEL[o.organ].text}
+                  </>
+                ) : (
+                  o.organ
+                )}
+              </span>
+              <span className="rt-pill">{LEVEL_LABEL[o.level]}</span>
+            </div>
+            {o.matched.length > 0 && <div className="rt-detail">{o.matched.join(", ")}</div>}
           </div>
         ))}
       </div>
@@ -161,14 +180,18 @@ export function NcdRiskPanel({
       {complications.length === 0 ? (
         <p className="empty-state">ไม่พบภาวะแทรกซ้อนจากรหัสวินิจฉัยในประวัติ</p>
       ) : (
-        complications.map((c) => (
-          <div className="risk-result at-risk" key={c.code}>
-            <div className="rr-head">
-              <span className="rr-title">{c.nameTh}</span>
-              {c.makesBlack && <span className="badge badge-risk-critical">กลุ่มสีดำ</span>}
+        <div className="risk-factor-grid">
+          {complications.map((c) => (
+            <div className={`risk-tile ${c.makesBlack ? "tone-black" : "tone-warning"}`} key={c.code}>
+              <div className="rt-head">
+                <span className="rf-name">
+                  <Icon name="alert" size={18} /> {c.nameTh}
+                </span>
+                {c.makesBlack && <span className="rt-pill">กลุ่มสีดำ</span>}
+              </div>
             </div>
-          </div>
-        ))
+          ))}
+        </div>
       )}
     </div>
   );

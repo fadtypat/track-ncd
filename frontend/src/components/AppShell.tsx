@@ -1,6 +1,7 @@
 import { useState, type KeyboardEvent, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
+import { Icon } from "./Icon";
 
 export function AppShell({ children }: { children: ReactNode }) {
   const { auth, logout } = useAuth();
@@ -21,7 +22,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     <>
       <header className="nav-v4">
         <Link to="/" className="brand-v4">
-          <span className="brand-icon">🩺</span>
+          <span className="brand-icon"><Icon name="stethoscope" size={18} /></span>
           <span>
             <div className="brand-name">Track NCD</div>
             <div className="brand-eyebrow">HosXP Integration</div>
@@ -44,7 +45,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
         {auth && (
           <div className="nav-search">
-            🔍
+            <Icon name="search" size={16} />
             <input
               placeholder="ค้นหาผู้ป่วยด้วย HN..."
               value={quickSearch}
