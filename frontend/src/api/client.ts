@@ -32,17 +32,42 @@ export class ApiError extends Error {
   }
 }
 
-async function request<T>(path: string, options: RequestInit = {}, token?: string | null): Promise<T> {
+/**
+ * สะพานระหว่าง api client กับ AuthContext เพื่อต่ออายุ ID token อัตโนมัติ (ID token ของ Firebase อายุ ~1 ชั่วโมง)
+ * — หน้าต่างๆ ยังส่ง token เข้า api.* เหมือนเดิม แต่ request() จะใช้ token ล่าสุดของ session แทน และเมื่อได้ 401
+ * จะแลก refresh token แล้วลองใหม่อีกครั้งเดียว ถ้าต่ออายุไม่ได้จึงเรียก onExpired (ออกจากระบบ)
+ */
+export interface AuthBridge {
+  getIdToken: () => string | null;
+  /** คืน ID token ใหม่ หรือ null ถ้าไม่มี refresh token / ต่ออายุไม่ได้ */
+  refresh: () => Promise<string | null>;
+}
+
+let authBridge: AuthBridge | null = null;
+export function setAuthBridge(bridge: AuthBridge | null): void {
+  authBridge = bridge;
+}
+
+async function send(path: string, options: RequestInit, token?: string | null): Promise<Response> {
   const headers = new Headers(options.headers);
   headers.set("Content-Type", "application/json");
   if (token) headers.set("Authorization", `Bearer ${token}`);
-
-  let response: Response;
   try {
-    response = await fetch(`${BASE_URL}${path}`, { ...options, headers });
+    return await fetch(`${BASE_URL}${path}`, { ...options, headers });
   } catch {
     // เชื่อมต่อ backend ไม่ได้เลย (server down/network error) — ข้อความเดียวกับที่ NFR-08 ต้องการ
     throw new ApiError(0, "เชื่อมต่อระบบไม่ได้ กรุณาลองใหม่ภายหลัง หรือติดต่อผู้ดูแลระบบ");
+  }
+}
+
+async function request<T>(path: string, options: RequestInit = {}, token?: string | null): Promise<T> {
+  // ใช้ token ล่าสุดของ session แทนค่าที่หน้าเว็บถืออยู่ (อาจเป็นค่าเก่าที่เพิ่งถูกต่ออายุไปแล้ว)
+  const activeToken = token ? (authBridge?.getIdToken() ?? token) : token;
+  let response = await send(path, options, activeToken);
+
+  if (response.status === 401 && token && authBridge) {
+    const fresh = await authBridge.refresh();
+    if (fresh) response = await send(path, options, fresh);
   }
 
   const contentType = response.headers.get("content-type") ?? "";
@@ -64,6 +89,9 @@ export const api = {
     request<LoginResult>("/auth/login", { method: "POST", body: JSON.stringify({ email, password }) }),
 
   // Provider ID (OP-01/OP-02, ฟีเจอร์ 7)
+  refreshToken: (refreshToken: string) =>
+    request<{ idToken: string; refreshToken: string }>("/auth/refresh", { method: "POST", body: JSON.stringify({ refreshToken }) }),
+
   getProviderLoginStatus: () => request<{ enabled: boolean }>("/auth/providerid/status"),
 
   startProviderLogin: () => request<{ authorizeUrl: string }>("/auth/providerid/start", { method: "POST" }),

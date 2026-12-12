@@ -21,6 +21,7 @@ import {
   ValidationError as AuthValidationError,
   AuthError,
 } from "./services/emailPasswordAuth.service";
+import { refreshIdToken } from "./services/tokenRefresh.service";
 import {
   listPendingAccounts,
   decideAccount,
@@ -455,6 +456,20 @@ app.post("/auth/login", async (req, res) => {
       status: "error",
       message: error instanceof Error ? error.message : String(error),
     });
+  }
+});
+
+/** ขอ ID token ใหม่ด้วย refresh token (ไม่ต้องแนบ Authorization — ID token เดิมอาจหมดอายุแล้ว) */
+app.post("/auth/refresh", async (req, res) => {
+  try {
+    res.json(await refreshIdToken(req.body?.refreshToken));
+  } catch (error) {
+    if (error instanceof AuthError) {
+      res.status(401).json({ status: "error", message: error.message });
+      return;
+    }
+    console.error("token refresh error:", error instanceof Error ? error.message : error);
+    res.status(500).json({ status: "error", message: "ต่ออายุ session ไม่สำเร็จ" });
   }
 });
 

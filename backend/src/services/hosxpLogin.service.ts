@@ -21,6 +21,7 @@ export interface HosxpLoginResult {
   sessionId: string;
   userId: string;
   idToken: string;
+  refreshToken: string;
   email: string;
   userRole: User["userRole"];
 }
@@ -33,7 +34,7 @@ function safeEqual(a: string, b: string): boolean {
   return x.length === y.length && crypto.timingSafeEqual(x, y);
 }
 
-async function exchangeCustomToken(customToken: string): Promise<string> {
+async function exchangeCustomToken(customToken: string): Promise<{ idToken: string; refreshToken: string }> {
   const apiKey = process.env.FIREBASE_WEB_API_KEY;
   if (!apiKey) throw new Error("FIREBASE_WEB_API_KEY ไม่ได้ตั้งค่า — ดู backend/.env.example");
   const response = await fetch(
@@ -45,7 +46,8 @@ async function exchangeCustomToken(customToken: string): Promise<string> {
     }
   );
   if (!response.ok) throw new Error(`Firebase Authentication ตอบกลับผิดปกติ (${response.status})`);
-  return ((await response.json()) as { idToken: string }).idToken;
+  const body = (await response.json()) as { idToken: string; refreshToken: string };
+  return { idToken: body.idToken, refreshToken: body.refreshToken };
 }
 
 export async function loginWithHosxp(username: unknown, password: unknown): Promise<HosxpLoginResult> {
@@ -106,7 +108,7 @@ export async function loginWithHosxp(username: unknown, password: unknown): Prom
     await upsertUser(uid, { fullName: row.name, userRole, approvalStatus: user.approvalStatus ?? "approved" });
   }
 
-  const idToken = await exchangeCustomToken(await admin.auth().createCustomToken(uid));
+  const tokens = await exchangeCustomToken(await admin.auth().createCustomToken(uid));
   const sessionId = await createLoginSession(uid, "hosxp");
-  return { sessionId, userId: uid, idToken, email: row.name, userRole };
+  return { sessionId, userId: uid, ...tokens, email: row.name, userRole };
 }

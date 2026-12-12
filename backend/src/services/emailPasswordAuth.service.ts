@@ -104,6 +104,8 @@ export interface LoginResult {
   sessionId: string;
   userId: string;
   idToken: string;
+  /** ใช้ขอ idToken ใหม่เมื่อหมดอายุ (POST /auth/refresh) */
+  refreshToken: string;
   /** ใช้ฝั่งหน้าเว็บเพื่อซ่อนเมนูของผู้ดูแลระบบเท่านั้น — การบังคับสิทธิ์จริงยังอยู่ที่ requireAdmin */
   userRole: User["userRole"];
 }
@@ -124,7 +126,7 @@ const IDENTITY_TOOLKIT_SIGNIN_URL =
 async function verifyPasswordWithFirebaseAuth(
   email: string,
   password: string
-): Promise<string | null> {
+): Promise<{ idToken: string; refreshToken: string } | null> {
   const apiKey = process.env.FIREBASE_WEB_API_KEY;
   if (!apiKey) {
     throw new Error("FIREBASE_WEB_API_KEY ไม่ได้ตั้งค่า — ดู backend/.env.example");
@@ -136,8 +138,8 @@ async function verifyPasswordWithFirebaseAuth(
     body: JSON.stringify({ email, password, returnSecureToken: true }),
   });
   if (response.ok) {
-    const body = (await response.json()) as { idToken: string };
-    return body.idToken;
+    const body = (await response.json()) as { idToken: string; refreshToken: string };
+    return { idToken: body.idToken, refreshToken: body.refreshToken };
   }
 
   const body = (await response.json().catch(() => null)) as
@@ -187,8 +189,8 @@ export async function loginWithEmailPassword(
     throw new AuthError("บัญชีนี้ถูกล็อกชั่วคราวจากการพยายาม login ผิดหลายครั้ง กรุณาลองใหม่ภายหลัง");
   }
 
-  const idToken = await verifyPasswordWithFirebaseAuth(email, password);
-  if (!idToken) {
+  const tokens = await verifyPasswordWithFirebaseAuth(email, password);
+  if (!tokens) {
     const attempts = (user.failedLoginAttempts ?? 0) + 1;
     const update: Partial<User> = { failedLoginAttempts: attempts };
     if (attempts >= MAX_FAILED_ATTEMPTS) {
@@ -208,5 +210,5 @@ export async function loginWithEmailPassword(
 
   await upsertUser(user.id, { failedLoginAttempts: 0, lockedUntil: null });
   const sessionId = await createLoginSession(user.id, "email_password");
-  return { sessionId, userId: user.id, idToken, userRole: user.userRole };
+  return { sessionId, userId: user.id, ...tokens, userRole: user.userRole };
 }

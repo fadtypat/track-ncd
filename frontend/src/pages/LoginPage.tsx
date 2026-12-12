@@ -43,7 +43,7 @@ export function LoginPage() {
     setLoading(true);
     try {
       const r = await api.loginWithHosxp(hosxpUser, hosxpPass);
-      login({ idToken: r.idToken, userId: r.userId, email: r.email, userRole: r.userRole });
+      login({ idToken: r.idToken, refreshToken: r.refreshToken, userId: r.userId, email: r.email, userRole: r.userRole });
       navigate("/", { replace: true });
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "เข้าสู่ระบบด้วย HOSXP ไม่สำเร็จ กรุณาลองใหม่");
@@ -58,7 +58,7 @@ export function LoginPage() {
     setLoading(true);
     try {
       const result = await api.login(email, password);
-      login({ idToken: result.idToken, userId: result.userId, email, userRole: result.userRole });
+      login({ idToken: result.idToken, refreshToken: result.refreshToken, userId: result.userId, email, userRole: result.userRole });
       navigate("/", { replace: true });
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "เข้าสู่ระบบไม่สำเร็จ กรุณาลองใหม่");
