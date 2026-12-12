@@ -229,7 +229,7 @@ app.get("/patients/:hn/appointments", requireAuth, async (req: AuthenticatedRequ
 });
 
 /**
- * OP-04 ตรวจสอบสิทธิ์การเข้าถึงข้อมูลผู้ป่วย + OP-06 ดึงประวัติ visit และผล lab 3 รายการล่าสุด
+ * OP-04 ตรวจสอบสิทธิ์การเข้าถึงข้อมูลผู้ป่วย + OP-06 ดึงประวัติ visit และผล lab 5 รายการล่าสุด
  * (visit-history-lab-trend.md) — ต้องผ่าน requireAuth (ระบุ "ผู้ใช้ปัจจุบัน" จาก token, บทบาท
  * clinician/admin, บัญชี "ใช้งานได้") เท่านั้นก็เพียงพอแล้ว (NFR-02 ผ่อนคลายเมื่อ 2026-09-13 —
  * ไม่ต้องมี PatientAccessGrant ต่อ HN นี้อีกต่อไป)
