@@ -1,11 +1,12 @@
 import { useState, type KeyboardEvent, type ReactNode } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
 import { Icon } from "./Icon";
 
 export function AppShell({ children }: { children: ReactNode }) {
   const { auth, logout } = useAuth();
   const navigate = useNavigate();
+  const showQuickSearch = useLocation().pathname !== "/"; // หน้า Dashboard มีช่องค้นหาของตัวเองอยู่แล้ว
   const [quickSearch, setQuickSearch] = useState("");
 
   // ค้นหาด่วนจาก navbar ทุกหน้า — ใช้เฉพาะกรอก HN ตรงๆ (FR-01) ไม่ใช่ค้นหาชื่อแบบ full-text
@@ -25,7 +26,6 @@ export function AppShell({ children }: { children: ReactNode }) {
           <span className="brand-icon"><Icon name="stethoscope" size={18} /></span>
           <span>
             <div className="brand-name">Track NCD</div>
-            <div className="brand-eyebrow">HosXP Integration</div>
           </span>
         </Link>
 
@@ -43,7 +43,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </nav>
         )}
 
-        {auth && (
+        {auth && showQuickSearch && (
           <div className="nav-search">
             <Icon name="search" size={16} />
             <input
