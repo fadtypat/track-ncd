@@ -138,7 +138,8 @@ sequenceDiagram
                     Auth->>Auth: ออก session token ผ่าน Firebase Authentication<br/>(built-in provider สำหรับ email/password)
                     Auth->>AppDB: สร้าง LoginSession (วิธีที่ใช้เข้าสู่ระบบ = "email-password")<br/>+ reset "จำนวนครั้งที่พยายาม login ผิดสะสม" = 0, "เวลาที่ถูกล็อกจนถึง" = null<br/>(เฉพาะเมื่อ login สำเร็จเท่านั้น — ฟันธงแล้วเมื่อ 2026-09-12)
                     AppDB-->>Auth: LoginSession ที่สร้างแล้ว + reset สำเร็จ
-                    Auth-->>Client: เข้าสู่ระบบสำเร็จ
+                    Auth-->>Client: เข้าสู่ระบบสำเร็จ + คืน session token<br/>และ "โทเคนต่ออายุ session" (refreshToken, ไม่บังคับ — เพิ่มเมื่อ 2026-12-12)
+                    Client->>Client: เก็บ session token + refreshToken ไว้ที่ที่เก็บ session ฝั่งไคลเอนต์<br/>(ต่ออายุผ่าน OP-19 ดู login-provider-id-hosxp § 1.1)
                     Client-->>User: เข้าใช้งานฟีเจอร์อื่นต่อ (เริ่ม Journey 1)
                 end
             end
@@ -207,6 +208,15 @@ sequenceDiagram
     end
 ```
 
+> **อัปเดตเมื่อ 2026-12-12 (refreshToken / OP-19)**: [[../api-spec#OP-16 เข้าสู่ระบบด้วย Email/Password|OP-16]]
+> เมื่อสำเร็จคืน "โทเคนต่ออายุ session" (refreshToken, ข้อความ, ไม่บังคับ) ประกอบกับ session token — เป็นค่าที่ส่งต่อ
+> ให้ Client เท่านั้น **ไม่ persist** ลง User/LoginSession (ตารางใน § 2 จึงไม่เปลี่ยน) การต่ออายุ session เมื่อ
+> session token หมดอายุทำผ่าน [[../api-spec#OP-19 ต่ออายุ session|OP-19]] ซึ่งใช้ร่วมกับทั้ง 3 ช่องทางเข้าสู่ระบบ
+> — sequence/state/edge case ของการต่ออายุอยู่ที่
+> [[login-provider-id-hosxp#1.1 ต่ออายุ session อัตโนมัติเมื่อ session token หมดอายุ (OP-19)|login-provider-id-hosxp.md § 1.1]]
+> ไม่ซ้ำที่นี่ ข้อที่เกี่ยวกับ OP-16 โดยเฉพาะ: OP-19 **ไม่รับ email/password ไม่นับ counter brute-force และไม่ตรวจ
+> สถานะการอนุมัติ/การล็อกซ้ำ** (ตรวจที่ OP-04 ของ operation ที่ต้อง login ถัดไปตามเดิม) จึงไม่ใช่เส้นทางข้ามนโยบาย NFR-09
+
 ## 2. Operation ↔ Entity ที่กระทบ
 
 | ลำดับ | Operation | Entity ที่กระทบ | ชนิดผลกระทบ | เงื่อนไข/ลำดับก่อน-หลัง |
@@ -270,6 +280,7 @@ operation ใดใน [[../api-spec|api-spec.md]] ที่ทำให้เ�
 | พยายาม login (OP-16) ขณะบัญชีถูกล็อกอยู่ (ยังไม่พ้น "เวลาที่ถูกล็อกจนถึง") | [[../api-spec#OP-16 เข้าสู่ระบบด้วย Email/Password\|api-spec.md § OP-16 กรณี error]] (เพิ่มเมื่อ 2026-09-12) | ปฏิเสธการเข้าสู่ระบบทันที **ไม่ตรวจสอบ password และไม่เพิ่ม "จำนวนครั้งที่พยายาม login ผิดสะสม" ซ้ำ** แจ้งข้อความชัดเจนว่าบัญชีถูกล็อกชั่วคราว ให้ลองใหม่ภายหลัง (ต้องตรวจค่านี้ก่อนตรวจสอบ password เสมอ) |
 | พยายาม login ผิดครบจำนวนครั้งที่กำหนดในช่วงเวลาหนึ่ง (บัญชีเพิ่งถูกล็อก ณ ครั้งนี้พอดี) | [[../api-spec#OP-16 เข้าสู่ระบบด้วย Email/Password\|api-spec.md § OP-16 กรณี error]] | ตั้ง "เวลาที่ถูกล็อกจนถึง" = เวลาปัจจุบัน + ระยะเวลาล็อก แล้วล็อกการพยายาม login ชั่วคราว แจ้งเตือนให้ลองใหม่ภายหลัง — ค่าตัวเลขเจาะจง (จำนวนครั้ง/ช่วงเวลาล็อก) ยังไม่กำหนดในระดับนี้ ([[../api-spec#4. ประเด็นรอตัดสินใจ\|api-spec.md § 4]]) |
 | login ผิดอีกครั้งหลังพ้น "เวลาที่ถูกล็อกจนถึง" มาแล้ว (เคยถูกล็อกมาก่อน ไม่ใช่ครั้งแรก) | [[../api-spec#OP-16 เข้าสู่ระบบด้วย Email/Password\|api-spec.md § OP-16 กรณี error]], [[../db-spec#6. Business Rules ที่กระทบโครงสร้างข้อมูล\|db-spec.md § 6]] (ฟันธงแล้วเมื่อ 2026-09-12 ผ่าน `AskUserQuestion`) | **ไม่ reset "จำนวนครั้งที่พยายาม login ผิดสะสม" ทิ้งก่อนนับ** — เพิ่มค่าต่อจากเดิมทีละ 1 เหมือนกรณีปกติ แล้วถ้าครบจำนวนที่กำหนดอีกครั้ง ให้ตั้ง "เวลาที่ถูกล็อกจนถึง" ใหม่อีกครั้ง (เลือกทางนี้เพื่อป้องกันผู้โจมตีที่รอพ้นเวลาล็อกแล้วลองใหม่เรื่อยๆ โดยไม่ต้องเดา password ถูกเลย) |
+| session ของบัญชี email/password หมดอายุภายหลัง login สำเร็จ (เพิ่มเมื่อ 2026-12-12) | [[../api-spec#OP-19 ต่ออายุ session\|api-spec.md § OP-19]] | ต่ออายุผ่าน OP-19 ด้วย refreshToken ที่ได้จาก OP-16 (ไม่ต้องกรอก email/password ใหม่, ไม่นับเข้า counter brute-force); ถ้าโทเคนถูกปฏิเสธ/ไม่มี refreshToken ต้อง login ใหม่ผ่าน OP-16 — รายละเอียดที่ [[login-provider-id-hosxp#4. Edge Case และวิธีจัดการ\|login-provider-id-hosxp.md § 4]] |
 | login สำเร็จ (ไม่ว่าก่อนหน้าจะเคยถูกล็อกหรือมี counter ค้างอยู่เท่าใด) | [[../api-spec#OP-16 เข้าสู่ระบบด้วย Email/Password\|api-spec.md § OP-16]], [[../db-spec#6. Business Rules ที่กระทบโครงสร้างข้อมูล\|db-spec.md § 6]] | reset "จำนวนครั้งที่พยายาม login ผิดสะสม" = 0 และ "เวลาที่ถูกล็อกจนถึง" = null เสมอ (เป็นเงื่อนไขเดียวที่ทำให้ reset ทั้งสองค่านี้ — ฟันธงแล้วเมื่อ 2026-09-12) |
 | ผู้ดูแลระบบพิจารณาบัญชีที่ไม่มีอยู่จริง (รหัสผู้ใช้ผิด) | [[../api-spec#OP-18 พิจารณาบัญชีที่สมัครใหม่\|api-spec.md § OP-18 กรณี error]] | แจ้ง error ไม่พบบัญชี ไม่ดำเนินการต่อ |
 | ผู้ดูแลระบบพิจารณาบัญชีที่ถูกพิจารณาไปแล้ว (ไม่ใช่ pending-approval) | [[../api-spec#OP-18 พิจารณาบัญชีที่สมัครใหม่\|api-spec.md § OP-18 กรณี error]] | ปฏิเสธการพิจารณาซ้ำ แจ้งเตือนชัดเจนว่าบัญชีนี้ถูกพิจารณาไปแล้ว ("อนุมัติแล้ว"/"ถูกปฏิเสธ" เป็นสถานะสุดท้าย ห้ามสลับกลับ/สลับกัน) |
@@ -317,6 +328,9 @@ operation ใดใน [[../api-spec|api-spec.md]] ที่ทำให้เ�
 - [[../../user-journey#Journey 4: ผู้ใช้เข้าสู่ระบบและสมัครสมาชิกด้วย Email/Password (ช่องทางเสริม)|user-journey.md § Journey 4]],
   [[../../user-journey#Journey 5: ผู้ดูแลระบบอนุมัติ/ปฏิเสธบัญชีที่สมัครผ่าน Email/Password|user-journey.md § Journey 5]]
 - [[../architecture#ประเด็นสถาปัตยกรรมที่ตัดสินใจแล้วสำหรับฟีเจอร์ 8 (self-registration email/password) — อัปเดตเมื่อ 2026-09-11|architecture.md § ประเด็นสถาปัตยกรรมที่ตัดสินใจแล้วสำหรับฟีเจอร์ 8]]
+- [[../api-spec#OP-19 ต่ออายุ session|api-spec.md § OP-19]],
+  [[../architecture#Journey 6: ต่ออายุ session อัตโนมัติเมื่อ session token หมดอายุ (technical flow)|architecture.md § Journey 6]]
+  — ที่มาของ refreshToken ใน output ของ OP-16 (เพิ่มเมื่อ 2026-12-12)
 - [[login-provider-id-hosxp]] — ฟีเจอร์ 7 (ช่องทางเข้าสู่ระบบหลักอีก 2 ช่องทาง) และ state diagram ของ
   LoginSession ที่เอกสารนี้อ้างอิง/ขยายให้ครอบคลุม OP-16
 - [[access-control-audit-log]] — pattern "ไม่คืนข้อมูลแม้แต่บางส่วน" ของ OP-04 ที่เอกสารนี้อ้างอิงเป็น
