@@ -556,6 +556,41 @@ export const LAB_CODE = {
   totalCholesterol: ["1661"],
 } as const;
 
+/** ตาราง ncd_cvd_colorchart_thai (Thai CV Risk color chart ระดับ 1–5) โหลดครั้งเดียวแล้วเก็บในหน่วยความจำ */
+export interface CvdChartRow {
+  hasCholesterol: boolean;
+  dm: boolean;
+  sexCode: string;
+  age: number;
+  bps: number;
+  cholesterol: number;
+  smoker: boolean;
+  level: number;
+}
+let cvdChartCache: CvdChartRow[] | null = null;
+export async function loadCvdColorChart(): Promise<CvdChartRow[]> {
+  if (cvdChartCache) return cvdChartCache;
+  try {
+    const [rows] = await hosxpPool.query<RowDataPacket[]>(
+      "SELECT has_cholesterol_result, person_dm, sexcode, age_year, bps_level, cholesterol_level, smokingcode, colorchart FROM ncd_cvd_colorchart_thai"
+    );
+    cvdChartCache = rows.map((r) => ({
+      hasCholesterol: r.has_cholesterol_result === "Y",
+      dm: r.person_dm === "Y",
+      sexCode: String(r.sexcode),
+      age: Number(r.age_year),
+      bps: Number(r.bps_level),
+      cholesterol: Number(r.cholesterol_level),
+      smoker: r.smokingcode === "Y",
+      level: Number(r.colorchart),
+    }));
+    return cvdChartCache;
+  } catch (error) {
+    if ((error as { code?: string }).code === "ER_NO_SUCH_TABLE") return [];
+    throw error;
+  }
+}
+
 export interface DatedValue {
   date: string; // YYYY-MM-DD
   value: number;
@@ -571,6 +606,8 @@ export interface BpReading {
 export interface PatientRiskInputs {
   hn: string;
   age: number | null;
+  /** รหัสเพศ HOSXP: "1" ชาย, "2" หญิง */
+  sexCode: string | null;
   /** รหัสวินิจฉัยทุก visit ของผู้ป่วย (ตัวพิมพ์ใหญ่ ไม่มีจุด) */
   diagnosisCodes: string[];
   /** ความดันของ visit ล่าสุดก่อน (เรียงใหม่→เก่า) */
@@ -583,6 +620,7 @@ export interface PatientRiskInputs {
   eyeScreening: EyeScreening | null;
   /** สถานะสูบบุหรี่ล่าสุดที่ทราบ (opdscreen.smoking_type_id: 1 ไม่สูบ, 2 นานๆครั้ง, 3 เป็นครั้งคราว, 4 เป็นประจำ, 9 ไม่ทราบ) — null = ไม่ทราบ */
   smoking: { status: "never" | "occasional" | "sometimes" | "regular"; date: string } | null;
+  cvdChart: CvdChartRow[];
 }
 
 /**
@@ -591,7 +629,7 @@ export interface PatientRiskInputs {
  */
 export async function getPatientRiskInputs(hn: string): Promise<PatientRiskInputs | null> {
   const [patientRows] = await hosxpPool.query<RowDataPacket[]>(
-    "SELECT hn, birthday FROM patient WHERE hn = ? LIMIT 1",
+    "SELECT hn, birthday, sex FROM patient WHERE hn = ? LIMIT 1",
     [hn]
   );
   if (patientRows.length === 0) return null;
@@ -652,5 +690,5 @@ export async function getPatientRiskInputs(hn: string): Promise<PatientRiskInput
   const eyeScreening =
     screenings.eye.find((e) => [e.left, e.right].some((r) => r && !r.startsWith("ไม่ได้"))) ?? null;
 
-  return { hn, age: computeAge(patientRows[0].birthday), diagnosisCodes, bpReadings, labs, footScreening, eyeScreening, smoking };
+  return { hn, age: computeAge(patientRows[0].birthday), sexCode: strOrNull(patientRows[0].sex), diagnosisCodes, bpReadings, labs, footScreening, eyeScreening, smoking, cvdChart: await loadCvdColorChart() };
 }

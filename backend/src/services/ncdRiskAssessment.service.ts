@@ -113,6 +113,29 @@ function footGrade(text: string | null): number {
   return 0;
 }
 
+/**
+ * ระดับ Thai CV Risk (1–5) จากตาราง ncd_cvd_colorchart_thai: 1 <10%, 2 10–<20%, 3 20–<30%, 4 30–<40%, 5 ≥40%
+ * จัดค่าเข้าช่องของตาราง: อายุตามทศวรรษ (40–49→40 … ≥70→70), ความดันตัวบนปัดลงเป็น 120/140/160/180
+ * (<140→120), Total cholesterol เข้าช่องที่ใกล้ที่สุด (160/200/240/280/320) — ไม่มีผล cholesterol หรืออายุ < 40 = null
+ */
+export function cvdChartLevel(
+  inputs: PatientRiskInputs,
+  isDiabetes: boolean,
+  systolic: number | undefined,
+  totalChol: number | undefined
+): number | null {
+  if (inputs.age === null || inputs.age < 40 || !inputs.sexCode || systolic === undefined || totalChol === undefined) return null;
+  if (!inputs.smoking) return null;
+  const age = Math.min(70, Math.floor(inputs.age / 10) * 10);
+  const bps = systolic >= 180 ? 180 : systolic >= 160 ? 160 : systolic >= 140 ? 140 : 120;
+  const chol = [160, 200, 240, 280, 320].reduce((best, c) => (Math.abs(c - totalChol) < Math.abs(best - totalChol) ? c : best));
+  const smoker = inputs.smoking.status !== "never";
+  const row = inputs.cvdChart.find(
+    (r) => r.hasCholesterol && r.dm === isDiabetes && r.sexCode === inputs.sexCode && r.age === age && r.bps === bps && r.cholesterol === chol && r.smoker === smoker
+  );
+  return row?.level ?? null;
+}
+
 export function assessAgainstCriteria(inputs: PatientRiskInputs, set: NcdCriteriaSet): NcdRiskAssessment {
   const th = (key: string): number => {
     const t = set.thresholds.get(key);
@@ -186,7 +209,24 @@ export function assessAgainstCriteria(inputs: PatientRiskInputs, set: NcdCriteri
     if (egfr !== undefined && egfr < th("cardio:high:egfr_latest")) m.high.push("eGFR < 45");
     // สูบบุหรี่ร่วมกับเบาหวาน (HOSXP รหัส 2–4 = สูบ ไม่ว่ามากน้อย) — ตามร่างเกณฑ์ข้อ 5: ความเสี่ยงหัวใจสูงทันที
     if (isDiabetes && inputs.smoking && inputs.smoking.status !== "never") m.high.push("สูบบุหรี่ร่วมกับเบาหวาน");
-    organRisks.push(pickOrganLevel("cardio", m, inputs.smoking ? ["Thai CV Risk"] : ["Thai CV Risk", "สูบบุหรี่ร่วมกับเบาหวาน (ไม่มีข้อมูลสูบบุหรี่)"], false));
+    const cvdLevel = cvdChartLevel(inputs, isDiabetes, bpLatest?.systolic ?? undefined, last(labs.totalCholesterol)?.value);
+    const cvdLabel = ["", "< 10%", "10–19.9%", "20–29.9%", "30–39.9%", "≥ 40%"];
+    if (cvdLevel !== null) {
+      const txt = `Thai CV Risk ระดับ ${cvdLevel} (${cvdLabel[cvdLevel]})`;
+      if (cvdLevel >= 3) m.high.push(txt);
+      else if (cvdLevel === 2) m.moderate.push(txt);
+    }
+    organRisks.push(
+      pickOrganLevel(
+        "cardio",
+        m,
+        [
+          ...(cvdLevel === null ? ["Thai CV Risk (ต้องมีอายุ ≥ 40, ความดัน, Total cholesterol และข้อมูลสูบบุหรี่)"] : []),
+          ...(inputs.smoking ? [] : ["สูบบุหรี่ร่วมกับเบาหวาน (ไม่มีข้อมูลสูบบุหรี่)"]),
+        ],
+        cvdLevel === 1
+      )
+    );
   }
 
   if (isDiabetes) {
