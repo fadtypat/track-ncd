@@ -7,6 +7,7 @@ import { HnLookup } from "../components/HnLookup";
 import { ScreeningPanel } from "../components/ScreeningPanel";
 import { LEVEL_BG, LEVEL_LABEL, NcdRiskPanel } from "../components/NcdRiskPanel";
 import { Sparkline } from "../components/Sparkline";
+import { VisitRiskPanel } from "../components/VisitRiskPanel";
 import { matchNcdGroups } from "../lib/icd10";
 import { buildLabTrendRows, trendArrow } from "../lib/labTrend";
 import { formatThaiDate } from "../lib/formatThaiDate";
@@ -484,6 +485,8 @@ export function PatientDetailPage() {
           </>
         )}
       </div>
+
+      {auth && activeVisit && <VisitRiskPanel hn={patient.hn} vn={activeVisit.vn} token={auth.idToken} ncdGroups={ncdGroups} />}
 
       <div className="card" style={{ marginBottom: "var(--sp-5)" }}>
         <h2 className="text-h1">ผลการตรวจทางห้องปฏิบัติการ (5 ครั้งล่าสุดที่มีการตรวจ)</h2>
