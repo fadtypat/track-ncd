@@ -441,7 +441,7 @@ async function loadScreenings(hn: string): Promise<PatientScreenings> {
 }
 
 /**
- * รายละเอียดผู้ป่วย 1 คน (ตาม HN) พร้อม visit ล่าสุด 3 รายการ + ผลแล็บของแต่ละ visit
+ * รายละเอียดผู้ป่วย 1 คน (ตาม HN) พร้อม visit ล่าสุด 5 รายการ + ผลแล็บของแต่ละ visit
  * ไม่มี risk score/badge ในผลลัพธ์นี้ — เรียก OP-07 แยกต่อ visit ที่สนใจ
  * (services/complicationRiskAnalysis.service.ts) แทน
  *

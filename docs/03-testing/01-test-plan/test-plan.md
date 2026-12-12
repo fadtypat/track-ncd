@@ -11,7 +11,7 @@
 
 1. กรอก/ค้นหา HN เพื่อระบุตัวผู้ป่วยและเชื่อมต่อข้อมูล HOSXP (FR-01, FR-02, FR-14, NFR-08)
 2. ข้อมูลพื้นฐานผู้ป่วยประกอบการตรวจ (FR-10)
-3. ประวัติการรักษาและผลแล็บ 3 visit ล่าสุด (FR-03, FR-04, FR-05, FR-06, NFR-03, NFR-08)
+3. ประวัติการรักษาและผลแล็บ 5 visit ล่าสุด (FR-03, FR-04, FR-05, FR-06, NFR-03, NFR-08)
 4. เกณฑ์ทางคลินิกสำหรับตรวจจับความเสี่ยงโรคแทรกซ้อน NCDs (FR-07, NFR-04)
 5. วิเคราะห์และแจ้งเตือนความเสี่ยงโรคแทรกซ้อนอัตโนมัติ (FR-08, FR-09, FR-15)
 6. ควบคุมสิทธิ์เข้าถึงข้อมูลและบันทึกการตรวจสอบย้อนหลัง (NFR-01, NFR-02, NFR-05) — *ผ่อนคลายเมื่อ
@@ -70,7 +70,7 @@ email/password — ยังคงเฉพาะผู้ดูแลระบ�
 |---|---|---|
 | NFR-01 | Security | Security Testing — ตรวจสอบว่าทุก query กับ HOSXP เป็น read-only เท่านั้น (ตรวจสอบระดับ code review/query log เมื่อมีซอร์สโค้ดจริง) |
 | NFR-02 | Security / Privacy | Security Testing (Access Control) — ทดสอบทั้งฝั่ง enforcement (สิทธิ์เข้าถึงข้อมูลผู้ป่วยตามบทบาทผู้ใช้ + สถานะบัญชี — OP-04, *ผ่อนคลายเมื่อ 2026-09-13* เลิกตรวจสอบ PatientAccessGrant รายบุคคลผู้ป่วยแล้ว) (*ถอดแล้ว เมื่อ 2026-12-10*: ฝั่ง provisioning — มอบ/ปรับปรุง/เพิกถอนสิทธิ์รายผู้ป่วย OP-12/OP-13/OP-14 — ถูกถอดออกถาวร ไม่ทดสอบอีก เหลือเฉพาะ enforcement ระดับบทบาท) |
-| NFR-03 | Performance | Performance Testing — วัดเวลาตอบสนองของหน้าจอประวัติ 3 visit ล่าสุด (เกณฑ์ตัวเลขที่ชัดเจนรอกำหนดพร้อม tech stack) |
+| NFR-03 | Performance | Performance Testing — วัดเวลาตอบสนองของหน้าจอประวัติ 5 visit ล่าสุด (เกณฑ์ตัวเลขที่ชัดเจนรอกำหนดพร้อม tech stack) |
 | NFR-04 | Reliability / Data Accuracy | Reliability Testing — ตรวจสอบว่าเกณฑ์ที่ยังไม่ผ่านการรับรองไม่ถูกนำไปใช้วิเคราะห์จริง |
 | NFR-05 | Auditability | Audit Log Testing — ตรวจสอบความครบถ้วนของ log การเข้าถึงข้อมูล (ทั้งสำเร็จและถูกปฏิเสธ) |
 | NFR-06 | Security | Security Testing — ตรวจสอบช่องทางเข้ารหัสและนโยบายไม่บันทึก/แคช credential กับ Health ID |
@@ -169,7 +169,7 @@ browser/device matrix, test automation framework) ได้ ณ ตอนนี�
 |---|---|---|---|---|
 | 1 | กรอก/ค้นหา HN เพื่อระบุตัวผู้ป่วยและเชื่อมต่อข้อมูล HOSXP | [[test-cases/connect-identify-patient-hosxp]] | FR-01, FR-02, FR-14, NFR-08 | 7 |
 | 2 | ข้อมูลพื้นฐานผู้ป่วยประกอบการตรวจ | [[test-cases/patient-basic-info]] | FR-10 | 1 |
-| 3 | ประวัติการรักษาและผลแล็บ 3 visit ล่าสุด | [[test-cases/visit-history-lab-trend]] | FR-03, FR-04, FR-05, FR-06, NFR-03, NFR-08* | 7 (+ NFR-08 AC-2*) |
+| 3 | ประวัติการรักษาและผลแล็บ 5 visit ล่าสุด | [[test-cases/visit-history-lab-trend]] | FR-03, FR-04, FR-05, FR-06, NFR-03, NFR-08* | 7 (+ NFR-08 AC-2*) |
 | 4 | เกณฑ์ทางคลินิกสำหรับตรวจจับความเสี่ยงโรคแทรกซ้อน NCDs | [[test-cases/clinical-risk-criteria]] | FR-07, NFR-04 | 4 |
 | 5 | วิเคราะห์และแจ้งเตือนความเสี่ยงโรคแทรกซ้อนอัตโนมัติ | [[test-cases/complication-risk-analysis]] | FR-08, FR-09, FR-15 | 5 |
 | 6 | ควบคุมสิทธิ์เข้าถึงข้อมูลและบันทึกการตรวจสอบย้อนหลัง | [[test-cases/access-control-audit-log]] | NFR-01, NFR-02, NFR-05 | 5 (NFR-01: 1, NFR-02: AC-1–AC-2 ฝั่ง enforcement, NFR-05: 2) — *ถอดแล้ว เมื่อ 2026-12-10*: NFR-02 AC-3–AC-11 (provisioning OP-12/13/14) และ TC-06-06–TC-06-14 ถูกถอด (เดิม 14) |

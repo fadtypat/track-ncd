@@ -323,7 +323,7 @@ app.get("/ncd-groups", async (_req, res) => {
  * OP-08 ดึงรายการเกณฑ์ทางคลินิกเพื่อทบทวน (clinical-risk-criteria.md) — ทุกสถานะ, กรองได้ผ่าน
  * query string เป็นแค่ตัวกรองผลลัพธ์เท่านั้น ไม่มีเงื่อนไขพิเศษอื่น
  */
-app.get("/clinical-criteria", async (req, res) => {
+app.get("/clinical-criteria", requireAuth, async (req: AuthenticatedRequest, res) => {
   try {
     let criteria = await listCriteria();
     const { ncdGroupId, status } = req.query;
@@ -345,7 +345,7 @@ app.get("/clinical-criteria", async (req, res) => {
 /**
  * OP-09 กำหนดเกณฑ์ทางคลินิกใหม่ — สถานะการรับรองตั้งเป็น "pending" เสมอ
  */
-app.post("/clinical-criteria", async (req, res) => {
+app.post("/clinical-criteria", requireAuth, async (req: AuthenticatedRequest, res) => {
   try {
     const criteria = await upsertCriteria(null, req.body);
     res.status(201).json(criteria);
@@ -365,7 +365,7 @@ app.post("/clinical-criteria", async (req, res) => {
  * OP-09 ปรับปรุงเกณฑ์ทางคลินิกเดิม — รีเซ็ตสถานะการรับรองเป็น "pending" เสมอ ไม่ว่าก่อนหน้าจะเป็น
  * สถานะใด (ไม่มีทางลัดคงสถานะ "certified" ไว้จาก operation นี้)
  */
-app.put("/clinical-criteria/:id", async (req, res) => {
+app.put("/clinical-criteria/:id", requireAuth, async (req: AuthenticatedRequest, res) => {
   try {
     const criteria = await upsertCriteria(req.params.id, req.body);
     res.json(criteria);
@@ -388,14 +388,14 @@ app.put("/clinical-criteria/:id", async (req, res) => {
  * OP-10 รับรองเกณฑ์ทางคลินิก — ผ่าน: certified + ผู้รับรอง + เวลาที่รับรอง;
  * ไม่ผ่าน: สถานะยังคง pending ต้องมี "feedback" เสมอ (ไม่ persist — ส่งกลับให้ client แสดงเท่านั้น)
  */
-app.post("/clinical-criteria/:id/review", async (req, res) => {
+app.post("/clinical-criteria/:id/review", requireAuth, async (req: AuthenticatedRequest, res) => {
   try {
-    const { reviewResult, feedback, certifiedByUserId } = req.body;
+    const { reviewResult, feedback } = req.body;
     if (reviewResult !== "pass" && reviewResult !== "fail") {
       res.status(400).json({ status: "error", message: '"reviewResult" ต้องเป็น "pass" หรือ "fail"' });
       return;
     }
-    const result = await reviewCriteria(req.params.id, reviewResult, feedback ?? null, certifiedByUserId ?? null);
+    const result = await reviewCriteria(req.params.id, reviewResult, feedback ?? null, req.userId!);
     res.json(result);
   } catch (error) {
     if (error instanceof ValidationError) {

@@ -47,7 +47,7 @@ export function ClinicalCriteriaPage() {
     setError(null);
     try {
       const [{ criteria: list }, { groups }] = await Promise.all([
-        api.listClinicalCriteria(),
+        api.listClinicalCriteria(auth?.idToken ?? ""),
         api.listNcdGroups(),
       ]);
       setCriteria(list);
@@ -95,9 +95,9 @@ export function ClinicalCriteriaPage() {
     setFormSaving(true);
     try {
       if (editingId) {
-        await api.updateClinicalCriteria(editingId, form);
+        await api.updateClinicalCriteria(auth?.idToken ?? "", editingId, form);
       } else {
-        await api.createClinicalCriteria(form);
+        await api.createClinicalCriteria(auth?.idToken ?? "", form);
       }
       setFormOpen(false);
       await load();
@@ -113,7 +113,7 @@ export function ClinicalCriteriaPage() {
     setBusyRowId(item.id);
     setRowActionError((prev) => ({ ...prev, [item.id]: "" }));
     try {
-      await api.reviewClinicalCriteria(item.id, { reviewResult: "pass", certifiedByUserId: auth.userId });
+      await api.reviewClinicalCriteria(auth.idToken, item.id, { reviewResult: "pass" });
       setLastFeedback((prev) => (prev?.id === item.id ? null : prev));
       await load();
     } catch (err) {
@@ -134,7 +134,7 @@ export function ClinicalCriteriaPage() {
     setBusyRowId(item.id);
     setRowActionError((prev) => ({ ...prev, [item.id]: "" }));
     try {
-      const result = await api.reviewClinicalCriteria(item.id, { reviewResult: "fail", feedback: rejectReason.trim() });
+      const result = await api.reviewClinicalCriteria(auth?.idToken ?? "", item.id, { reviewResult: "fail", feedback: rejectReason.trim() });
       setLastFeedback(result.feedback ? { id: item.id, feedback: result.feedback } : null);
       setRejectingId(null);
       setRejectReason("");
