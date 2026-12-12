@@ -54,7 +54,7 @@ async function consumeState(state: unknown): Promise<boolean> {
 const CUSTOM_TOKEN_SIGNIN_URL =
   "https://identitytoolkit.googleapis.com/v1/accounts:signInWithCustomToken";
 
-async function exchangeCustomToken(customToken: string): Promise<string> {
+async function exchangeCustomToken(customToken: string): Promise<{ idToken: string; refreshToken: string }> {
   const apiKey = process.env.FIREBASE_WEB_API_KEY;
   if (!apiKey) throw new Error("FIREBASE_WEB_API_KEY ไม่ได้ตั้งค่า — ดู backend/.env.example");
   const response = await fetch(`${CUSTOM_TOKEN_SIGNIN_URL}?key=${apiKey}`, {
@@ -66,13 +66,15 @@ async function exchangeCustomToken(customToken: string): Promise<string> {
     const body = (await response.json().catch(() => null)) as { error?: { message?: string } } | null;
     throw new Error(`Firebase Authentication ตอบกลับผิดปกติ: ${body?.error?.message ?? response.status}`);
   }
-  return ((await response.json()) as { idToken: string }).idToken;
+  const body = (await response.json()) as { idToken: string; refreshToken: string };
+  return { idToken: body.idToken, refreshToken: body.refreshToken };
 }
 
 export interface ProviderLoginResult {
   sessionId: string;
   userId: string;
   idToken: string;
+  refreshToken: string;
   email: string;
   userRole: User["userRole"];
 }
@@ -127,7 +129,7 @@ export async function completeProviderLogin(code: unknown, state: unknown): Prom
     throw new AuthError("บัญชีนี้ถูกระงับการใช้งาน");
   }
 
-  const idToken = await exchangeCustomToken(await admin.auth().createCustomToken(user.id));
+  const tokens = await exchangeCustomToken(await admin.auth().createCustomToken(user.id));
   const sessionId = await createLoginSession(user.id, "provider_id");
-  return { sessionId, userId: user.id, idToken, email: user.email ?? user.fullName, userRole: user.userRole };
+  return { sessionId, userId: user.id, ...tokens, email: user.email ?? user.fullName, userRole: user.userRole };
 }

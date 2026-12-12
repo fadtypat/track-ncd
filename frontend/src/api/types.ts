@@ -169,6 +169,7 @@ export interface LoginResult {
   sessionId: string;
   userId: string;
   idToken: string;
+  refreshToken: string;
   userRole: UserRole;
 }
 
