@@ -96,6 +96,14 @@
 > ในส่วนอื่นของเอกสารนี้ **คงไว้เป็นประวัติการตัดสินใจ** ไม่ลบ — ให้อ่านทุกข้อความที่ระบุว่าบทบาทใด
 > "เรียก OP-12–OP-14 ได้" ว่าเป็นข้อมูลประวัติที่ไม่มีผลแล้ว; เลขรหัส OP-12–OP-14 **ไม่ถูกนำกลับมาใช้ซ้ำ**
 > กับ operation อื่น; OP-11 (audit log, NFR-05) **ไม่ถูกกระทบ** ยังคงอยู่ครบ
+>
+> **อัปเดตเมื่อ 2026-12-12 (ต่ออายุ session อัตโนมัติ — ไม่มี FR/NFR ใหม่)**: ตาม
+> [[../architecture#Journey 6: ต่ออายุ session อัตโนมัติเมื่อ session token หมดอายุ (technical flow)|architecture.md § Journey 6]]
+> (1) ผลลัพธ์ของ operation เข้าสู่ระบบทั้ง 3 ช่องทาง ([[#OP-02 ยืนยันผลการเข้าสู่ระบบด้วย Provider ID|OP-02]],
+> [[#OP-03 เข้าสู่ระบบด้วยบัญชี HOSXP|OP-03]], [[#OP-16 เข้าสู่ระบบด้วย Email/Password|OP-16]]) เพิ่ม
+> **"โทเคนต่ออายุ session" (refreshToken)** คู่กับ session token เดิม (2) เพิ่ม operation ใหม่
+> [[#OP-19 ต่ออายุ session|OP-19]] (กลุ่ม H) เลข OP-12–OP-14 ที่ถอดถาวรแล้ว**ไม่ถูกนำกลับมาใช้** — เลขถัดไปที่ว่างจริงคือ OP-19
+> (3) ไม่มี entity/attribute ใหม่ใน [[db-spec]] (โทเคนต่ออายุไม่ถูก persist โดยระบบนี้)
 
 ## 1. บทบาทผู้เรียกใช้ (Roles)
 
@@ -133,6 +141,7 @@
 | [[#OP-16 เข้าสู่ระบบด้วย Email/Password|OP-16]] | เข้าสู่ระบบด้วย Email/Password | Unauthenticated | [[../../01-requirements/backlog\|FR-16, FR-18, NFR-09]] |
 | [[#OP-17 ดึงรายการบัญชีที่รอการอนุมัติ|OP-17]] | ดึงรายการบัญชีที่รอการอนุมัติ | ผู้ดูแลระบบ (admin) | [[../../01-requirements/backlog\|FR-19]] |
 | [[#OP-18 พิจารณาบัญชีที่สมัครใหม่|OP-18]] | พิจารณาบัญชีที่สมัครใหม่ | ผู้ดูแลระบบ (admin) | [[../../01-requirements/backlog\|FR-19]] |
+| [[#OP-19 ต่ออายุ session|OP-19]] | ต่ออายุ session | Unauthenticated (ไม่ต้องแนบ session token — ผู้ใช้ที่เคย login สำเร็จและถือโทเคนต่ออายุ) | ไม่มี FR/NFR รองรับโดยตรง (พฤติกรรมเชิงเทคนิคระดับ session — ดู [[../architecture#Journey 6: ต่ออายุ session อัตโนมัติเมื่อ session token หมดอายุ (technical flow)\|architecture.md § Journey 6]]); เกี่ยวข้อง [[../../01-requirements/backlog\|NFR-02, NFR-05]] (ไม่เปลี่ยนแปลง) |
 
 ## 3. รายละเอียด Operation
 
@@ -177,6 +186,10 @@
   — อ้างอิงถึง User, "วิธีที่ใช้เข้าสู่ระบบ" = "Provider ID", "เวลาที่เข้าสู่ระบบสำเร็จ" (ออก session ผ่าน
   Firebase Authentication พร้อม custom provider สำหรับ Provider ID ที่ไม่ใช่ built-in provider —
   [[technology-stack]] § 2.7)
+  — *เพิ่มเมื่อ 2026-12-12*: เมื่อสำเร็จ ต้องคืน **"โทเคนต่ออายุ session" (refreshToken)** ประกอบกับ session
+  token เดิมด้วย (ข้อความ, ไม่บังคับ — session ที่ออกก่อนการเปลี่ยนแปลงนี้อาจไม่มี) เพื่อให้ Client ใช้กับ
+  [[#OP-19 ต่ออายุ session|OP-19]] — เป็นค่าที่ส่งต่อให้ Client เท่านั้น ระบบนี้**ไม่ persist** ลง entity ใดๆ
+  ([[db-spec#2.2 LoginSession (เซสชันการเข้าสู่ระบบ)|db-spec.md § LoginSession]] ไม่เปลี่ยน)
 - **กฎทางธุรกิจ**:
   - ต้องแยก 2 กรณีผลลัพธ์ที่ไม่สำเร็จอย่างชัดเจน ไม่รวมเป็นกรณีเดียวกัน (ตาม
     [[../user-journey#Journey 3: ผู้ใช้เข้าสู่ระบบก่อนใช้งาน (Provider ID กระทรวงสาธารณสุข หรือ HOSXP)|Journey 3]]
@@ -200,7 +213,7 @@
 > |---|---|---|
 > | `GET /auth/providerid/status` | (ช่วย OP-01) | คืน `{enabled}` — true เมื่อ admin เปิดใช้และตั้งค่าครบ ใช้ตัดสินใจว่าแท็บ Provider ID ที่หน้า login ใช้งานได้หรือไม่ |
 > | `POST /auth/providerid/start` | OP-01 | สร้าง `state` สุ่ม (เก็บใน Firestore `oauthStates/{state}` ใช้ได้ครั้งเดียว อายุ 10 นาที) คืน `{authorizeUrl}` ให้ client redirect ไป Health ID |
-> | `POST /auth/providerid/callback` | OP-02 | รับ `{code, state}` (client รับ redirect ที่หน้า `/auth/providerid/callback` แล้วส่งต่อ) → แลก Health ID token → Provider ID token → โปรไฟล์ (`provider_id`) → คืน `{sessionId, userId, idToken, email}` รูปแบบเดียวกับ OP-16 |
+> | `POST /auth/providerid/callback` | OP-02 | รับ `{code, state}` (client รับ redirect ที่หน้า `/auth/providerid/callback` แล้วส่งต่อ) → แลก Health ID token → Provider ID token → โปรไฟล์ (`provider_id`) → คืน `{sessionId, userId, idToken, email}` รูปแบบเดียวกับ OP-16 (*เพิ่มเมื่อ 2026-12-12*: คืน `refreshToken` เพิ่มด้วย — ดู Output ของ OP-02 ด้านบน) |
 >
 > - **การออก session**: Firebase custom token (`createCustomToken`) แลกเป็น `idToken` ผ่าน Identity Toolkit
 >   (`signInWithCustomToken`) — ใช้ `FIREBASE_WEB_API_KEY` ตัวเดียวกับ OP-16
@@ -233,6 +246,9 @@
 - **Output**: LoginSession ([[db-spec#2.2 LoginSession (เซสชันการเข้าสู่ระบบ)|db-spec.md § LoginSession]])
   — "วิธีที่ใช้เข้าสู่ระบบ" = "HOSXP" (ออก session ผ่าน Firebase Authentication พร้อม custom provider
   สำหรับ HOSXP ที่ไม่ใช่ built-in provider — [[technology-stack]] § 2.7)
+  — *เพิ่มเมื่อ 2026-12-12*: เมื่อสำเร็จ ต้องคืน **"โทเคนต่ออายุ session" (refreshToken)** ประกอบกับ session
+  token เดิมด้วย (ข้อความ, ไม่บังคับ) เพื่อให้ Client ใช้กับ [[#OP-19 ต่ออายุ session|OP-19]] — ไม่ persist ลง
+  entity ใดๆ ([[db-spec#2.2 LoginSession (เซสชันการเข้าสู่ระบบ)|db-spec.md § LoginSession]] ไม่เปลี่ยน)
 - **กฎทางธุรกิจ**:
   - ตรวจสอบ credential ด้วยการอ่าน (read-only) จากฐานข้อมูล HOSXP **โดยตรงเท่านั้น** ผ่าน driver
     `mysql2` พร้อม timeout 5 วินาที/retry 2 ครั้ง ([[technology-stack]] § 2.5, § 2.10)
@@ -700,6 +716,9 @@ operation นี้จาก "ต้องมี PatientAccessGrant ที่ม
   provider สำหรับ email/password — [[../architecture#Component Diagram|architecture.md § Component Diagram]])
   — เมื่อสำเร็จ ต้องปรับปรุง User ([[db-spec#2.1 User (ผู้ใช้ระบบ)|db-spec.md § User]]) ด้วย: "จำนวนครั้ง
   ที่พยายาม login ผิดสะสม" = 0 และ "เวลาที่ถูกล็อกจนถึง" = null (reset ทั้งคู่เสมอเมื่อ login สำเร็จ)
+  — *เพิ่มเมื่อ 2026-12-12*: เมื่อสำเร็จ ต้องคืน **"โทเคนต่ออายุ session" (refreshToken)** ประกอบกับ session
+  token เดิมด้วย (ข้อความ, ไม่บังคับ) เพื่อให้ Client ใช้กับ [[#OP-19 ต่ออายุ session|OP-19]] — ไม่ persist ลง
+  entity ใดๆ ([[db-spec#2.2 LoginSession (เซสชันการเข้าสู่ระบบ)|db-spec.md § LoginSession]] ไม่เปลี่ยน)
 - **กฎทางธุรกิจ**:
   - ต้องตรวจสอบ "สถานะการอนุมัติบัญชี" ของ User ที่มี email ตรงกันก่อนตรวจสอบ password เสมอ (ตามลำดับที่
     [[../architecture#Journey 4: ผู้ใช้เข้าสู่ระบบและสมัครสมาชิกด้วย Email/Password (ช่องทางเสริม)|architecture.md § Journey 4]]
@@ -824,6 +843,46 @@ operation นี้จาก "ต้องมี PatientAccessGrant ที่ม
     การพิจารณาซ้ำ แจ้งเตือนชัดเจนว่าบัญชีนี้ถูกพิจารณาไปแล้ว
   - ผลการพิจารณา = "ปฏิเสธ" แต่ไม่ระบุ "เหตุผลการปฏิเสธ" → ปฏิเสธการบันทึก แจ้ง field ที่ขาด
   - *เพิ่มเมื่อ 2026-09-13*: ผู้เรียกมีบทบาทไม่ใช่ "ผู้ดูแลระบบ" → ปฏิเสธการเรียกทันที ไม่ดำเนินการใดๆ
+
+### กลุ่ม H — ต่ออายุ session (พฤติกรรมเชิงเทคนิคระดับ session, [[../architecture#Journey 6: ต่ออายุ session อัตโนมัติเมื่อ session token หมดอายุ (technical flow)|architecture.md § Journey 6]])
+
+*เพิ่มเมื่อ 2026-12-12* — ไม่มี Journey/FR/NFR ใน [[../user-journey]]/[[../../01-requirements/backlog|backlog]]
+รองรับโดยตรง (ผู้ใช้ไม่ต้องทำอะไรเพิ่ม) ดำเนินการโดย **Authentication & Authorization** module เดิม ไม่เพิ่ม component ใหม่
+
+#### OP-19 ต่ออายุ session
+
+- **บทบาทที่เรียกได้**: ผู้ใช้ที่ยังไม่ผ่านการยืนยันตัวตนใน request นี้ (Unauthenticated) — **ไม่ต้อง login
+  และไม่ต้องแนบ session token เดิม** (เพราะ session token เดิมอาจหมดอายุแล้ว) ผู้ที่เรียกคือ Client ที่ถือ
+  "โทเคนต่ออายุ session" ซึ่งได้รับจาก [[#OP-02 ยืนยันผลการเข้าสู่ระบบด้วย Provider ID|OP-02]]/
+  [[#OP-03 เข้าสู่ระบบด้วยบัญชี HOSXP|OP-03]]/[[#OP-16 เข้าสู่ระบบด้วย Email/Password|OP-16]]
+- **รหัส FR/NFR**: ไม่มี FR/NFR รองรับโดยตรง (ไม่ได้เขียน FR/NFR ใหม่ — ผู้ใช้เลือกไม่เพิ่ม requirement
+  ในรอบนี้) ความสัมพันธ์กับ NFR ที่มีอยู่: [[../../01-requirements/backlog|NFR-02]] (ไม่เปลี่ยน — ยังตรวจสิทธิ์ที่
+  [[#OP-04 ตรวจสอบสิทธิ์การเข้าถึงข้อมูลผู้ป่วย|OP-04]] ทุกครั้ง), [[../../01-requirements/backlog|NFR-05]]
+  (ไม่เปลี่ยน — ไม่สร้าง audit log)
+- **Input**:
+  | Field | ชนิดข้อมูล | จำเป็น |
+  |---|---|---|
+  | โทเคนต่ออายุ session (refreshToken) | ข้อความ | ใช่ (ค่าที่ Client เก็บไว้ล่าสุดเสมอ) |
+- **Output**: (ก) **session token ใหม่** และ (ข) **โทเคนต่ออายุ session ล่าสุด** — Client **ต้องเก็บค่าล่าสุดที่ได้รับกลับมาเสมอ**
+  แทนค่าเดิมทุกครั้ง (ค่าที่ส่งเข้ามาอาจใช้ซ้ำไม่ได้อีก) ทั้งสองค่าเป็นค่าที่ส่งต่อให้ Client เท่านั้น ระบบนี้
+  **ไม่ persist** ลง entity ใดๆ ใน [[db-spec]]
+- **กฎทางธุรกิจ**:
+  - **ไม่ตรวจบทบาท/สถานะบัญชีซ้ำใน operation นี้** — การตรวจสิทธิ์/สถานะบัญชี (NFR-02) ยังเกิดที่
+    [[#OP-04 ตรวจสอบสิทธิ์การเข้าถึงข้อมูลผู้ป่วย|OP-04]] ของ operation ที่ต้อง login ถัดไปตามเดิมทุกครั้ง
+    บัญชีที่ถูกระงับ/ปฏิเสธภายหลังจึงถูกกั้นที่ operation เหล่านั้น ไม่ใช่ที่ operation นี้
+  - **ไม่สร้าง audit log** ([[#OP-11 บันทึก audit log การเข้าถึงข้อมูลผู้ป่วย|OP-11]] ไม่ถูกเรียก) เพราะการต่ออายุ
+    session ไม่ใช่การเข้าถึงข้อมูลผู้ป่วย ([[../../01-requirements/backlog|NFR-05]] ไม่เปลี่ยน)
+  - กุญแจ (API key) สำหรับเรียกบริการยืนยันตัวตนภายนอกที่ใช้แลกโทเคนอยู่**ฝั่ง Backend เท่านั้น** ไม่ส่งให้ Client
+    ไม่ว่ากรณีใด
+  - ฝั่ง Client: หลาย request ที่ถูกปฏิเสธพร้อมกันต้องรอผลการต่ออายุครั้งเดียวร่วมกัน (single-flight) และลอง
+    request เดิมซ้ำ**เพียงหนึ่งครั้ง**หลังต่ออายุสำเร็จ เพื่อกันวนลูป (รายละเอียดเชิง Client ดู
+    [[../architecture#Journey 6: ต่ออายุ session อัตโนมัติเมื่อ session token หมดอายุ (technical flow)|architecture.md § Journey 6]])
+- **กรณี error**:
+  - ไม่ส่งโทเคนต่ออายุมา / โทเคนต่ออายุใช้ไม่ได้ / หมดอายุ / ถูกเพิกถอน → ปฏิเสธว่า **session หมดอายุ ต้อง login
+    ใหม่** (Client ล้าง session ฝั่งไคลเอนต์แล้วพาผู้ใช้ออกจากระบบ)
+  - เชื่อมต่อบริการยืนยันตัวตนภายนอกไม่ได้ (ไม่ใช่การปฏิเสธโทเคน) → แจ้งว่าต่ออายุไม่สำเร็จเพราะเชื่อมต่อไม่ได้
+    ให้ Client **คง session เดิมไว้ ไม่ออกจากระบบ** (ต่างจากกรณีข้างต้นที่ต้อง login ใหม่) *(ข้อนี้มาจาก architecture.md
+    § Journey 6 — ไม่ได้อยู่ในรายการ error ที่ผู้ใช้ระบุ แต่ต้องบันทึกให้ตรงกับ architecture)*
 
 ## 4. ประเด็นรอตัดสินใจ
 
@@ -960,6 +1019,9 @@ HTTP status code) ยังคงเป็นรายละเอียดร�
 - [[detailed-design/firestore-data-model]] — โครงสร้าง collection/document จริงของ Cloud Firestore
   สำหรับ entity ที่ operation ในเอกสารนี้ใช้เป็น Output พร้อม composite index ที่ query pattern ของ
   OP-04/OP-11/OP-12/OP-14 ต้องใช้
+- [[../architecture#Journey 6: ต่ออายุ session อัตโนมัติเมื่อ session token หมดอายุ (technical flow)|architecture.md § Journey 6]]
+  — ที่มาของ [[#OP-19 ต่ออายุ session|OP-19]] และ refreshToken ใน output ของ OP-02/OP-03/OP-16 (เพิ่มเมื่อ 2026-12-12)
+- `docs/05-log/20261212-log.md` — บันทึกการปรับเอกสารนี้ให้ตรงกับความสามารถต่ออายุ session
 - `docs/05-log/20260913-log.md` — บันทึกรายละเอียดการปรับปรุงเอกสารนี้ให้ตรงกับ NFR-02 ฉบับผ่อนคลาย
   (ระดับรายบทบาทผู้ใช้แทนระดับรายบุคคลผู้ป่วย, [[#OP-04 ตรวจสอบสิทธิ์การเข้าถึงข้อมูลผู้ป่วย|OP-04]])
   และ FR-20 (สิทธิ์ superuser ของผู้ดูแลระบบ)

@@ -8,6 +8,23 @@
 และ [[detailed-design/firestore-data-model|firestore-data-model.md]] ถูกเพิ่มเข้ามารองรับฟีเจอร์ 8)
 **เป็นงานตรวจสอบและรายงานเท่านั้น — ไม่มีการแก้ไขเอกสารเชิงเทคนิคใดๆ ในงานนี้**
 
+**หมายเหตุรอบ 2026-12-12 ครั้งที่ 2 (ต่ออายุ session อัตโนมัติ — [[architecture#Journey 6: ต่ออายุ session อัตโนมัติเมื่อ session token หมดอายุ (technical flow)|Journey 6]],
+[[api-spec#OP-19 ต่ออายุ session|OP-19]], refreshToken ใน OP-02/OP-03/OP-16 — ไม่มี FR/NFR ใหม่)**: ตรวจ NFR ทั้ง 9 ข้อซ้ำเทียบเอกสารที่ sync แล้ว
+([[architecture]], [[api-spec]], [[db-spec]] ไม่เปลี่ยน, [[detailed-design/login-provider-id-hosxp]] § 1.1/§ 3.3/§ 4,
+[[detailed-design/login-email-password-self-registration]]) **ไม่มีการเปลี่ยนสถานะ NFR ใด: รองรับแล้ว 8, รองรับบางส่วน 1 (NFR-02), ยังไม่รองรับ 0**
+(ไม่นับ OP-19 เป็นหลักฐานของ NFR ที่ไม่เกี่ยว — เฉพาะ NFR-02/05/06/09 ที่ได้รับผลกระทบโดยตรงเท่านั้นที่ตรวจ):
+- **NFR-02**: OP-19 ไม่ตรวจบทบาท/สถานะบัญชีเอง แต่การตรวจที่ OP-04 ยังเกิดทุกครั้งรวมถึง request ที่ลองซ้ำหลังต่ออายุ
+  (architecture § NFR Mapping, Journey 6 หลักการ 1/3, login-provider-id-hosxp § 4 แถว "บัญชีถูกระงับภายหลังแต่ยังถือ refreshToken") — ไม่เปิดช่องข้ามสิทธิ์ ยัง Partial จาก rate-limiting เดิม
+- **NFR-05**: OP-19 ไม่เรียก OP-11 และไม่ใช่การเข้าถึงข้อมูลผู้ป่วย (ระบุในทั้ง 3 ชั้น) การบันทึก audit log ของ OP-04/OP-05 ไม่เปลี่ยน — รองรับแล้ว
+- **NFR-06**: กุญแจเรียกบริการยืนยันตัวตนอยู่ฝั่ง Backend เท่านั้น, refreshToken ไม่ persist (api-spec OP-19, db-spec ไม่เปลี่ยน), โทเคนที่ถูกเพิกถอน/หมดอายุถูกปฏิเสธและบังคับ login ใหม่ —
+  ข้อสังเกตเล็กน้อย (ไม่ใช่ช่องว่าง): ข้อความ "ไม่บันทึกลง log" มีเฉพาะใน detailed-design/login-provider-id-hosxp § 4 ไม่ได้ซ้ำใน api-spec OP-19 — แนะนำให้เพิ่มถ้ารัน `sync-api-db` ครั้งถัดไป
+- **NFR-09**: OP-19 ไม่รับ email/password ไม่นับ counter และไม่แตะ failedLoginAttempts/lockedUntil จึงไม่ใช่เส้นทางเดา credential/เลี่ยง lockout (login-email-password-self-registration § 1.1 หมายเหตุ) — รองรับแล้ว
+  (ข้อสังเกต: OP-19 ไม่มี throttle ของตัวเอง ซึ่งสมเหตุสมผลเพราะโทเคนถูกตรวจโดยบริการภายนอก ไม่ใช่ช่องว่างของ NFR-09)
+- **NFR-07/NFR-08**: การจัดการ "เชื่อมต่อบริการต่ออายุไม่ได้ -> คง session" ออกแบบครบ (Journey 6, OP-19 กรณี error, state diagram § 3.3) แต่เป็นพฤติกรรมของบริการยืนยันตัวตนที่ออก session
+  ไม่ใช่ Provider ID/HOSXP ตามขอบเขต NFR-07/08 จึงไม่นับเป็นหลักฐาน — สถานะเดิมไม่เปลี่ยน
+- **ข้อสังเกตเชิงเอกสาร (ไม่กระทบสถานะ)**: ประเด็นเดิมที่แนะนำ `sync-architecture` cleanup หมายเหตุล้าสมัยหัวไฟล์ และ `sync-api-db` cleanup ประโยคใน db-spec § 2.1 ยังเป็นคำแนะนำเดิม ไม่เปลี่ยน
+- ช่องว่างเดียวที่เหลือคือ NFR-02 rate-limiting (ต้องให้ผู้ใช้ตัดสินใจเกณฑ์ตัวเลขก่อน แล้วรัน `sync-architecture` -> `sync-api-db` -> `sync-detailed-design`)
+
 **หมายเหตุรอบ 2026-12-12 (FR-05 เปลี่ยนจาก 3 เป็น 5 visit ล่าสุดที่มีผล lab)**: ตรวจซ้ำ NFR-01–NFR-09 กับเอกสารเทคนิคที่ sync แล้ว
 ([[architecture]], [[api-spec#OP-06 ดึงประวัติ visit และผล lab 5 รายการล่าสุด|OP-06]], [[db-spec]], [[detailed-design/visit-history-lab-trend]])
 — แก้ wikilink anchor OP-06 และตัวเลข 3 เป็น 5 ในไฟล์นี้ ผลประเมิน NFR-03 ยังถูกต้อง (รองรับแล้ว) ไม่มีการเปลี่ยนสถานะ NFR ใด
