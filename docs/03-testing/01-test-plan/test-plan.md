@@ -20,6 +20,10 @@
    เท่านั้น — *ถอดแล้ว เมื่อ 2026-12-10*: ฝั่ง provisioning (OP-12–OP-14, PatientAccessGrant, หน้า
    access-management) ถูกถอดออกถาวรตามคำสั่งผู้ใช้ ไม่อยู่ใน scope การทดสอบอีกต่อไป
 7. เข้าสู่ระบบด้วย Provider ID กระทรวงสาธารณสุขหรือ HOSXP (FR-11, FR-12, FR-13, NFR-06, NFR-07, NFR-08)
+   — *เพิ่มเมื่อ 2026-12-12*: รวมการทดสอบ "ต่ออายุ session อัตโนมัติ" (OP-19 / architecture Journey 6)
+   ซึ่งใช้ร่วมกับทั้ง 3 ช่องทางเข้าสู่ระบบ (ฟีเจอร์ 7 และ 8) และ **ไม่มีรหัส FR/NFR รองรับโดยตรง**
+   (ผู้ใช้เลือกไม่เพิ่ม requirement) AC/test case ส่วนนี้จึงมีระดับความสำคัญ "ไม่ระบุ (ไม่มี FR/NFR)" และไม่
+   นับรวมใน Exit Criteria ตามระดับสูง/กลาง (ดู § Exit Criteria)
 8. เข้าสู่ระบบด้วย Email/Password (Self-Registration) และการอนุมัติบัญชีโดยผู้ดูแลระบบ (FR-16, FR-17,
    FR-18, FR-19, NFR-09) — *เพิ่มเมื่อ 2026-09-12* ช่องทางเข้าสู่ระบบเสริมที่ 3 (ไม่อยู่ภายใต้ FR-13)
 9. สิทธิ์การเข้าถึงระบบแบบ Superuser ของผู้ดูแลระบบ (admin) (FR-20) — *เพิ่มเมื่อ 2026-09-13*
@@ -60,8 +64,8 @@ email/password — ยังคงเฉพาะผู้ดูแลระบ�
 | FR-03–FR-06 | Functional Testing — ประวัติ visit และผล lab | [[test-cases/visit-history-lab-trend\|test-cases/visit-history-lab-trend.md]] |
 | FR-07 | Functional Testing — เกณฑ์ทางคลินิกและ workflow ทบทวน/รับรอง | [[test-cases/clinical-risk-criteria\|test-cases/clinical-risk-criteria.md]] |
 | FR-08, FR-09, FR-15 | Functional Testing — วิเคราะห์และแจ้งเตือนความเสี่ยง รวมกรณีข้อมูลไม่เพียงพอ | [[test-cases/complication-risk-analysis\|test-cases/complication-risk-analysis.md]] |
-| FR-11, FR-12, FR-13 | Functional Testing — login ทั้ง 2 วิธี รวมทุก branch ของ OAuth flow | [[test-cases/login-provider-id-hosxp\|test-cases/login-provider-id-hosxp.md]] |
-| FR-16, FR-17, FR-18, FR-19 | Functional Testing — สมัครสมาชิก/เข้าสู่ระบบด้วย email/password (ช่องทางเสริมที่ 3) และการอนุมัติ/ปฏิเสธบัญชีโดยผู้ดูแลระบบ รวม edge case สมัครซ้ำด้วย email เดิม, login ก่อนได้รับอนุมัติ, login หลังถูกปฏิเสธ | [[test-cases/login-email-password-self-registration\|test-cases/login-email-password-self-registration.md]] |
+| FR-11, FR-12, FR-13 | Functional Testing — login ทั้ง 2 วิธี รวมทุก branch ของ OAuth flow; *เพิ่มเมื่อ 2026-12-12*: login คืน refreshToken (FR-11 AC-4, FR-12 AC-3) และการต่ออายุ session (OP-19 — ไม่มี FR/NFR, AC 8 ข้อ: ต่ออายุสำเร็จ, single-flight, refreshToken ถูกปฏิเสธ, เชื่อมต่อไม่ได้คง session, session เก่าไม่มี refreshToken, บัญชีถูกระงับ, ไม่สร้าง audit log, ลองซ้ำแล้วยัง 401) | [[test-cases/login-provider-id-hosxp\|test-cases/login-provider-id-hosxp.md]] |
+| FR-16, FR-17, FR-18, FR-19 | *(เพิ่มเมื่อ 2026-12-12: FR-16 AC-4 login คืน refreshToken และ TC-08-25–TC-08-29 การต่ออายุ session ของบัญชี email/password)* Functional Testing — สมัครสมาชิก/เข้าสู่ระบบด้วย email/password (ช่องทางเสริมที่ 3) และการอนุมัติ/ปฏิเสธบัญชีโดยผู้ดูแลระบบ รวม edge case สมัครซ้ำด้วย email เดิม, login ก่อนได้รับอนุมัติ, login หลังถูกปฏิเสธ | [[test-cases/login-email-password-self-registration\|test-cases/login-email-password-self-registration.md]] |
 | FR-20 | Functional Testing — สิทธิ์การเข้าถึงระบบแบบ superuser ของผู้ดูแลระบบ (ดูข้อมูลผู้ป่วย/หน้าเกณฑ์ทางคลินิก/หน้าจัดการสิทธิ์เข้าถึงผู้ป่วยเทียบเท่าแพทย์/พยาบาล) รวม edge case แพทย์/พยาบาลถูกปฏิเสธเมื่อพยายามเรียก OP-17/OP-18 (ยังคงเฉพาะผู้ดูแลระบบเท่านั้น) — *เพิ่มเมื่อ 2026-09-13* | [[test-cases/admin-superuser-access\|test-cases/admin-superuser-access.md]] |
 
 ### Non-Functional Testing (ต่อ NFR)
@@ -142,6 +146,9 @@ browser/device matrix, test automation framework) ได้ ณ ตอนนี�
 - Test case ทั้งหมดใน `test-cases/*.md` ที่ผูกกับ FR/NFR ระดับความสำคัญ "สูง" ต้องผ่าน (Pass) 100%
 - Test case ที่ผูกกับ FR/NFR ระดับ "กลาง" (FR-10, FR-16, FR-17, FR-18, FR-19, FR-20, NFR-09) ต้องผ่าน
   อย่างน้อย 90% หรือมีแผนแก้ไขที่ตกลงกับผู้มีส่วนได้ส่วนเสียแล้วสำหรับรายการที่เหลือ
+- *เพิ่มเมื่อ 2026-12-12*: Test case การต่ออายุ session (OP-19) ที่ระดับความสำคัญ "ไม่ระบุ (ไม่มี FR/NFR)"
+  (TC-07-12–TC-07-19, TC-08-26–TC-08-29) ยังไม่มีเกณฑ์ผ่านเป็นตัวเลขของตัวเอง แนะนำให้รันและติดตามผลร่วมกับ
+  รอบทดสอบ login แต่ไม่ถือเป็นเงื่อนไขบล็อก exit จนกว่าผู้ใช้จะกำหนดระดับ (เช่น เมื่อมี FR/NFR รองรับ)
 - ไม่มี defect ระดับ Critical/High ที่เกี่ยวกับ NFR-01 (read-only), NFR-02 (สิทธิ์เข้าถึง), NFR-06
   (การป้องกัน credential) ค้างอยู่ เนื่องจากเป็นความเสี่ยงด้านความปลอดภัย/ความเป็นส่วนตัวของข้อมูล
   สุขภาพโดยตรง
@@ -173,8 +180,8 @@ browser/device matrix, test automation framework) ได้ ณ ตอนนี�
 | 4 | เกณฑ์ทางคลินิกสำหรับตรวจจับความเสี่ยงโรคแทรกซ้อน NCDs | [[test-cases/clinical-risk-criteria]] | FR-07, NFR-04 | 4 |
 | 5 | วิเคราะห์และแจ้งเตือนความเสี่ยงโรคแทรกซ้อนอัตโนมัติ | [[test-cases/complication-risk-analysis]] | FR-08, FR-09, FR-15 | 5 |
 | 6 | ควบคุมสิทธิ์เข้าถึงข้อมูลและบันทึกการตรวจสอบย้อนหลัง | [[test-cases/access-control-audit-log]] | NFR-01, NFR-02, NFR-05 | 5 (NFR-01: 1, NFR-02: AC-1–AC-2 ฝั่ง enforcement, NFR-05: 2) — *ถอดแล้ว เมื่อ 2026-12-10*: NFR-02 AC-3–AC-11 (provisioning OP-12/13/14) และ TC-06-06–TC-06-14 ถูกถอด (เดิม 14) |
-| 7 | เข้าสู่ระบบด้วย Provider ID กระทรวงสาธารณสุขหรือ HOSXP | [[test-cases/login-provider-id-hosxp]] | FR-11, FR-12, FR-13, NFR-06, NFR-07, NFR-08* | 8 (+ NFR-08 AC-3*) |
-| 8 | เข้าสู่ระบบด้วย Email/Password (Self-Registration) และการอนุมัติบัญชีโดยผู้ดูแลระบบ | [[test-cases/login-email-password-self-registration]] | FR-16, FR-17, FR-18, FR-19, NFR-09 | 25 |
+| 7 | เข้าสู่ระบบด้วย Provider ID กระทรวงสาธารณสุขหรือ HOSXP | [[test-cases/login-provider-id-hosxp]] | FR-11, FR-12, FR-13, NFR-06, NFR-07, NFR-08*, (OP-19 ไม่มี FR/NFR) | 18 (+ NFR-08 AC-3*) — *เพิ่มเมื่อ 2026-12-12*: เดิม 8 + FR-11 AC-4 + FR-12 AC-3 + AC ต่ออายุ session (ไม่มี FR/NFR) 8 ข้อ; test case เพิ่ม TC-07-10–TC-07-19 (10 รายการ) |
+| 8 | เข้าสู่ระบบด้วย Email/Password (Self-Registration) และการอนุมัติบัญชีโดยผู้ดูแลระบบ | [[test-cases/login-email-password-self-registration]] | FR-16, FR-17, FR-18, FR-19, NFR-09 | 26 — *เพิ่มเมื่อ 2026-12-12*: เดิม 25 + FR-16 AC-4; test case เพิ่ม TC-08-25–TC-08-29 (5 รายการ; TC-08-26–29 ผูกกับ AC ต่ออายุ session ในฟีเจอร์ 7 ซึ่งนับ AC แล้วที่นั่น) |
 | 9 | สิทธิ์การเข้าถึงระบบแบบ Superuser ของผู้ดูแลระบบ (admin) | [[test-cases/admin-superuser-access]] | FR-20 | 4 (AC-1, AC-2, AC-4, AC-5) — *ถอดแล้ว เมื่อ 2026-12-10*: AC-3 และ TC-09-03 ถูกถอด (เดิม 5) |
 
 \* NFR-08 มี AC เต็มเขียนไว้ที่เดียวใน [[acceptance-criteria#1. กรอก/ค้นหา HN เพื่อระบุตัวผู้ป่วยและเชื่อมต่อข้อมูล HOSXP|ฟีเจอร์ 1]]
@@ -186,6 +193,11 @@ browser/device matrix, test automation framework) ได้ ณ ตอนนี�
 
 *อัปเดตเมื่อ 2026-12-10*: หลังถอดฟีเจอร์จัดการสิทธิ์รายผู้ป่วย เหลือ **66 AC ที่ใช้งานอยู่** (ถอด NFR-02
 AC-3–AC-11 = 9 ข้อ และ FR-20 AC-3 = 1 ข้อ จาก 76 เดิม) ตัวเลขด้านล่างเป็นรายละเอียดก่อนถอด
+
+*อัปเดตเมื่อ 2026-12-12*: เพิ่ม AC อีก 11 ข้อจากการต่ออายุ session (OP-19) — FR-11 AC-4, FR-12 AC-3,
+FR-16 AC-4 (login คืน refreshToken) และ AC ต่ออายุ session ที่ไม่มี FR/NFR 8 ข้อ — รวมเป็น **77 AC ที่ใช้งาน
+อยู่** (AC ที่ผูกรหัส FR/NFR 69 ข้อ + AC ไม่มี FR/NFR 8 ข้อ) test case เพิ่ม 15 รายการ (TC-07-10–TC-07-19
+และ TC-08-25–TC-08-29)
 
 รวมทั้งหมด 76 AC (นับ NFR-08 ทั้ง 3 AC ครั้งเดียวที่ฟีเจอร์ 1; นับ NFR-02 ครบทั้ง 11 AC ที่ฟีเจอร์ 6
 รวมฝั่ง provisioning OP-12/13/14 ที่เพิ่มเข้ามาเมื่อ 2026-08-28 — *แก้ไขเมื่อ 2026-09-13*: AC-1/AC-2
