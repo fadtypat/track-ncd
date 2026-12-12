@@ -49,7 +49,7 @@ Clickable HTML Prototype เวอร์ชันแรกของ [[../../../0
   โดยไม่ต้องสร้างหน้าจอแยกต่อ branch
 - `criteria-review.html`: ปุ่ม "รับรอง" / "ไม่ผ่าน — ส่งกลับแก้ไข" / "ส่งกลับให้ทบทวนอีกครั้ง"
   จำลอง loop C → D → B ของ Journey 2 ในหน้าเดียว
-- `patient-detail-risk.html` / `patient-detail-normal.html`: visit tabs สลับเนื้อหา 3 visit
+- `patient-detail-risk.html` / `patient-detail-normal.html`: visit tabs สลับเนื้อหา 5 visit
   โดยไม่โหลดหน้าใหม่ (FR-06)
 
 ## หมายเหตุกระบวนการสร้างเวอร์ชันนี้
@@ -126,7 +126,7 @@ NFR-08 อยู่แล้ว แต่ยังไม่ถูกสะท้
 - **`login.html`** — เพิ่ม banner + ปุ่มจำลอง "เชื่อมต่อ HosXP ไม่ได้" (NFR-08) ในเส้นทางเลือก
   วิธี HosXP
 - **`patient-detail-risk.html` / `patient-detail-normal.html`** — เพิ่มปุ่มจำลอง "เชื่อมต่อ
-  HosXP ไม่ได้" (NFR-08) ที่การ์ด "จับ HN จาก HosXP" ซึ่งเมื่อกดแล้วจะซ่อนส่วนแนวโน้ม 3 visit
+  HosXP ไม่ได้" (NFR-08) ที่การ์ด "จับ HN จาก HosXP" ซึ่งเมื่อกดแล้วจะซ่อนส่วนแนวโน้ม 5 visit
   และรายละเอียดแต่ละ visit ทั้งหมด แล้วแสดง banner error แทน (สื่อว่าไม่โหลด/แสดงข้อมูลเก่าค้าง
   ไว้เงียบๆ)
 - **`patient-detail-risk.html`** — เพิ่ม FR-15 (กรณีข้อมูลไม่พอสำหรับประเมินความเสี่ยง):

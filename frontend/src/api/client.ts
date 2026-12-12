@@ -126,27 +126,30 @@ export const api = {
 
   listNcdGroups: () => request<{ groups: NcdGroup[] }>("/ncd-groups"),
 
-  // Clinical Criteria (OP-08/09/10) — backend ยังไม่มี requireAuth บน endpoint กลุ่มนี้เลย (ดูโน้ตใน
-  // backend/src/index.ts) จึงไม่ต้องแนบ token ให้ตรงกับ contract จริงตอนนี้
-  listClinicalCriteria: () => request<{ criteria: ClinicalCriteria[] }>("/clinical-criteria"),
+  // Clinical Criteria (OP-08/09/10) — ต้อง login (requireAuth ฝั่ง backend); ผู้รับรองอ่านจาก token ไม่รับจาก body
+  listClinicalCriteria: (token: string) =>
+    request<{ criteria: ClinicalCriteria[] }>("/clinical-criteria", {}, token),
 
-  createClinicalCriteria: (input: ClinicalCriteriaInput) =>
-    request<ClinicalCriteria>("/clinical-criteria", { method: "POST", body: JSON.stringify(input) }),
+  createClinicalCriteria: (token: string, input: ClinicalCriteriaInput) =>
+    request<ClinicalCriteria>("/clinical-criteria", { method: "POST", body: JSON.stringify(input) }, token),
 
-  updateClinicalCriteria: (id: string, input: ClinicalCriteriaInput) =>
-    request<ClinicalCriteria>(`/clinical-criteria/${encodeURIComponent(id)}`, {
-      method: "PUT",
-      body: JSON.stringify(input),
-    }),
+  updateClinicalCriteria: (token: string, id: string, input: ClinicalCriteriaInput) =>
+    request<ClinicalCriteria>(
+      `/clinical-criteria/${encodeURIComponent(id)}`,
+      { method: "PUT", body: JSON.stringify(input) },
+      token
+    ),
 
   reviewClinicalCriteria: (
+    token: string,
     id: string,
-    body: { reviewResult: "pass" | "fail"; feedback?: string | null; certifiedByUserId?: string | null }
+    body: { reviewResult: "pass" | "fail"; feedback?: string | null }
   ) =>
-    request<ReviewCriteriaResult>(`/clinical-criteria/${encodeURIComponent(id)}/review`, {
-      method: "POST",
-      body: JSON.stringify(body),
-    }),
+    request<ReviewCriteriaResult>(
+      `/clinical-criteria/${encodeURIComponent(id)}/review`,
+      { method: "POST", body: JSON.stringify(body) },
+      token
+    ),
 
   // Admin account approval (OP-17/OP-18, ฟีเจอร์ 8/9 — เฉพาะบทบาท admin เท่านั้น, requireAdmin ฝั่ง backend)
   listPendingAccounts: (token: string) =>
