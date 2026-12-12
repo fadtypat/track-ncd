@@ -73,6 +73,46 @@ const FBS_NAME_PATTERN = /(fbs|blood gluc)/i;
 /** ORDER BY ที่ใช้จัด visit ใหม่สุดก่อนเสมอ (วันที่ → เวลา → vn เพื่อให้ผลคงที่เมื่อวัน/เวลาซ้ำ) */
 const VISIT_ORDER = "o.vstdate DESC, o.vsttime DESC, o.vn DESC";
 
+/** จำนวน visit ล่าสุดที่แสดงในประวัติการรักษา และจำนวน visit ที่มีผลแล็บที่ใช้แสดงแนวโน้ม */
+const VISIT_HISTORY_COUNT = 5;
+const LAB_HISTORY_COUNT = 5;
+
+function toLabResults(rows: RowDataPacket[], unitByCode: Map<string, string | null>): VisitLabResult[] {
+  const labResults: VisitLabResult[] = [];
+  rows.forEach((r) => {
+    const value = strOrNull(r.lab_order_result);
+    if (!value) return;
+    const itemCode = String(r.lab_items_code);
+    labResults.push({
+      itemCode,
+      name: strOrNull(r.lab_items_name_ref) ?? itemCode,
+      unit: unitByCode.get(itemCode) ?? null,
+      normalRange: strOrNull(r.lab_items_normal_value_ref),
+      value,
+    });
+  });
+  return labResults;
+}
+
+/** visit ล่าสุด N รายการของผู้ป่วยที่มีผลแล็บ (มีค่าผลจริง) พร้อมผลแล็บ — ใหม่สุดก่อน */
+async function loadLabHistory(hn: string, unitByCode: Map<string, string | null>): Promise<LabHistoryVisit[]> {
+  const [heads] = await hosxpPool.query<RowDataPacket[]>(
+    `SELECT h.vn, MAX(h.order_date) AS d
+       FROM lab_head h JOIN lab_order lo ON lo.lab_order_number = h.lab_order_number
+      WHERE h.hn = ? AND h.vn IS NOT NULL AND h.vn <> ''
+        AND lo.lab_order_result IS NOT NULL AND lo.lab_order_result <> ''
+      GROUP BY h.vn ORDER BY d DESC, h.vn DESC LIMIT ${LAB_HISTORY_COUNT}`,
+    [hn]
+  );
+  const vns = heads.map((h) => String(h.vn));
+  const rowsByVn = await loadLabRowsByVn(vns);
+  return heads.map((h) => ({
+    vn: String(h.vn),
+    date: strOrNull(h.d) ?? (h.d ? String(h.d) : null),
+    labResults: toLabResults(rowsByVn.get(String(h.vn)) ?? [], unitByCode),
+  }));
+}
+
 async function loadLabUnitByCode(): Promise<Map<string, string | null>> {
   const [rows] = await hosxpPool.query<RowDataPacket[]>(
     "SELECT lab_items_code, lab_items_unit FROM lab_items"
@@ -232,6 +272,13 @@ export interface VisitDetail {
   medications: VisitMedication[];
 }
 
+/** ผลแล็บของ visit ที่มีการตรวจแล็บ — ใช้แสดงแนวโน้ม (อาจเป็น visit เก่ากว่า visit ล่าสุดที่แสดงในประวัติการรักษา) */
+export interface LabHistoryVisit {
+  vn: string;
+  date: string | null;
+  labResults: VisitLabResult[];
+}
+
 export interface VisitMedication {
   icode: string;
   name: string;
@@ -286,6 +333,7 @@ export interface PatientDetail {
   age: number | null;
   drugAllergy: string | null;
   visits: VisitDetail[];
+  labHistory: LabHistoryVisit[];
   screenings: PatientScreenings;
 }
 
@@ -410,7 +458,7 @@ export async function getPatientDetail(hn: string): Promise<PatientDetail | null
 
   const [visitRows] = await hosxpPool.query<RowDataPacket[]>(
     `SELECT o.vn, o.vstdate, o.bw, o.bmi, o.waist, o.bps, o.bpd, o.pulse, o.rr
-       FROM opdscreen o WHERE o.hn = ? ORDER BY ${VISIT_ORDER} LIMIT 3`,
+       FROM opdscreen o WHERE o.hn = ? ORDER BY ${VISIT_ORDER} LIMIT ${VISIT_HISTORY_COUNT}`,
     [hn]
   );
   const vns = visitRows.map((v) => v.vn as string);
@@ -423,20 +471,10 @@ export async function getPatientDetail(hn: string): Promise<PatientDetail | null
     loadMedicationsByVn(vns),
   ]);
 
+  const labHistory = await loadLabHistory(hn, labUnitByCode);
+
   const visits = visitRows.map((v): VisitDetail => {
-    const labResults: VisitLabResult[] = [];
-    (labRowsByVn.get(v.vn) ?? []).forEach((r) => {
-      const value = strOrNull(r.lab_order_result);
-      if (!value) return;
-      const itemCode = String(r.lab_items_code);
-      labResults.push({
-        itemCode,
-        name: strOrNull(r.lab_items_name_ref) ?? itemCode,
-        unit: labUnitByCode.get(itemCode) ?? null,
-        normalRange: strOrNull(r.lab_items_normal_value_ref),
-        value,
-      });
-    });
+    const labResults = toLabResults(labRowsByVn.get(v.vn) ?? [], labUnitByCode);
 
     return {
       vn: v.vn,
@@ -463,6 +501,7 @@ export async function getPatientDetail(hn: string): Promise<PatientDetail | null
     age: computeAge(patient.birthday),
     drugAllergy: strOrNull(patient.drugallergy),
     visits,
+    labHistory,
     screenings,
   };
 }
@@ -476,7 +515,7 @@ export interface VisitForRiskAnalysis {
 
 /**
  * ดึง visit เดียว (ตาม HN + รหัส visit) พร้อมรหัสวินิจฉัยและผลแล็บที่เป็นตัวเลข — ใช้โดย OP-07
- * (complication-risk-analysis service) เท่านั้น ต่างจาก getPatientDetail ที่ดึง 3 visit ล่าสุด
+ * (complication-risk-analysis service) เท่านั้น ต่างจาก getPatientDetail ที่ดึง visit ล่าสุดตามจำนวนที่กำหนด (VISIT_HISTORY_COUNT)
  * เพื่อแสดงผลบนหน้าจอ
  */
 export async function getVisitForRiskAnalysis(
@@ -517,6 +556,41 @@ export const LAB_CODE = {
   totalCholesterol: ["1661"],
 } as const;
 
+/** ตาราง ncd_cvd_colorchart_thai (Thai CV Risk color chart ระดับ 1–5) โหลดครั้งเดียวแล้วเก็บในหน่วยความจำ */
+export interface CvdChartRow {
+  hasCholesterol: boolean;
+  dm: boolean;
+  sexCode: string;
+  age: number;
+  bps: number;
+  cholesterol: number;
+  smoker: boolean;
+  level: number;
+}
+let cvdChartCache: CvdChartRow[] | null = null;
+export async function loadCvdColorChart(): Promise<CvdChartRow[]> {
+  if (cvdChartCache) return cvdChartCache;
+  try {
+    const [rows] = await hosxpPool.query<RowDataPacket[]>(
+      "SELECT has_cholesterol_result, person_dm, sexcode, age_year, bps_level, cholesterol_level, smokingcode, colorchart FROM ncd_cvd_colorchart_thai"
+    );
+    cvdChartCache = rows.map((r) => ({
+      hasCholesterol: r.has_cholesterol_result === "Y",
+      dm: r.person_dm === "Y",
+      sexCode: String(r.sexcode),
+      age: Number(r.age_year),
+      bps: Number(r.bps_level),
+      cholesterol: Number(r.cholesterol_level),
+      smoker: r.smokingcode === "Y",
+      level: Number(r.colorchart),
+    }));
+    return cvdChartCache;
+  } catch (error) {
+    if ((error as { code?: string }).code === "ER_NO_SUCH_TABLE") return [];
+    throw error;
+  }
+}
+
 export interface DatedValue {
   date: string; // YYYY-MM-DD
   value: number;
@@ -532,12 +606,21 @@ export interface BpReading {
 export interface PatientRiskInputs {
   hn: string;
   age: number | null;
+  /** รหัสเพศ HOSXP: "1" ชาย, "2" หญิง */
+  sexCode: string | null;
   /** รหัสวินิจฉัยทุก visit ของผู้ป่วย (ตัวพิมพ์ใหญ่ ไม่มีจุด) */
   diagnosisCodes: string[];
   /** ความดันของ visit ล่าสุดก่อน (เรียงใหม่→เก่า) */
   bpReadings: BpReading[];
   /** ผลแล็บเรียงเก่า→ใหม่ แยกตามชนิด */
   labs: Record<keyof typeof LAB_CODE, DatedValue[]>;
+  /** ผลตรวจเท้าครั้งล่าสุดที่มีผลจริง (ไม่นับ "ไม่ได้ตรวจ") — null = ไม่มีผลตรวจเท้า */
+  footScreening: FootScreening | null;
+  /** ผลตรวจจอประสาทตาครั้งล่าสุดที่มีผลจริง — null = ไม่มีผลตรวจตา */
+  eyeScreening: EyeScreening | null;
+  /** สถานะสูบบุหรี่ล่าสุดที่ทราบ (opdscreen.smoking_type_id: 1 ไม่สูบ, 2 นานๆครั้ง, 3 เป็นครั้งคราว, 4 เป็นประจำ, 9 ไม่ทราบ) — null = ไม่ทราบ */
+  smoking: { status: "never" | "occasional" | "sometimes" | "regular"; date: string } | null;
+  cvdChart: CvdChartRow[];
 }
 
 /**
@@ -546,21 +629,25 @@ export interface PatientRiskInputs {
  */
 export async function getPatientRiskInputs(hn: string): Promise<PatientRiskInputs | null> {
   const [patientRows] = await hosxpPool.query<RowDataPacket[]>(
-    "SELECT hn, birthday FROM patient WHERE hn = ? LIMIT 1",
+    "SELECT hn, birthday, sex FROM patient WHERE hn = ? LIMIT 1",
     [hn]
   );
   if (patientRows.length === 0) return null;
 
   const [visitRows] = await hosxpPool.query<RowDataPacket[]>(
-    `SELECT o.vn, o.vstdate, o.bps, o.bpd FROM opdscreen o WHERE o.hn = ? ORDER BY ${VISIT_ORDER}`,
+    `SELECT o.vn, o.vstdate, o.bps, o.bpd, o.smoking_type_id FROM opdscreen o WHERE o.hn = ? ORDER BY ${VISIT_ORDER}`,
     [hn]
   );
   const dateByVn = new Map<string, string>();
   const bpReadings: BpReading[] = [];
+  const SMOKING = { "1": "never", "2": "occasional", "3": "sometimes", "4": "regular" } as const;
+  let smoking: PatientRiskInputs["smoking"] = null;
   visitRows.forEach((v) => {
     const date = strOrNull(v.vstdate)?.slice(0, 10);
     if (!date) return;
     dateByVn.set(v.vn, date);
+    const sm = SMOKING[String(v.smoking_type_id) as keyof typeof SMOKING];
+    if (sm && (!smoking || date > smoking.date)) smoking = { status: sm, date };
     bpReadings.push({ date, vn: v.vn, systolic: numOrNull(v.bps), diastolic: numOrNull(v.bpd) });
   });
 
@@ -597,5 +684,11 @@ export async function getPatientRiskInputs(hn: string): Promise<PatientRiskInput
   });
   Object.values(labs).forEach((list) => list.sort((a, b) => a.date.localeCompare(b.date)));
 
-  return { hn, age: computeAge(patientRows[0].birthday), diagnosisCodes, bpReadings, labs };
+  const screenings = await loadScreenings(hn);
+  const footScreening =
+    screenings.foot.find((f) => [f.left, f.right].some((r) => r && !r.startsWith("ไม่ได้ตรวจ"))) ?? null;
+  const eyeScreening =
+    screenings.eye.find((e) => [e.left, e.right].some((r) => r && !r.startsWith("ไม่ได้"))) ?? null;
+
+  return { hn, age: computeAge(patientRows[0].birthday), sexCode: strOrNull(patientRows[0].sex), diagnosisCodes, bpReadings, labs, footScreening, eyeScreening, smoking, cvdChart: await loadCvdColorChart() };
 }

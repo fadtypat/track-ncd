@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { api, ApiError } from "../api/client";
-import type { ChronicStatusSummary, DashboardActivity, DashboardSummary, PatientBasic } from "../api/types";
+import type { ChronicStatusSummary, DashboardActivity, DashboardSummary, MonthlyActivity, PatientBasic } from "../api/types";
 import { useAuth } from "../auth/AuthContext";
 import { ChronicStatusCard } from "../components/ChronicStatusCard";
-import { MonthlyBarChart } from "../components/MonthlyBarChart";
+import { MonthlyLineChart } from "../components/MonthlyLineChart";
 import { patientCardRiskTone } from "../lib/patientRisk";
 import { StaffBarList } from "../components/StaffBarList";
 import { StatCard } from "../components/StatCard";
@@ -25,6 +25,41 @@ function defaultRange(): { from: string; to: string } {
   return { from: toIso(new Date(now.getFullYear(), now.getMonth() - 4, 1)), to: toIso(now) };
 }
 
+/** ตรวจสุขภาพล่าสุดเกิน 1 ปีนับจากวันนี้หรือไม่ */
+function isOverOneYear(iso: string): boolean {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return false;
+  const limit = new Date();
+  limit.setFullYear(limit.getFullYear() - 1);
+  return d < limit;
+}
+
+/** คอลัมน์ตรวจสุขภาพ: วันที่ตรวจล่าสุด (เตือนเมื่อเกิน 1 ปี) + วันนัดครั้งถัดไปถ้ามี */
+function CheckupCell({ lastCheckupDate, nextAppointmentDate }: { lastCheckupDate: string | null; nextAppointmentDate: string | null }) {
+  const overdue = lastCheckupDate ? isOverOneYear(lastCheckupDate) : false;
+  return (
+    <div className="checkup-cell">
+      {lastCheckupDate ? (
+        <>
+          <span className={`status-pill ${overdue ? "pending" : "approved"}`}>{formatThaiDate(lastCheckupDate)}</span>
+          {overdue && (
+            <div className="checkup-warn">
+              <Icon name="alert" size={13} /> เกิน 1 ปี ควรตรวจสุขภาพ
+            </div>
+          )}
+        </>
+      ) : (
+        "-"
+      )}
+      {nextAppointmentDate && (
+        <div className="checkup-next">
+          <Icon name="calendar" size={13} /> นัด {formatThaiDate(nextAppointmentDate)}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function DashboardPage() {
   const { auth, logout } = useAuth();
   const navigate = useNavigate();
@@ -33,23 +68,27 @@ export function DashboardPage() {
   const [to, setTo] = useState(initialRange.to);
   const [summary, setSummary] = useState<DashboardSummary | null>(null);
   const [activity, setActivity] = useState<DashboardActivity | null>(null);
+  // รายเดือนไม่ขึ้นกับช่วงวันที่ — โหลดตอนเปิดหน้า/กดรีเฟรชเท่านั้น (เปลี่ยนช่วงวันที่แล้วกด "แสดงข้อมูล" ไม่โหลดซ้ำ)
+  const [monthly, setMonthly] = useState<MonthlyActivity[]>([]);
   const [chronic, setChronic] = useState<ChronicStatusSummary | null>(null);
   const [filterText, setFilterText] = useState("");
   const [patients, setPatients] = useState<PatientBasic[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
-  async function load() {
+  async function load(reloadMonthly = true) {
     if (!auth) return;
     setLoading(true);
     setError(null);
     try {
-      const [sum, act, chr, { patients: list }] = await Promise.all([
+      const [sum, act, chr, { patients: list }, mon] = await Promise.all([
         api.getDashboardSummary(auth.idToken, from, to),
         api.getDashboardActivity(auth.idToken, from, to),
         api.getChronicStatus(auth.idToken),
         api.listPatients(auth.idToken),
+        reloadMonthly || monthly.length === 0 ? api.getMonthlyActivity(auth.idToken) : Promise.resolve(null),
       ]);
+      if (mon) setMonthly(mon.monthly);
       setSummary(sum);
       setActivity(act);
       setChronic(chr);
@@ -109,7 +148,7 @@ export function DashboardPage() {
             สรุปผู้ป่วยและการมารับบริการตามช่วงวันที่ที่เลือก
           </p>
         </div>
-        <button type="button" className="btn btn-secondary btn-sm" onClick={load} disabled={loading}>
+        <button type="button" className="btn btn-secondary btn-sm" onClick={() => load()} disabled={loading}>
           รีเฟรช
         </button>
       </div>
@@ -117,7 +156,7 @@ export function DashboardPage() {
       {error && (
         <div className="status-banner error">
           {error}{" "}
-          <button type="button" className="btn btn-sm btn-secondary" onClick={load} style={{ marginLeft: "8px" }}>
+          <button type="button" className="btn btn-sm btn-secondary" onClick={() => load()} style={{ marginLeft: "8px" }}>
             ลองใหม่
           </button>
         </div>
@@ -127,7 +166,7 @@ export function DashboardPage() {
         <div style={{ display: "flex", gap: "var(--sp-4)", alignItems: "flex-end", flexWrap: "wrap" }}>
           <ThaiDatePicker label="ตั้งแต่วันที่" value={from} onChange={setFrom} />
           <ThaiDatePicker label="ถึงวันที่" value={to} onChange={setTo} />
-          <button type="button" className="btn btn-primary" onClick={load} disabled={loading || rangeInvalid}>
+          <button type="button" className="btn btn-primary" onClick={() => load(false)} disabled={loading || rangeInvalid}>
             แสดงข้อมูล
           </button>
           <div style={{ flex: 1, minWidth: 220 }}>
@@ -164,7 +203,7 @@ export function DashboardPage() {
       <div className="grid-2" style={{ marginBottom: "var(--sp-5)" }}>
         <div className="card">
           <h2 className="text-h2">จำนวนผู้ป่วยรายเดือน (คน / ครั้ง)</h2>
-          {activity && activity.monthly.length > 0 ? <MonthlyBarChart data={activity.monthly} /> : <p className="text-muted">ยังไม่มีข้อมูล</p>}
+          {monthly.length > 0 ? <MonthlyLineChart data={monthly} /> : <p className="text-muted">ยังไม่มีข้อมูล</p>}
         </div>
         <div className="card">
           <h2 className="text-h2">ผู้ป่วยโรคเรื้อรังทั้งหมด แยกตามโรคและสถานะการรักษา</h2>
@@ -214,7 +253,7 @@ export function DashboardPage() {
                   <th>ผู้ป่วย</th>
                   <th>โรค</th>
                   <th>วันที่รับบริการ</th>
-                  <th>ตรวจสุขภาพ</th>
+                  <th>ตรวจสุขภาพล่าสุด / นัด</th>
                   <th>HbA1c ล่าสุด / ก่อนหน้า</th>
                 </tr>
               </thead>
@@ -257,7 +296,7 @@ export function DashboardPage() {
                       )}
                     </td>
                     <td>{formatThaiDate(v.visitDate)}</td>
-                    <td>{v.checkupDate ? <span className="status-pill approved">{formatThaiDate(v.checkupDate)}</span> : "-"}</td>
+                    <td><CheckupCell lastCheckupDate={v.lastCheckupDate} nextAppointmentDate={v.nextAppointmentDate} /></td>
                     <td>
                       {v.hba1cLatest ? (
                         <>

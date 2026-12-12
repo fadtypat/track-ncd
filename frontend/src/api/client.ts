@@ -5,6 +5,7 @@ import type {
   ChronicStatusSummary,
   DashboardActivity,
   DashboardSummary,
+  MonthlyClinicActivity,
   NcdCriteriaSetSummary,
   PatientAppointment,
   LoginResult,
@@ -108,6 +109,8 @@ export const api = {
 
   getDashboardActivity: (token: string, from: string, to: string) =>
     request<DashboardActivity>(`/dashboard/activity?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`, {}, token),
+
+  getMonthlyActivity: (token: string) => request<MonthlyClinicActivity>("/dashboard/monthly", {}, token),
 
   getChronicStatus: (token: string) => request<ChronicStatusSummary>("/dashboard/chronic-status", {}, token),
 

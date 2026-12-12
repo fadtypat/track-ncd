@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { api, ApiError } from "../api/client";
-import type { AppointmentStatus, NcdGroup, NcdRiskAssessment, PatientAppointment, PatientDetail, VisitDetail, VisitMedication } from "../api/types";
+import type { AppointmentStatus, NcdGroup, NcdRiskAssessment, PatientAppointment, PatientDetail, LabHistoryVisit, VisitDetail, VisitMedication } from "../api/types";
 import { useAuth } from "../auth/AuthContext";
 import { HnLookup } from "../components/HnLookup";
 import { ScreeningPanel } from "../components/ScreeningPanel";
@@ -261,7 +261,7 @@ function VisitPanel({ visit, previous }: { visit: VisitDetail; previous: VisitDe
   );
 }
 
-function LabTrendTable({ visits }: { visits: VisitDetail[] }) {
+function LabTrendTable({ visits }: { visits: LabHistoryVisit[] }) {
   const rows = useMemo(() => buildLabTrendRows(visits), [visits]);
   if (rows.length === 0) return <p className="empty-state">ไม่มีผลแล็บของผู้ป่วยรายนี้</p>;
 
@@ -462,7 +462,7 @@ export function PatientDetailPage() {
       )}
 
       <div className="card" style={{ marginBottom: "var(--sp-5)" }}>
-        <h2 className="text-h1">ประวัติการรักษา (3 Visit ล่าสุด)</h2>
+        <h2 className="text-h1">ประวัติการรักษา (5 Visit ล่าสุด)</h2>
         {patient.visits.length === 0 ? (
           <p className="empty-state">ไม่มีประวัติ visit ที่มีผล lab</p>
         ) : (
@@ -486,8 +486,8 @@ export function PatientDetailPage() {
       </div>
 
       <div className="card" style={{ marginBottom: "var(--sp-5)" }}>
-        <h2 className="text-h1">ผลการตรวจทางห้องปฏิบัติการ (3 ครั้งล่าสุด)</h2>
-        <LabTrendTable visits={patient.visits} />
+        <h2 className="text-h1">ผลการตรวจทางห้องปฏิบัติการ (5 ครั้งล่าสุดที่มีการตรวจ)</h2>
+        <LabTrendTable visits={patient.labHistory} />
       </div>
 
       <ScreeningPanel screenings={patient.screenings} isDiabetic={allDiagnosisCodes.some((c) => /^E1[0-4]/i.test(c))} />

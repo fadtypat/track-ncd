@@ -44,6 +44,12 @@ export interface VisitDetail {
   medications: VisitMedication[];
 }
 
+export interface LabHistoryVisit {
+  vn: string;
+  date: string | null;
+  labResults: VisitLabResult[];
+}
+
 export interface VisitMedication {
   icode: string;
   name: string;
@@ -96,6 +102,8 @@ export interface PatientDetail {
   age: number | null;
   drugAllergy: string | null;
   visits: VisitDetail[];
+  /** visit ล่าสุดที่มีผลแล็บ (ใหม่สุดก่อน) — ใช้แสดงแนวโน้มแล็บ */
+  labHistory: LabHistoryVisit[];
   screenings: PatientScreenings;
 }
 
@@ -327,15 +335,22 @@ export interface ServiceVisit {
   visitDate: string;
   checkupDate: string | null;
   checkupForm: string | null;
+  lastCheckupDate: string | null;
+  nextAppointmentDate: string | null;
   hba1cLatest: { date: string; value: string } | null;
   hba1cPrevious: { date: string; value: string } | null;
+}
+
+/** GET /dashboard/monthly — ห้องตรวจโรคไม่ติดต่อเรื้อรัง รายเดือนทุกเดือนจนถึงปัจจุบัน */
+export interface MonthlyClinicActivity {
+  historyDepcode: string;
+  monthly: MonthlyActivity[];
 }
 
 export interface DashboardActivity {
   from: string;
   to: string;
   historyDepcode: string;
-  monthly: MonthlyActivity[];
   staffHistory: StaffHistoryCount[];
   visits: ServiceVisit[];
 }

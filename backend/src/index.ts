@@ -6,7 +6,7 @@ import { mysqlPool, hosxpPool, hosxpIsSeparate } from "./config/mysql";
 import { listNcdCriteriaSets, certifyNcdCriteriaSet } from "./repositories/ncdCriteriaSets.repository";
 import { getUser } from "./repositories/users.repository";
 import { getDashboardSummary, isValidDate, listPatientAppointments } from "./repositories/dashboardAppointments.repository";
-import { getChronicStatusSummary, getDashboardActivity } from "./repositories/dashboardActivity.repository";
+import { getChronicStatusSummary, getDashboardActivity, getMonthlyClinicActivity } from "./repositories/dashboardActivity.repository";
 import { analyzeVisitComplicationRisk } from "./services/complicationRiskAnalysis.service";
 import { assessPatientByNcdCriteria, CriteriaNotCertifiedError } from "./services/ncdRiskAssessment.service";
 import { listCriteria } from "./repositories/clinicalCriteria.repository";
@@ -186,6 +186,18 @@ app.get("/dashboard/activity", requireAuth, async (req: AuthenticatedRequest, re
   }
   try {
     res.json(await getDashboardActivity(from, to));
+  } catch (error) {
+    res.status(500).json({
+      status: "error",
+      message: error instanceof Error ? error.message : String(error),
+    });
+  }
+});
+
+/** จำนวนผู้ป่วย/ครั้งรายเดือนของห้องตรวจโรคไม่ติดต่อเรื้อรัง ทุกเดือนจนถึงปัจจุบัน (ไม่ขึ้นกับช่วงวันที่ — เดือนที่ผ่านแล้วถูก cache) */
+app.get("/dashboard/monthly", requireAuth, async (_req: AuthenticatedRequest, res) => {
+  try {
+    res.json(await getMonthlyClinicActivity());
   } catch (error) {
     res.status(500).json({
       status: "error",

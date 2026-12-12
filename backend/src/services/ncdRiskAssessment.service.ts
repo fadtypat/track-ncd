@@ -103,6 +103,39 @@ function pickOrganLevel(
   return { organ, level: lowAllowed ? "low" : "unknown", matched: [], unevaluable };
 }
 
+/** ระดับความเสี่ยงเท้าจากข้อความผลตรวจของ HOSXP: 0 = ไม่ได้ตรวจ, 1 = ต่ำ, 2 = ปานกลาง, 3 = สูง, 4 = พบแผล (Very High) */
+function footGrade(text: string | null): number {
+  if (!text || text.startsWith("ไม่ได้ตรวจ")) return 0;
+  if (/Very High|พบแผล/i.test(text)) return 4;
+  if (/High Risk|เสี่ยงสูง/i.test(text)) return 3;
+  if (/Moderrate|Moderate|ปานกลาง/i.test(text)) return 2;
+  if (/Low Risk|เสี่ยงต่ำ/i.test(text)) return 1;
+  return 0;
+}
+
+/**
+ * ระดับ Thai CV Risk (1–5) จากตาราง ncd_cvd_colorchart_thai: 1 <10%, 2 10–<20%, 3 20–<30%, 4 30–<40%, 5 ≥40%
+ * จัดค่าเข้าช่องของตาราง: อายุตามทศวรรษ (40–49→40 … ≥70→70), ความดันตัวบนปัดลงเป็น 120/140/160/180
+ * (<140→120), Total cholesterol เข้าช่องที่ใกล้ที่สุด (160/200/240/280/320) — ไม่มีผล cholesterol หรืออายุ < 40 = null
+ */
+export function cvdChartLevel(
+  inputs: PatientRiskInputs,
+  isDiabetes: boolean,
+  systolic: number | undefined,
+  totalChol: number | undefined
+): number | null {
+  if (inputs.age === null || inputs.age < 40 || !inputs.sexCode || systolic === undefined || totalChol === undefined) return null;
+  if (!inputs.smoking) return null;
+  const age = Math.min(70, Math.floor(inputs.age / 10) * 10);
+  const bps = systolic >= 180 ? 180 : systolic >= 160 ? 160 : systolic >= 140 ? 140 : 120;
+  const chol = [160, 200, 240, 280, 320].reduce((best, c) => (Math.abs(c - totalChol) < Math.abs(best - totalChol) ? c : best));
+  const smoker = inputs.smoking.status !== "never";
+  const row = inputs.cvdChart.find(
+    (r) => r.hasCholesterol && r.dm === isDiabetes && r.sexCode === inputs.sexCode && r.age === age && r.bps === bps && r.cholesterol === chol && r.smoker === smoker
+  );
+  return row?.level ?? null;
+}
+
 export function assessAgainstCriteria(inputs: PatientRiskInputs, set: NcdCriteriaSet): NcdRiskAssessment {
   const th = (key: string): number => {
     const t = set.thresholds.get(key);
@@ -174,26 +207,67 @@ export function assessAgainstCriteria(inputs: PatientRiskInputs, set: NcdCriteri
     }
     if (ldl !== undefined && ldl >= th("cardio:high:ldl")) m.high.push("LDL ≥ 190");
     if (egfr !== undefined && egfr < th("cardio:high:egfr_latest")) m.high.push("eGFR < 45");
-    organRisks.push(pickOrganLevel("cardio", m, ["Thai CV Risk", "สูบบุหรี่ร่วมกับเบาหวาน"], false));
+    // สูบบุหรี่ร่วมกับเบาหวาน (HOSXP รหัส 2–4 = สูบ ไม่ว่ามากน้อย) — ตามร่างเกณฑ์ข้อ 5: ความเสี่ยงหัวใจสูงทันที
+    if (isDiabetes && inputs.smoking && inputs.smoking.status !== "never") m.high.push("สูบบุหรี่ร่วมกับเบาหวาน");
+    const cvdLevel = cvdChartLevel(inputs, isDiabetes, bpLatest?.systolic ?? undefined, last(labs.totalCholesterol)?.value);
+    const cvdLabel = ["", "< 10%", "10–19.9%", "20–29.9%", "30–39.9%", "≥ 40%"];
+    if (cvdLevel !== null) {
+      const txt = `Thai CV Risk ระดับ ${cvdLevel} (${cvdLabel[cvdLevel]})`;
+      if (cvdLevel >= 3) m.high.push(txt);
+      else if (cvdLevel === 2) m.moderate.push(txt);
+    }
+    organRisks.push(
+      pickOrganLevel(
+        "cardio",
+        m,
+        [
+          ...(cvdLevel === null ? ["Thai CV Risk (ต้องมีอายุ ≥ 40, ความดัน, Total cholesterol และข้อมูลสูบบุหรี่)"] : []),
+          ...(inputs.smoking ? [] : ["สูบบุหรี่ร่วมกับเบาหวาน (ไม่มีข้อมูลสูบบุหรี่)"]),
+        ],
+        cvdLevel === 1
+      )
+    );
   }
 
   if (isDiabetes) {
     const m = emptyMatches();
     if (has("DM_RETINOPATHY")) m.high.push("มีรหัสเบาหวานขึ้นจอประสาทตา");
+    // ผลคัดกรองจอประสาทตาใน HOSXP: Mild NPDR ขึ้นไป (ผลไม่ใช่ NO DR) = พบเบาหวานขึ้นจอประสาทตา
+    const eye = inputs.eyeScreening;
+    if (eye) {
+      const when = eye.screenDate ? ` (${eye.screenDate.slice(0, 10)})` : "";
+      const found = [eye.left, eye.right].filter((r): r is string => !!r && /NPDR|PDR/i.test(r));
+      if (found.length) m.high.push(`ผลคัดกรองจอประสาทตา${when}: ${found.join(" / ")}`);
+    }
     let factors = 0;
     if (hba1c !== undefined && hba1c >= th("eye:moderate:hba1c")) factors++;
     if (bpLatest && yellowIdx >= 0 && idxBp >= yellowIdx) factors++; // ความดันเกินเป้า (ตั้งแต่สีเหลืองขึ้นไป)
     if (egfr !== undefined && egfr < 60) factors++;
     if (!m.high.length && factors >= 2) m.moderate.push(`มีปัจจัยเสี่ยง ${factors} ข้อ`);
     organRisks.push(
-      pickOrganLevel("eye", m, ["ระยะเวลาเป็นเบาหวาน ≥ 10 ปี", "UACR ≥ 30", "ผลคัดกรองจอประสาทตา"], false)
+      pickOrganLevel("eye", m, ["ระยะเวลาเป็นเบาหวาน ≥ 10 ปี", "UACR ≥ 30", ...(eye ? [] : ["ผลคัดกรองจอประสาทตา"])], false)
     );
 
     const f = emptyMatches();
     if (has("FOOT_ULCER_AMPUT")) f.high.push("มีรหัสแผลที่เท้า/ตัดนิ้วขา");
     if (has("NEUROPATHY")) f.moderate.push("มีรหัสปลายประสาทเสื่อม");
     if (has("PAD")) f.moderate.push("มีรหัส PAD");
-    organRisks.push(pickOrganLevel("foot", f, ["ผลคัดกรองเท้า/monofilament/ABI"], false));
+    // ผลตรวจเท้าที่ HOSXP บันทึกไว้ (ใช้ระดับที่ผู้ตรวจจัดไว้เอง ไม่ตั้งเกณฑ์ใหม่): เสี่ยงต่ำ/ปานกลาง/สูง/พบแผล (Very High)
+    const foot = inputs.footScreening;
+    let footLowEvidence = false;
+    if (foot) {
+      const when = foot.screenDate ? ` (${foot.screenDate.slice(0, 10)})` : "";
+      const grade = [foot.left, foot.right].map(footGrade);
+      const worstGrade = Math.max(...grade);
+      const text = [foot.left, foot.right].filter((t): t is string => !!t && !t.startsWith("ไม่ได้ตรวจ"))[grade.indexOf(worstGrade)] ?? "";
+      const label = text.replace(/\(.*\)/, "").trim();
+      if (worstGrade >= 3) f.high.push(`ผลตรวจเท้า${when}: ${label}`);
+      else if (worstGrade === 2) f.moderate.push(`ผลตรวจเท้า${when}: ${label}`);
+      else if (worstGrade === 1) footLowEvidence = true;
+    }
+    organRisks.push(
+      pickOrganLevel("foot", f, foot ? ["ABI (ไม่มีผลในฐานข้อมูล)"] : ["ผลคัดกรองเท้า/monofilament/ABI"], footLowEvidence)
+    );
 
     organRisks.push({
       organ: "hypoglycemia",

@@ -1,4 +1,4 @@
-import type { VisitDetail } from "../api/types";
+import type { LabHistoryVisit as VisitDetail } from "../api/types";
 import { classifyLabValue, type LabTone } from "./labRange";
 
 export interface LabTrendCell {
@@ -17,7 +17,7 @@ export interface LabTrendRow {
   cells: LabTrendCell[];
 }
 
-/** ตารางแนวโน้มผล lab ข้าม 3 visit — สร้างจากข้อมูลจริงของ patient.visits ทั้งหมด (ไม่ใช่ mock) */
+/** ตารางแนวโน้มผล lab ข้ามหลาย visit — สร้างจากข้อมูลจริงของ patient.visits ทั้งหมด (ไม่ใช่ mock) */
 export function buildLabTrendRows(visits: VisitDetail[]): LabTrendRow[] {
   const order: string[] = [];
   const rowsByCode = new Map<string, LabTrendRow>();
