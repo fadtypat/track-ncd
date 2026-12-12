@@ -353,6 +353,14 @@ visit/ผลแล็บ) — ดู AC เต็มที่ [[acceptance-crite
   id"), Then ระบบต้องแจ้งเตือนผู้ใช้ว่าไม่พบ Provider ID ที่ผูกกับบัญชีนี้ และแนะนำให้เข้าสู่ระบบ
   ด้วย HOSXP แทนทันที **โดยไม่ต้องวนกลับไปหน้าเลือกวิธีเข้าสู่ระบบทั้งหมด** (ต่างจาก AC-2 ที่วนกลับ
   ไปหน้าเลือกวิธีใหม่ทั้งหมด)
+- **AC-4** (login สำเร็จต้องคืน refreshToken — *เพิ่มเมื่อ 2026-12-12*, อ้างอิง
+  [[../02-design/02-technical/api-spec#OP-02 ยืนยันผลการเข้าสู่ระบบด้วย Provider ID|api-spec.md § OP-02]] output
+  refreshToken และ [[#การต่ออายุ session อัตโนมัติ (OP-19 / Journey 6) — ไม่ระบุ (ไม่มี FR/NFR)|หัวข้อการต่ออายุ session]]):
+  Given ผู้ใช้เข้าสู่ระบบด้วย Provider ID สำเร็จตาม AC-1, When ระบบออก session ให้ผู้ใช้ (OP-02), Then
+  ผลลัพธ์ที่ Client ได้รับต้องมีทั้ง session token (idToken) และ "โทเคนต่ออายุ session" (refreshToken) เพื่อให้
+  Client เก็บไว้ใช้ต่ออายุ session ภายหลัง โดยระบบไม่ persist refreshToken ลง entity ใด (refreshToken เป็น
+  attribute "ไม่บังคับ" — การไม่ได้รับ refreshToken ไม่ทำให้ login ล้มเหลว ดู
+  [[#การต่ออายุ session อัตโนมัติ (OP-19 / Journey 6) — ไม่ระบุ (ไม่มี FR/NFR)|AC-5 ของหัวข้อต่ออายุ session]])
 
 #### FR-12 (สูง) — เข้าสู่ระบบด้วย username/password ของ HOSXP (read-only)
 
@@ -364,6 +372,11 @@ visit/ผลแล็บ) — ดู AC เต็มที่ [[acceptance-crite
 - **AC-2** (ไม่สำเร็จ): Given ผู้ใช้กรอก username/password ของ HOSXP ที่ไม่ถูกต้อง, When ระบบ
   ตรวจสอบ credential, Then ระบบต้องแจ้งข้อผิดพลาดการยืนยันตัวตน และให้ผู้ใช้เลือกวิธีเข้าสู่ระบบใหม่
   (วนกลับไปหน้าเลือกวิธี)
+- **AC-3** (login สำเร็จต้องคืน refreshToken — *เพิ่มเมื่อ 2026-12-12*, อ้างอิง
+  [[../02-design/02-technical/api-spec#OP-03 เข้าสู่ระบบด้วยบัญชี HOSXP|api-spec.md § OP-03]] output refreshToken):
+  Given ผู้ใช้เข้าสู่ระบบด้วย HOSXP สำเร็จตาม AC-1, When ระบบออก session ให้ผู้ใช้ (OP-03), Then ผลลัพธ์ที่
+  Client ได้รับต้องมีทั้ง session token (idToken) และ refreshToken (ไม่ persist ที่ระบบ; เป็น attribute
+  "ไม่บังคับ" เช่นเดียวกับ FR-11 AC-4)
 
 #### FR-13 (สูง) — เลือกวิธีเข้าสู่ระบบได้อย่างเท่าเทียมทุกครั้ง
 
@@ -395,6 +408,49 @@ visit/ผลแล็บ) — ดู AC เต็มที่ [[acceptance-crite
 หมายเหตุ: ฟีเจอร์นี้ยังครอบคลุม NFR-08 ด้วย (กรณีเชื่อมต่อฐานข้อมูล HOSXP ไม่ได้ระหว่างตรวจสอบ
 credential login HOSXP ตาม FR-12) — ดู AC เต็มที่ [[acceptance-criteria#1. กรอก/ค้นหา HN เพื่อระบุตัวผู้ป่วยและเชื่อมต่อข้อมูล HOSXP|NFR-08
 ในฟีเจอร์ 1]] AC-3
+
+#### การต่ออายุ session อัตโนมัติ (OP-19 / Journey 6) — ไม่ระบุ (ไม่มี FR/NFR)
+
+*เพิ่มเมื่อ 2026-12-12* — **ไม่มีรหัส FR/NFR รองรับโดยตรง** (ผู้ใช้เลือกไม่เพิ่ม requirement ในรอบนี้) ระดับ
+ความสำคัญของ AC ในหัวข้อนี้จึงเป็น **"ไม่ระบุ (ไม่มี FR/NFR)"** ไม่เดาเป็นสูง/กลาง/ต่ำ พฤติกรรมอ้างอิงจาก
+[[../02-design/02-technical/api-spec#OP-19 ต่ออายุ session|api-spec.md § OP-19]],
+[[../02-design/02-technical/architecture#Journey 6: ต่ออายุ session อัตโนมัติเมื่อ session token หมดอายุ (technical flow)|architecture.md § Journey 6]],
+[[../02-design/02-technical/detailed-design/login-provider-id-hosxp#1.1 ต่ออายุ session อัตโนมัติเมื่อ session token หมดอายุ (OP-19)|login-provider-id-hosxp.md § 1.1]]
+และ § 4 (edge case) ใช้ร่วมกันทั้ง 3 ช่องทางเข้าสู่ระบบ (OP-02/OP-03/OP-16 — ฟีเจอร์ 7 และ 8) เกี่ยวข้องโดยอ้อมกับ
+NFR-02/NFR-05/NFR-06 (ไม่เปลี่ยนแปลงพฤติกรรมของ NFR เหล่านั้น) หัวข้อนี้เป็น sub-heading ภายในฟีเจอร์ 7
+ไม่ใช่ฟีเจอร์ใหม่ใน [[feature-list]] ถ้าภายหลังมีการเพิ่ม FR/NFR รองรับ ให้กลับมาผูกรหัสและระดับความสำคัญ
+
+- **AC-1** (ต่ออายุอัตโนมัติสำเร็จ แล้ว request เดิมลองซ้ำสำเร็จ): Given ผู้ใช้ login อยู่และ Client ถือ
+  refreshToken ล่าสุด แต่ session token หมดอายุ, When operation ที่ต้อง login ถูกปฏิเสธ (401) เพราะ session
+  หมดอายุ, Then Client ต้องเรียก OP-19 ด้วย refreshToken ล่าสุด (ไม่แนบ session token เดิม) แทนที่ session
+  token และ refreshToken ที่เก็บไว้ด้วยค่าใหม่ที่ได้รับกลับมา แล้วลอง request เดิมซ้ำ **หนึ่งครั้ง** ด้วย
+  session token ใหม่ จนสำเร็จโดยผู้ใช้ไม่ต้อง login ใหม่และไม่ถูกพาออกจากหน้าเดิม
+- **AC-2** (หลาย request ได้ 401 พร้อมกัน — single-flight): Given Client มีหลาย request ที่ต้อง login ถูก
+  ปฏิเสธ (401) พร้อมกันเพราะ session หมดอายุ, When Client ดำเนินการต่ออายุ, Then ต้องเรียก OP-19 เพียง
+  **ครั้งเดียว** ร่วมกันทุก request (ไม่เรียกซ้ำต่อ request) แล้วแต่ละ request ลองซ้ำ **หนึ่งครั้ง** ด้วย
+  session token ใหม่
+- **AC-3** (refreshToken ถูกปฏิเสธ → ออกจากระบบ): Given Client เรียก OP-19 แต่ refreshToken ใช้ไม่ได้/หมดอายุ/
+  ถูกเพิกถอน, When OP-19 ปฏิเสธ (session หมดอายุ ต้อง login ใหม่), Then Client ต้องล้าง session ฝั่งไคลเอนต์
+  แล้วพาผู้ใช้ออกจากระบบไปหน้าเข้าสู่ระบบ
+- **AC-4** (เชื่อมต่อบริการต่ออายุไม่ได้ → คง session): Given Client เรียก OP-19 แต่เชื่อมต่อบริการยืนยันตัวตน
+  ภายนอกที่ใช้ต่ออายุไม่ได้ (ไม่ใช่การปฏิเสธโทเคน), When การต่ออายุล้มเหลวด้วยเหตุนี้, Then Client ต้อง
+  แจ้งเตือนผู้ใช้ว่าต่ออายุไม่สำเร็จเพราะเชื่อมต่อไม่ได้ และ **คง session และ refreshToken เดิมไว้ ไม่ออกจาก
+  ระบบ** (ต่างจาก AC-3) ผู้ใช้ลองใหม่ภายหลังได้
+- **AC-5** (session เก่าที่ไม่มี refreshToken): Given session ที่ออกก่อนมีความสามารถนี้ (Client ไม่มี
+  refreshToken ในที่เก็บ session), When operation ที่ต้อง login ถูกปฏิเสธ (401) เพราะ session หมดอายุ, Then
+  Client ต้องไม่เรียก OP-19 และพาผู้ใช้ออกจากระบบให้ login ใหม่เหมือนพฤติกรรมเดิม
+- **AC-6** (บัญชีถูกระงับแต่ยังถือ refreshToken — ไม่เปิดช่องข้ามสิทธิ์): Given บัญชีถูกระงับ/ปฏิเสธ
+  ภายหลัง แต่ Client ยังถือ refreshToken ที่ใช้ได้, When Client ต่ออายุผ่าน OP-19 แล้วลอง request ที่ต้อง login
+  ซ้ำ, Then OP-19 ยังคืน session token ใหม่ได้ (ไม่ตรวจบทบาท/สถานะบัญชีซ้ำ) แต่ request ที่ลองซ้ำและ
+  operation ถัดไปต้องถูกปฏิเสธที่ OP-04 ตาม [[#6. ควบคุมสิทธิ์เข้าถึงข้อมูลและบันทึกการตรวจสอบย้อนหลัง|NFR-02 AC-2]]
+  โดยไม่แสดงข้อมูลผู้ป่วย
+- **AC-7** (ต่ออายุไม่สร้าง audit log): Given การต่ออายุ session ผ่าน OP-19 สำเร็จ, When ตรวจสอบ audit log,
+  Then ต้องไม่มีรายการ log การเข้าถึงข้อมูลผู้ป่วยเกิดขึ้นจากการต่ออายุเอง (OP-11 ไม่ถูกเรียก — ไม่ใช่การ
+  เข้าถึงข้อมูลผู้ป่วย) ส่วน audit log ของ request ที่ลองซ้ำเป็นไปตาม
+  [[#6. ควบคุมสิทธิ์เข้าถึงข้อมูลและบันทึกการตรวจสอบย้อนหลัง|NFR-05]] ตามปกติ
+- **AC-8** (ลอง request ซ้ำแล้วยัง 401 → ไม่ต่ออายุซ้ำ ไม่วนลูป): Given ต่ออายุสำเร็จแล้วและ Client ลอง
+  request เดิมซ้ำหนึ่งครั้ง, When request ที่ลองซ้ำยังถูกปฏิเสธ (401), Then Client ต้องถือเป็นผลของ request
+  นั้นตามปกติ **ไม่เรียก OP-19 ซ้ำ ไม่ลองซ้ำอีก ไม่วนลูป**
 
 ## 8. เข้าสู่ระบบด้วย Email/Password (Self-Registration) และการอนุมัติบัญชีโดยผู้ดูแลระบบ
 
@@ -429,6 +485,13 @@ credential login HOSXP ตาม FR-12) — ดู AC เต็มที่ [[ac
   email/password ใดในระบบตรงกับ email ที่กรอกเลย, When ผู้ใช้พยายาม login ด้วย email นั้น, Then
   ระบบต้องตอบกลับเหมือนกรณี AC-2 ("email/password ไม่ถูกต้อง") ทุกประการ ทั้งข้อความที่แสดงและการ
   นับเข้าเงื่อนไข brute-force โดยห้ามเปิดเผยว่า email นี้เคยสมัครในระบบหรือไม่
+- **AC-4** (login สำเร็จต้องคืน refreshToken — *เพิ่มเมื่อ 2026-12-12*, อ้างอิง
+  [[../02-design/02-technical/api-spec#OP-16 เข้าสู่ระบบด้วย Email/Password|api-spec.md § OP-16]] output refreshToken):
+  Given เงื่อนไขเดียวกับ AC-1 (บัญชี "อนุมัติแล้ว" ไม่ถูกล็อก กรอก email/password ถูกต้อง), When ระบบออก
+  session (OP-16), Then ผลลัพธ์ที่ Client ได้รับต้องมีทั้ง session token และ refreshToken (ไม่ persist ที่ระบบ;
+  attribute "ไม่บังคับ") เพื่อใช้ต่ออายุตาม
+  [[#การต่ออายุ session อัตโนมัติ (OP-19 / Journey 6) — ไม่ระบุ (ไม่มี FR/NFR)|หัวข้อการต่ออายุ session]]
+  ซึ่งไม่รับ email/password และไม่นับเข้า counter brute-force ของ NFR-09
 
 #### FR-17 (กลาง) — หน้าสมัครสมาชิก (self-registration)
 
