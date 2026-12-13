@@ -3,6 +3,7 @@ import * as admin from "firebase-admin";
 import { User, upsertUser, findUserByHosxpUsername } from "../repositories/users.repository";
 import { createLoginSession } from "../repositories/loginSessions.repository";
 import { findHosxpUser } from "../repositories/hosxpUsers.repository";
+import { HosxpUnavailableError } from "../config/mysql";
 import {
   AuthError,
   ValidationError,
@@ -25,9 +26,6 @@ export interface HosxpLoginResult {
   email: string;
   userRole: User["userRole"];
 }
-
-/** ฐาน HOSXP เชื่อมต่อไม่ได้ (NFR-07/NFR-08) — ข้อความนี้ตั้งใจให้ผู้ใช้เห็น (ไม่มีรายละเอียดภายใน) */
-export class HosxpUnavailableError extends Error {}
 
 const md5 = (s: string) => crypto.createHash("md5").update(s, "utf8").digest("hex");
 

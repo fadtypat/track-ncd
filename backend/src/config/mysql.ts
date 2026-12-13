@@ -68,6 +68,20 @@ class HosxpQueryTimeout extends Error {
   code = "HOSXP_QUERY_TIMEOUT";
 }
 
+/**
+ * ฐาน HOSXP ใช้ไม่ได้ (เชื่อมต่อไม่ได้ครบรอบ retry / query หมดเวลา / ถูกปฏิเสธสิทธิ์) — NFR-08: ข้อความนี้ตั้งใจให้ผู้ใช้เห็น
+ * (ไม่มีรายละเอียดภายใน; สาเหตุจริงอยู่ใน `cause` สำหรับ log ฝั่งเซิร์ฟเวอร์) route ตอบเป็น 503 ผ่าน internalError
+ */
+export class HosxpUnavailableError extends Error {
+  constructor(message = "เชื่อมต่อฐานข้อมูล HOSXP ไม่ได้ กรุณาลองใหม่ภายหลัง หรือติดต่อผู้ดูแลระบบ", cause?: unknown) {
+    super(message);
+    this.cause = cause;
+  }
+}
+
+/** error ที่แปลว่า "ใช้ฐานนี้ไม่ได้" แต่ไม่ควร retry (retry ไปก็ไม่หาย หรือซ้ำภาระ) */
+const UNAVAILABLE_NO_RETRY = new Set(["HOSXP_QUERY_TIMEOUT", "ER_ACCESS_DENIED_ERROR", "ER_DBACCESS_DENIED_ERROR", "ER_CON_COUNT_ERROR"]);
+
 const isTransient = (error: unknown): boolean =>
   typeof error === "object" && error !== null && TRANSIENT_CODES.has((error as { code?: string }).code ?? "");
 
@@ -82,7 +96,10 @@ async function queryWithPolicy(...args: unknown[]): Promise<unknown> {
         }),
       ]);
     } catch (error) {
-      if (attempt >= HOSXP_RETRIES || !isTransient(error)) throw error;
+      const code = (error as { code?: string } | null)?.code ?? "";
+      if (isTransient(error) && attempt < HOSXP_RETRIES) continue;
+      if (isTransient(error) || UNAVAILABLE_NO_RETRY.has(code)) throw new HosxpUnavailableError(undefined, error);
+      throw error;
     } finally {
       if (timer) clearTimeout(timer);
     }
