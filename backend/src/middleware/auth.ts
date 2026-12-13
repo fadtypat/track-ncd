@@ -1,6 +1,7 @@
 import { Request, Response, NextFunction } from "express";
 import * as admin from "firebase-admin";
 import { getUser } from "../repositories/users.repository";
+import { logPatientAccessDenied } from "../services/patientAccessControl.service";
 
 /**
  * OP-04 ตรวจสอบสิทธิ์การเข้าถึงข้อมูลผู้ป่วย (api-spec.md § OP-04) — ระบุ "ผู้ใช้ปัจจุบัน" จาก session
@@ -36,6 +37,16 @@ export async function requireAuth(
     const decoded = await admin.auth().verifyIdToken(match[1]);
     const user = await getUser(decoded.uid);
     if (!user || user.accountStatus !== "active") {
+      // NFR-05: token ถูกต้องแต่บัญชีใช้งานไม่ได้ และกำลังเรียกข้อมูลของผู้ป่วยรายหนึ่ง -> บันทึกว่าถูกปฏิเสธ
+      // (ไม่ทราบตัวผู้ใช้เมื่อ token ใช้ไม่ได้/ไม่มี header จึงบันทึกไม่ได้ ตาม schema ที่ต้องมี accessedByUserId)
+      const hn = req.params?.hn;
+      if (hn) {
+        await logPatientAccessDenied(
+          decoded.uid,
+          hn,
+          user ? "บัญชีไม่อยู่ในสถานะใช้งานได้ (ถูกระงับหรือรออนุมัติ)" : "ไม่พบบัญชีผู้ใช้"
+        );
+      }
       res.status(401).json({
         status: "error",
         message: "บัญชีนี้ไม่สามารถใช้งานได้ (ไม่พบบัญชี หรือถูกระงับใช้งาน)",

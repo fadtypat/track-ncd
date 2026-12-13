@@ -23,3 +23,18 @@ export async function logPatientAccessSuccess(userId: string, patientHN: string)
     reason: null,
   });
 }
+
+/** บันทึกความพยายามเข้าถึงข้อมูลผู้ป่วยที่ถูกปฏิเสธ (OP-04 -> OP-11, NFR-05) — ต้องรู้ทั้งผู้ใช้และ HN;
+ *  ความล้มเหลวของการบันทึกต้องไม่ทำให้การปฏิเสธเปลี่ยนผล จึงกลืน error ไว้ (แค่ log ฝั่งเซิร์ฟเวอร์) */
+export async function logPatientAccessDenied(userId: string, patientHN: string, reason: string): Promise<void> {
+  try {
+    await createAuditLogEntry({
+      patientHN,
+      accessedByUserId: userId,
+      result: "denied",
+      reason,
+    });
+  } catch (error) {
+    console.error("บันทึก audit log (denied) ไม่สำเร็จ:", error);
+  }
+}
