@@ -32,7 +32,7 @@ import {
   startProviderLogin,
   completeProviderLogin,
 } from "./services/providerIdLogin.service";
-import { loginWithHosxp } from "./services/hosxpLogin.service";
+import { loginWithHosxp, HosxpUnavailableError } from "./services/hosxpLogin.service";
 import { ProviderError } from "./services/providerId.service";
 import {
   getSettingsView,
@@ -45,6 +45,17 @@ import { logPatientAccessSuccess } from "./services/patientAccessControl.service
 const app = express();
 const port = process.env.PORT ?? 8080;
 app.use(express.json());
+
+/**
+ * ตอบ 500 ด้วยข้อความกลาง — รายละเอียดจริง (ข้อความจาก DB/driver/Firebase ซึ่งอาจมีชื่อ host, user,
+ * โครงสร้างตาราง) บันทึกไว้ที่ log ฝั่งเซิร์ฟเวอร์เท่านั้น ไม่ส่งให้ client
+ * ข้อความที่ตั้งใจให้ผู้ใช้เห็น (validation/auth/สถานะ 4xx, HOSXP ใช้ไม่ได้ NFR-08) ต้องจัดการเป็น error
+ * ชนิดเฉพาะก่อนถึงตรงนี้
+ */
+function internalError(res: express.Response, error: unknown): void {
+  console.error("internal error:", error instanceof Error ? (error.stack ?? error.message) : error);
+  res.status(500).json({ status: "error", message: "เกิดข้อผิดพลาดภายในระบบ กรุณาลองใหม่อีกครั้ง หรือติดต่อผู้ดูแลระบบ" });
+}
 
 // อนุญาตให้ prototype (static server คนละ origin) เรียก endpoint เหล่านี้ได้ระหว่างพัฒนา
 // Authorization ต้องอยู่ใน allow-list ด้วย เพราะ OP-04 ตรวจสอบสิทธิ์ผ่าน Bearer token ในนี้
@@ -71,15 +82,20 @@ app.get("/health", async (_req, res) => {
     hosxpIsSeparate ? hosxpPool.query("SELECT 1") : Promise.resolve(null),
   ]);
   const ok = firestore.status === "fulfilled" && mysql.status === "fulfilled" && hosxp.status === "fulfilled";
-  const reason = (r: PromiseSettledResult<unknown>) =>
-    r.status === "rejected" ? (r.reason instanceof Error ? r.reason.message : String(r.reason)) : undefined;
+  // endpoint นี้เรียกได้โดยไม่ต้อง login — รายละเอียด error (host/user ของฐานข้อมูล) ลง log เท่านั้น ไม่ส่งออก
+  [firestore, mysql, hosxp].forEach((r, i) => {
+    if (r.status === "rejected") {
+      const e = r.reason;
+      console.error(`health check failed (${["firestore", "mysql", "hosxp"][i]}):`, e instanceof Error ? e.message : e);
+    }
+  });
   res.status(ok ? 200 : 500).json({
     status: ok ? "ok" : "error",
     firestore: firestore.status === "fulfilled" ? "connected" : "disconnected",
     mysql: mysql.status === "fulfilled" ? "connected" : "disconnected",
     hosxp: !hosxpIsSeparate ? "same-as-mysql" : hosxp.status === "fulfilled" ? "connected" : "disconnected",
     ...(firestore.status === "fulfilled" ? { ncdGroupCount: firestore.value } : {}),
-    ...(ok ? {} : { message: [reason(firestore), reason(mysql), reason(hosxp)].filter(Boolean).join(" | ") }),
+    ...(ok ? {} : { message: "บางส่วนของระบบเชื่อมต่อไม่ได้ ดูรายละเอียดที่ log ของเซิร์ฟเวอร์" }),
   });
 });
 
@@ -97,10 +113,7 @@ app.get("/patients", requireAuth, async (_req: AuthenticatedRequest, res) => {
     const patients = await listPatientsBasic();
     res.json({ patients });
   } catch (error) {
-    res.status(500).json({
-      status: "error",
-      message: error instanceof Error ? error.message : String(error),
-    });
+    internalError(res, error);
   }
 });
 
@@ -124,7 +137,7 @@ app.get("/ncd-criteria-sets", requireAuth, async (req: AuthenticatedRequest, res
       sets: sets.map((s) => ({ ...s, certifiedByName: s.certifiedByUserId ? names.get(s.certifiedByUserId) ?? null : null })),
     });
   } catch (error) {
-    res.status(500).json({ status: "error", message: error instanceof Error ? error.message : String(error) });
+    internalError(res, error);
   }
 });
 
@@ -154,7 +167,7 @@ app.post("/ncd-criteria-sets/:id/certify", requireAuth, requireAdmin, async (req
     }
     res.json({ status: "ok", message: "รับรองชุดเกณฑ์เรียบร้อยแล้ว" });
   } catch (error) {
-    res.status(500).json({ status: "error", message: error instanceof Error ? error.message : String(error) });
+    internalError(res, error);
   }
 });
 
@@ -171,10 +184,7 @@ app.get("/dashboard/summary", requireAuth, async (req: AuthenticatedRequest, res
   try {
     res.json(await getDashboardSummary(from as string | undefined, to as string | undefined));
   } catch (error) {
-    res.status(500).json({
-      status: "error",
-      message: error instanceof Error ? error.message : String(error),
-    });
+    internalError(res, error);
   }
 });
 
@@ -188,10 +198,7 @@ app.get("/dashboard/activity", requireAuth, async (req: AuthenticatedRequest, re
   try {
     res.json(await getDashboardActivity(from, to));
   } catch (error) {
-    res.status(500).json({
-      status: "error",
-      message: error instanceof Error ? error.message : String(error),
-    });
+    internalError(res, error);
   }
 });
 
@@ -200,10 +207,7 @@ app.get("/dashboard/monthly", requireAuth, async (_req: AuthenticatedRequest, re
   try {
     res.json(await getMonthlyClinicActivity());
   } catch (error) {
-    res.status(500).json({
-      status: "error",
-      message: error instanceof Error ? error.message : String(error),
-    });
+    internalError(res, error);
   }
 });
 
@@ -212,10 +216,7 @@ app.get("/dashboard/chronic-status", requireAuth, async (_req: AuthenticatedRequ
   try {
     res.json(await getChronicStatusSummary());
   } catch (error) {
-    res.status(500).json({
-      status: "error",
-      message: error instanceof Error ? error.message : String(error),
-    });
+    internalError(res, error);
   }
 });
 
@@ -226,7 +227,7 @@ app.get("/patients/:hn/appointments", requireAuth, async (req: AuthenticatedRequ
     await logPatientAccessSuccess(req.userId!, req.params.hn); // NFR-05
     res.json({ appointments });
   } catch (error) {
-    res.status(500).json({ status: "error", message: error instanceof Error ? error.message : String(error) });
+    internalError(res, error);
   }
 });
 
@@ -246,10 +247,7 @@ app.get("/patients/:hn", requireAuth, async (req: AuthenticatedRequest, res) => 
     await logPatientAccessSuccess(req.userId!, req.params.hn);
     res.json(patient);
   } catch (error) {
-    res.status(500).json({
-      status: "error",
-      message: error instanceof Error ? error.message : String(error),
-    });
+    internalError(res, error);
   }
 });
 
@@ -276,10 +274,7 @@ app.get(
       await logPatientAccessSuccess(req.userId!, req.params.hn);
       res.json({ results });
     } catch (error) {
-      res.status(500).json({
-        status: "error",
-        message: error instanceof Error ? error.message : String(error),
-      });
+      internalError(res, error);
     }
   }
 );
@@ -298,10 +293,11 @@ app.get("/patients/:hn/ncd-risk-assessment", requireAuth, async (req: Authentica
     await logPatientAccessSuccess(req.userId!, req.params.hn);
     res.json(result);
   } catch (error) {
-    res.status(error instanceof CriteriaNotCertifiedError ? 409 : 500).json({
-      status: "error",
-      message: error instanceof Error ? error.message : String(error),
-    });
+    if (error instanceof CriteriaNotCertifiedError) {
+      res.status(409).json({ status: "error", message: error.message });
+      return;
+    }
+    internalError(res, error);
   }
 });
 
@@ -315,10 +311,7 @@ app.get("/ncd-groups", async (_req, res) => {
     const groups = await listNcdGroups();
     res.json({ groups });
   } catch (error) {
-    res.status(500).json({
-      status: "error",
-      message: error instanceof Error ? error.message : String(error),
-    });
+    internalError(res, error);
   }
 });
 
@@ -338,10 +331,7 @@ app.get("/clinical-criteria", requireAuth, async (req: AuthenticatedRequest, res
     }
     res.json({ criteria });
   } catch (error) {
-    res.status(500).json({
-      status: "error",
-      message: error instanceof Error ? error.message : String(error),
-    });
+    internalError(res, error);
   }
 });
 
@@ -357,10 +347,7 @@ app.post("/clinical-criteria", requireAuth, async (req: AuthenticatedRequest, re
       res.status(400).json({ status: "error", message: error.message });
       return;
     }
-    res.status(500).json({
-      status: "error",
-      message: error instanceof Error ? error.message : String(error),
-    });
+    internalError(res, error);
   }
 });
 
@@ -380,10 +367,7 @@ app.put("/clinical-criteria/:id", requireAuth, async (req: AuthenticatedRequest,
       });
       return;
     }
-    res.status(500).json({
-      status: "error",
-      message: error instanceof Error ? error.message : String(error),
-    });
+    internalError(res, error);
   }
 });
 
@@ -408,10 +392,7 @@ app.post("/clinical-criteria/:id/review", requireAuth, async (req: Authenticated
       });
       return;
     }
-    res.status(500).json({
-      status: "error",
-      message: error instanceof Error ? error.message : String(error),
-    });
+    internalError(res, error);
   }
 });
 
@@ -429,10 +410,7 @@ app.post("/auth/register", async (req, res) => {
       res.status(400).json({ status: "error", message: error.message });
       return;
     }
-    res.status(500).json({
-      status: "error",
-      message: error instanceof Error ? error.message : String(error),
-    });
+    internalError(res, error);
   }
 });
 
@@ -454,10 +432,7 @@ app.post("/auth/login", async (req, res) => {
       res.status(401).json({ status: "error", message: error.message });
       return;
     }
-    res.status(500).json({
-      status: "error",
-      message: error instanceof Error ? error.message : String(error),
-    });
+    internalError(res, error);
   }
 });
 
@@ -495,7 +470,7 @@ app.post("/auth/providerid/start", async (_req, res) => {
       res.status(400).json({ status: "error", message: error.message });
       return;
     }
-    res.status(500).json({ status: "error", message: error instanceof Error ? error.message : String(error) });
+    internalError(res, error);
   }
 });
 
@@ -521,6 +496,10 @@ app.post("/auth/hosxp/login", async (req, res) => {
   try {
     res.json(await loginWithHosxp(req.body?.username, req.body?.password));
   } catch (error) {
+    if (error instanceof HosxpUnavailableError) {
+      res.status(503).json({ status: "error", message: error.message }); // NFR-08
+      return;
+    }
     if (error instanceof AuthValidationError) {
       res.status(400).json({ status: "error", message: error.message });
       return;
@@ -529,7 +508,7 @@ app.post("/auth/hosxp/login", async (req, res) => {
       res.status(401).json({ status: "error", message: error.message });
       return;
     }
-    res.status(500).json({ status: "error", message: error instanceof Error ? error.message : String(error) });
+    internalError(res, error);
   }
 });
 
@@ -538,7 +517,7 @@ app.get("/admin/settings", requireAuth, requireAdmin, async (_req, res) => {
   try {
     res.json(await getSettingsView());
   } catch (error) {
-    res.status(500).json({ status: "error", message: error instanceof Error ? error.message : String(error) });
+    internalError(res, error);
   }
 });
 
@@ -550,7 +529,7 @@ app.put("/admin/settings", requireAuth, requireAdmin, async (req, res) => {
       res.status(400).json({ status: "error", message: error.message });
       return;
     }
-    res.status(500).json({ status: "error", message: error instanceof Error ? error.message : String(error) });
+    internalError(res, error);
   }
 });
 
@@ -564,10 +543,7 @@ app.get("/admin/accounts/pending", requireAuth, requireAdmin, async (_req, res) 
     const accounts = await listPendingAccounts();
     res.json({ accounts });
   } catch (error) {
-    res.status(500).json({
-      status: "error",
-      message: error instanceof Error ? error.message : String(error),
-    });
+    internalError(res, error);
   }
 });
 
@@ -605,10 +581,7 @@ app.post("/admin/accounts/:userId/decision", requireAuth, requireAdmin, async (r
       });
       return;
     }
-    res.status(500).json({
-      status: "error",
-      message: error instanceof Error ? error.message : String(error),
-    });
+    internalError(res, error);
   }
 });
 

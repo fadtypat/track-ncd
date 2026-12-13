@@ -26,6 +26,9 @@ export interface HosxpLoginResult {
   userRole: User["userRole"];
 }
 
+/** ฐาน HOSXP เชื่อมต่อไม่ได้ (NFR-07/NFR-08) — ข้อความนี้ตั้งใจให้ผู้ใช้เห็น (ไม่มีรายละเอียดภายใน) */
+export class HosxpUnavailableError extends Error {}
+
 const md5 = (s: string) => crypto.createHash("md5").update(s, "utf8").digest("hex");
 
 function safeEqual(a: string, b: string): boolean {
@@ -66,7 +69,7 @@ export async function loginWithHosxp(username: unknown, password: unknown): Prom
     row = await findHosxpUser(loginname);
   } catch (error) {
     console.error("HOSXP connection failed:", error instanceof Error ? error.message : error);
-    throw new Error("เชื่อมต่อฐานข้อมูล HOSXP ไม่ได้ กรุณาลองใหม่ หรือเลือกเข้าสู่ระบบด้วย Provider ID แทน");
+    throw new HosxpUnavailableError("เชื่อมต่อฐานข้อมูล HOSXP ไม่ได้ กรุณาลองใหม่ หรือเลือกเข้าสู่ระบบด้วย Provider ID แทน");
   }
 
   if (!row || !safeEqual(row.passweb, md5(password))) {
