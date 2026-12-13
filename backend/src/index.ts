@@ -63,12 +63,31 @@ function internalError(res: express.Response, error: unknown): void {
   res.status(500).json({ status: "error", message: "เกิดข้อผิดพลาดภายในระบบ กรุณาลองใหม่อีกครั้ง หรือติดต่อผู้ดูแลระบบ" });
 }
 
-// อนุญาตให้ prototype (static server คนละ origin) เรียก endpoint เหล่านี้ได้ระหว่างพัฒนา
-// Authorization ต้องอยู่ใน allow-list ด้วย เพราะ OP-04 ตรวจสอบสิทธิ์ผ่าน Bearer token ในนี้
+// CORS แบบ allow-list (เดิมเปิดทุก origin "*" ซึ่งไม่เหมาะกับข้อมูลผู้ป่วย): ตอบ Access-Control-Allow-Origin เฉพาะ origin ที่
+// อยู่ใน CORS_ALLOWED_ORIGINS (คั่นด้วยจุลภาค; ถ้าไม่ตั้ง ใช้ origin ของ FRONTEND_URL + dev frontend localhost:5173) — origin อื่นไม่ได้ header
+// เบราว์เซอร์จึงบล็อกเอง ส่วนการใช้งานผ่านโดเมนจริงที่ frontend proxy /api มาให้ (same-origin) ไม่ต้องพึ่ง CORS
+// Authorization ต้องอยู่ใน Allow-Headers เพราะ OP-04 ตรวจสอบสิทธิ์ผ่าน Bearer token ในนี้
+const frontendOrigin = (() => {
+  try {
+    return process.env.FRONTEND_URL ? new URL(process.env.FRONTEND_URL).origin : null;
+  } catch {
+    return null;
+  }
+})();
+const allowedOrigins = new Set(
+  (process.env.CORS_ALLOWED_ORIGINS ?? [frontendOrigin, "http://localhost:5173", "http://127.0.0.1:5173"].filter(Boolean).join(","))
+    .split(",")
+    .map((o) => o.trim())
+    .filter(Boolean)
+);
 app.use((req, res, next) => {
-  res.header("Access-Control-Allow-Origin", "*");
-  res.header("Access-Control-Allow-Methods", "GET, POST, PUT");
-  res.header("Access-Control-Allow-Headers", "Content-Type, Authorization");
+  const origin = req.header("Origin");
+  res.header("Vary", "Origin");
+  if (origin && allowedOrigins.has(origin)) {
+    res.header("Access-Control-Allow-Origin", origin);
+    res.header("Access-Control-Allow-Methods", "GET, POST, PUT");
+    res.header("Access-Control-Allow-Headers", "Content-Type, Authorization");
+  }
   if (req.method === "OPTIONS") {
     res.sendStatus(204);
     return;
