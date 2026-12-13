@@ -6,7 +6,7 @@ Backlog รวมรายการความต้องการเชิง
 
 ## เกณฑ์สถานะและหลักฐาน
 
-- **Done**: เคยรันทดสอบกับระบบจริงแล้วผ่าน และไม่มีช่องว่างที่ทราบ
+- **Done**: เคยรันทดสอบกับระบบจริงแล้วผ่าน (หรือผู้ใช้ยืนยันแล้ว) และไม่มีช่องว่างที่ทราบ
 - **In Progress**: มีโค้ดรองรับแล้ว แต่ยังมีช่องว่างที่ทราบ หรือยังไม่ได้ทดสอบกับระบบจริง
 - **Backlog**: ยังไม่ได้ทำ (ปัจจุบันไม่มีรายการ)
 
@@ -14,15 +14,12 @@ Backlog รวมรายการความต้องการเชิง
 
 | รหัส | เหตุผลที่ยังไม่เป็น Done |
 | --- | --- |
-| FR-02 / NFR-01 | ฐาน HOSXP แยกยังไม่ทำงาน: ชื่อตัวแปรใน `.env` ไม่ตรงกับที่โค้ดอ่าน และเซิร์ฟเวอร์ปฏิเสธ user ที่ตั้งไว้ ระบบอ่านจากฐาน `trackncd` ด้วย user `root` จึงยืนยันแบบ read-only ระดับฐานข้อมูลไม่ได้ (โค้ดฝั่ง HOSXP มีแต่ SELECT) |
-| FR-13 | มี 3 แท็บให้เลือก แต่แท็บตั้งต้นเป็น email ซึ่งเป็นช่องทางเสริม |
-| FR-14 | มีโค้ดแสดง "ไม่พบผู้ป่วย" และให้ค้นหาใหม่ แต่ยังไม่ได้ทดสอบกับระบบจริง |
+| FR-02 / NFR-01 | ผู้ใช้ตัดสินใจ (2026-12-13) คงใช้ฐาน `trackncd` ในเครื่องไปก่อน ยังไม่เชื่อมต่อ HOSXP จริง จึงยังยืนยันแบบ read-only ระดับฐานข้อมูลไม่ได้ (ระบบอ่านด้วย user `root`; โค้ดฝั่ง HOSXP มีแต่ SELECT) เมื่อจะเชื่อมต่อ HOSXP จริงต้องแก้ชื่อตัวแปร `.env` เป็น `HOSXP_MYSQL_*` และใช้ user ที่มีสิทธิ์ SELECT อย่างเดียว |
+| FR-13 | เปลี่ยนแท็บตั้งต้นเป็น Provider ID แล้ว (2026-12-13) ตรวจด้วย typecheck เท่านั้น ยังไม่ได้เปิดหน้า login ดูจริง |
+| FR-08 / FR-09 / FR-15 | spec แก้แล้ว (2026-12-13) ให้ใช้ชุดเกณฑ์ ncd_* ชุดเดียว หน้าผู้ป่วยซ่อนแผงรายครั้งแล้ว แต่การแก้อยู่ใน PR ที่ยังไม่ merge และเอกสารแผน phase 4/5 ยังไม่ปรับตาม |
 | FR-17 / FR-18 / FR-19 / FR-20 | มีโค้ดและหน้าจอ แต่ยังไม่ได้ทดสอบสมัคร/อนุมัติ/สิทธิ์ admin กับระบบจริงในรอบนี้ |
-| NFR-03 | ยังไม่ได้วัดเวลาตอบสนอง ค่า timeout ของ query ทั่วไป (30 วินาที) ต่างจากที่ api-spec ระบุ (5 วินาที) |
-| NFR-04 | การรับรองเกณฑ์มีกลไกครบ แต่ชุดเกณฑ์ที่รับรองอยู่ชื่อ "ฉบับร่าง" ยังไม่ยืนยันว่าผ่านทีมแพทย์จริง |
-| NFR-05 | บันทึก audit ครบสำหรับ route ที่ผูกกับ HN แต่ `/patients` และ `/dashboard/*` ยังไม่บันทึก และฝั่งถูกปฏิเสธยังไม่ได้ทดสอบกับบัญชีจริง |
+| NFR-05 | บันทึก audit ครบทุก route แล้ว (route ผูก HN รายตัว + รายชื่อผู้ป่วย/dashboard เป็น 1 รายการต่อการเรียก โดย HN เป็นค่าว่าง ตามที่ผู้ใช้ตัดสินใจ 2026-12-13) แต่เอกสาร (db-spec/api-spec/NFR-05) ยังไม่ได้ปรับตาม และฝั่งถูกปฏิเสธยังไม่ได้ทดสอบกับบัญชีจริง |
 | NFR-06 / NFR-07 / NFR-09 | มีโค้ดรองรับ (การยืนยันตัวตนกับระบบภายนอก, login HOSXP เมื่อ Provider ID ล่ม, นโยบายรหัสผ่านและล็อกบัญชี) แต่ยังไม่ได้ทดสอบสถานการณ์ล้มเหลวกับระบบจริง |
-| NFR-08 | โค้ดตอบ 503 พร้อมข้อความเมื่อ HOSXP ใช้ไม่ได้ แต่ยังไม่ได้ทดสอบกับ HOSXP ที่ล่มจริง |
 
 ## ระดับความสำคัญ: สูง (MVP)
 
@@ -35,22 +32,21 @@ Backlog รวมรายการความต้องการเชิง
 | FR-05  | แสดง 5 visit ล่าสุดที่มีผล lab                                               | [[20260822-01-ncd-visit-history-complication-risk-hosxp#ความต้องการเชิงฟังก์ชัน (Functional Requirements)\|FR-05]]               | Done |
 | FR-06  | แสดงรายละเอียดผล lab ของแต่ละ visit                                          | [[20260822-01-ncd-visit-history-complication-risk-hosxp#ความต้องการเชิงฟังก์ชัน (Functional Requirements)\|FR-06]]               | Done |
 | FR-07  | กำหนดกลุ่มโรค NCDs (6 กลุ่ม พร้อมรหัส ICD-10) และเกณฑ์ค่า lab สำหรับตรวจจับความเสี่ยงโรคแทรกซ้อน | [[20260822-01-ncd-visit-history-complication-risk-hosxp#ความต้องการเชิงฟังก์ชัน (Functional Requirements)\|FR-07]] / [[20260822-01-ncd-visit-history-complication-risk-hosxp#กลุ่มโรค NCDs และรหัส ICD-10 (รายละเอียดประกอบ FR-07)\|ตาราง ICD-10]] | Done |
-| FR-08  | วิเคราะห์ความเสี่ยงโรคแทรกซ้อนแบบ rule-based                                 | [[20260822-01-ncd-visit-history-complication-risk-hosxp#ความต้องการเชิงฟังก์ชัน (Functional Requirements)\|FR-08]]               | Done |
-| FR-09  | แสดงผลการแจ้งเตือน/flag ความเสี่ยงโรคแทรกซ้อน                                | [[20260822-01-ncd-visit-history-complication-risk-hosxp#ความต้องการเชิงฟังก์ชัน (Functional Requirements)\|FR-09]]               | Done |
+| FR-08  | วิเคราะห์ความเสี่ยงโรคแทรกซ้อนแบบ rule-based                                 | [[20260822-01-ncd-visit-history-complication-risk-hosxp#ความต้องการเชิงฟังก์ชัน (Functional Requirements)\|FR-08]]               | In Progress |
+| FR-09  | แสดงผลการแจ้งเตือน/flag ความเสี่ยงโรคแทรกซ้อน                                | [[20260822-01-ncd-visit-history-complication-risk-hosxp#ความต้องการเชิงฟังก์ชัน (Functional Requirements)\|FR-09]]               | In Progress |
 | NFR-01 | Security: เชื่อมต่อ HOSXP แบบ read-only เท่านั้น                             | [[20260822-01-ncd-visit-history-complication-risk-hosxp#ความต้องการที่ไม่ใช่เชิงฟังก์ชัน (Non-Functional Requirements)\|NFR-01]] | In Progress |
 | NFR-02 | Security/Privacy: จำกัดสิทธิ์การเข้าถึงข้อมูลผู้ป่วยเฉพาะบัญชีที่อนุมัติแล้วและมีบทบาทแพทย์/พยาบาลหรือผู้ดูแลระบบ (ผ่อนคลายจากระดับรายบุคคลผู้ป่วยเป็นระดับรายบทบาทผู้ใช้เมื่อ 2026-09-13; ฟีเจอร์มอบ/เพิกถอนสิทธิ์รายผู้ป่วย PatientAccessGrant/OP-12–14 ถูกถอดออกถาวรเมื่อ 2026-12-10) | [[20260822-01-ncd-visit-history-complication-risk-hosxp#ความต้องการที่ไม่ใช่เชิงฟังก์ชัน (Non-Functional Requirements)\|NFR-02]] | Done |
-| NFR-03 | Performance: แสดงผลรวดเร็วเพียงพอต่อ workflow ตรวจผู้ป่วย                    | [[20260822-01-ncd-visit-history-complication-risk-hosxp#ความต้องการที่ไม่ใช่เชิงฟังก์ชัน (Non-Functional Requirements)\|NFR-03]] | In Progress |
-| NFR-04 | Reliability/Data Accuracy: เกณฑ์คลินิกต้องผ่านการรับรองจากบุคลากรทางการแพทย์ | [[20260822-01-ncd-visit-history-complication-risk-hosxp#ความต้องการที่ไม่ใช่เชิงฟังก์ชัน (Non-Functional Requirements)\|NFR-04]] | In Progress |
+| NFR-03 | Performance: แสดงผลรวดเร็วเพียงพอต่อ workflow ตรวจผู้ป่วย                    | [[20260822-01-ncd-visit-history-complication-risk-hosxp#ความต้องการที่ไม่ใช่เชิงฟังก์ชัน (Non-Functional Requirements)\|NFR-03]] | Done |
+| NFR-04 | Reliability/Data Accuracy: เกณฑ์คลินิกต้องผ่านการรับรองจากบุคลากรทางการแพทย์ | [[20260822-01-ncd-visit-history-complication-risk-hosxp#ความต้องการที่ไม่ใช่เชิงฟังก์ชัน (Non-Functional Requirements)\|NFR-04]] | Done |
 | NFR-05 | Auditability: บันทึก log การเข้าถึงข้อมูลผู้ป่วย                             | [[20260822-01-ncd-visit-history-complication-risk-hosxp#ความต้องการที่ไม่ใช่เชิงฟังก์ชัน (Non-Functional Requirements)\|NFR-05]] | In Progress |
 | FR-11  | เข้าสู่ระบบด้วย Provider ID ของกระทรวงสาธารณสุข                              | [[20260822-01-ncd-visit-history-complication-risk-hosxp#ความต้องการเชิงฟังก์ชัน (Functional Requirements)\|FR-11]]               | Done |
 | FR-12  | เข้าสู่ระบบด้วย username/password ของ HOSXP (read-only)                      | [[20260822-01-ncd-visit-history-complication-risk-hosxp#ความต้องการเชิงฟังก์ชัน (Functional Requirements)\|FR-12]]               | Done |
 | FR-13  | เลือกวิธีเข้าสู่ระบบได้อย่างเท่าเทียมทุกครั้ง (Provider ID หรือ HOSXP)        | [[20260822-01-ncd-visit-history-complication-risk-hosxp#ความต้องการเชิงฟังก์ชัน (Functional Requirements)\|FR-13]]               | In Progress |
 | NFR-06 | Security: ช่องทางยืนยันตัวตนกับระบบภายนอกของกระทรวงสาธารณสุขต้องปลอดภัย       | [[20260822-01-ncd-visit-history-complication-risk-hosxp#ความต้องการที่ไม่ใช่เชิงฟังก์ชัน (Non-Functional Requirements)\|NFR-06]] | In Progress |
 | NFR-07 | Availability: login ด้วย HOSXP ยังใช้งานได้แม้ระบบ Provider ID ล่ม            | [[20260822-01-ncd-visit-history-complication-risk-hosxp#ความต้องการที่ไม่ใช่เชิงฟังก์ชัน (Non-Functional Requirements)\|NFR-07]] | In Progress |
-| FR-14  | แจ้งเตือนเมื่อไม่พบข้อมูลผู้ป่วยจาก HN พร้อมให้กรอก/ค้นหาใหม่ได้ทันที (ไม่ reload ทั้งหน้า) | [[20260822-01-ncd-visit-history-complication-risk-hosxp#ความต้องการเชิงฟังก์ชัน (Functional Requirements)\|FR-14]]               | In Progress |
-| FR-15  | แจ้งสถานะ "ข้อมูลไม่เพียงพอ" เมื่อผล lab ขาดค่าที่จำเป็นต่อบางเกณฑ์วิเคราะห์  | [[20260822-01-ncd-visit-history-complication-risk-hosxp#ความต้องการเชิงฟังก์ชัน (Functional Requirements)\|FR-15]]               | Done |
-| NFR-08 | Availability/Reliability: แจ้งเตือนเมื่อฐานข้อมูล HOSXP เชื่อมต่อไม่ได้/down  | [[20260822-01-ncd-visit-history-complication-risk-hosxp#ความต้องการที่ไม่ใช่เชิงฟังก์ชัน (Non-Functional Requirements)\|NFR-08]] | In Progress |
-
+| FR-14  | แจ้งเตือนเมื่อไม่พบข้อมูลผู้ป่วยจาก HN พร้อมให้กรอก/ค้นหาใหม่ได้ทันที (ไม่ reload ทั้งหน้า) | [[20260822-01-ncd-visit-history-complication-risk-hosxp#ความต้องการเชิงฟังก์ชัน (Functional Requirements)\|FR-14]]               | Done |
+| FR-15  | แจ้งสถานะ "ข้อมูลไม่เพียงพอ" เมื่อผล lab ขาดค่าที่จำเป็นต่อบางเกณฑ์วิเคราะห์  | [[20260822-01-ncd-visit-history-complication-risk-hosxp#ความต้องการเชิงฟังก์ชัน (Functional Requirements)\|FR-15]]               | In Progress |
+| NFR-08 | Availability/Reliability: แจ้งเตือนเมื่อฐานข้อมูล HOSXP เชื่อมต่อไม่ได้/down  | [[20260822-01-ncd-visit-history-complication-risk-hosxp#ความต้องการที่ไม่ใช่เชิงฟังก์ชัน (Non-Functional Requirements)\|NFR-08]] | Done |
 ## ระดับความสำคัญ: กลาง
 
 | รหัส | หัวข้อ | เอกสารอ้างอิง | สถานะ |

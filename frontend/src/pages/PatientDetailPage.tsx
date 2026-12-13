@@ -7,7 +7,6 @@ import { HnLookup } from "../components/HnLookup";
 import { ScreeningPanel } from "../components/ScreeningPanel";
 import { LEVEL_BG, LEVEL_LABEL, NcdRiskPanel } from "../components/NcdRiskPanel";
 import { Sparkline } from "../components/Sparkline";
-import { VisitRiskPanel } from "../components/VisitRiskPanel";
 import { matchNcdGroups } from "../lib/icd10";
 import { buildLabTrendRows, trendArrow } from "../lib/labTrend";
 import { formatThaiDate } from "../lib/formatThaiDate";
@@ -486,7 +485,8 @@ export function PatientDetailPage() {
         )}
       </div>
 
-      {auth && activeVisit && <VisitRiskPanel hn={patient.hn} vn={activeVisit.vn} token={auth.idToken} ncdGroups={ncdGroups} />}
+      {/* ซ่อนแผงความเสี่ยงรายครั้งที่มา (VisitRiskPanel, เกณฑ์ clinical_criteria) ตามที่ผู้ใช้ตัดสินใจ 2026-12-13:
+          หน้าผู้ป่วยใช้ผลประเมินจากชุดเกณฑ์ ncd_* (NcdRiskPanel) เท่านั้น — คอมโพเนนต์และ API ยังอยู่ ใส่กลับได้ */}
 
       <div className="card" style={{ marginBottom: "var(--sp-5)" }}>
         <h2 className="text-h1">ผลการตรวจทางห้องปฏิบัติการ (5 ครั้งล่าสุดที่มีการตรวจ)</h2>

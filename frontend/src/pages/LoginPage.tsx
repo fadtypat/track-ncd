@@ -10,7 +10,7 @@ type LoginTab = "provider" | "hosxp" | "email";
  * "ตั้งค่าระบบ" แล้ว — ถ้ายังไม่เปิดจะแสดงข้อความ "ยังไม่เปิดให้บริการ"; แท็บ HosXP (OP-03) ใช้งานได้จริง; Email/Password (ฟีเจอร์ 8) ใช้ได้ตามปกติ
  */
 export function LoginPage() {
-  const [tab, setTab] = useState<LoginTab>("email");
+  const [tab, setTab] = useState<LoginTab>("provider");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);

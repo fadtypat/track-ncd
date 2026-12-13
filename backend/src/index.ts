@@ -40,7 +40,7 @@ import {
   ValidationError as SettingsValidationError,
 } from "./services/settingsManagement.service";
 import { requireAuth, requireAdmin, AuthenticatedRequest } from "./middleware/auth";
-import { logPatientAccessSuccess } from "./services/patientAccessControl.service";
+import { logPatientAccessSuccess, logAggregateAccessSuccess } from "./services/patientAccessControl.service";
 
 const app = express();
 const port = process.env.PORT ?? 8080;
@@ -133,9 +133,10 @@ app.get("/health", async (_req, res) => {
  * ผู้ป่วยทุกคนในระบบเมื่อ login แล้ว (ตั้งใจตามนโยบายใหม่ — NFR-02 ผ่อนคลายเป็นระดับรายบทบาทผู้ใช้
  * เมื่อ 2026-09-13 ดู patientAccessControl.service.ts)
  */
-app.get("/patients", requireAuth, async (_req: AuthenticatedRequest, res) => {
+app.get("/patients", requireAuth, async (req: AuthenticatedRequest, res) => {
   try {
     const patients = await listPatientsBasic();
+    await logAggregateAccessSuccess(req.userId!, "patient_list"); // NFR-05: 1 รายการต่อ 1 การเรียก
     res.json({ patients });
   } catch (error) {
     internalError(res, error);
@@ -207,7 +208,9 @@ app.get("/dashboard/summary", requireAuth, async (req: AuthenticatedRequest, res
     return;
   }
   try {
-    res.json(await getDashboardSummary(from as string | undefined, to as string | undefined));
+    const summary = await getDashboardSummary(from as string | undefined, to as string | undefined);
+    await logAggregateAccessSuccess(req.userId!, "dashboard");
+    res.json(summary);
   } catch (error) {
     internalError(res, error);
   }
@@ -221,25 +224,31 @@ app.get("/dashboard/activity", requireAuth, async (req: AuthenticatedRequest, re
     return;
   }
   try {
-    res.json(await getDashboardActivity(from, to));
+    const activity = await getDashboardActivity(from, to);
+    await logAggregateAccessSuccess(req.userId!, "dashboard");
+    res.json(activity);
   } catch (error) {
     internalError(res, error);
   }
 });
 
 /** จำนวนผู้ป่วย/ครั้งรายเดือนของห้องตรวจโรคไม่ติดต่อเรื้อรัง ทุกเดือนจนถึงปัจจุบัน (ไม่ขึ้นกับช่วงวันที่ — เดือนที่ผ่านแล้วถูก cache) */
-app.get("/dashboard/monthly", requireAuth, async (_req: AuthenticatedRequest, res) => {
+app.get("/dashboard/monthly", requireAuth, async (req: AuthenticatedRequest, res) => {
   try {
-    res.json(await getMonthlyClinicActivity());
+    const monthly = await getMonthlyClinicActivity();
+    await logAggregateAccessSuccess(req.userId!, "dashboard");
+    res.json(monthly);
   } catch (error) {
     internalError(res, error);
   }
 });
 
 /** ผู้ป่วยโรคเรื้อรังทั้งหมดแยกตามโรคและสถานะการรักษา (ไม่ขึ้นกับช่วงวันที่) */
-app.get("/dashboard/chronic-status", requireAuth, async (_req: AuthenticatedRequest, res) => {
+app.get("/dashboard/chronic-status", requireAuth, async (req: AuthenticatedRequest, res) => {
   try {
-    res.json(await getChronicStatusSummary());
+    const chronic = await getChronicStatusSummary();
+    await logAggregateAccessSuccess(req.userId!, "dashboard");
+    res.json(chronic);
   } catch (error) {
     internalError(res, error);
   }
