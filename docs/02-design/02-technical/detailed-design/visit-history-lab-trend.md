@@ -24,6 +24,13 @@
 > (จาก 1-2 เป็น 1-4 รายการ) ชื่อไฟล์ (slug `visit-history-lab-trend`) คงเดิมเพราะไม่มีตัวเลขจำนวน
 > และต้องตรงกับไฟล์ test case ของฟีเจอร์เดียวกัน
 
+> **แก้ไขเมื่อ 2026-12-13 (ไม่มีแผงความเสี่ยงรายครั้ง)**: ตาม
+> [[../../feature-list#3. ประวัติการรักษาและผลแล็บ 5 visit ล่าสุด|feature-list.md § ฟีเจอร์ 3]] และ
+> [[../api-spec#OP-07 ประเมินความเสี่ยงโรคแทรกซ้อนระดับผู้ป่วย|api-spec.md § OP-07]] ที่เปลี่ยนเป็นประเมินระดับผู้ป่วย
+> (รับ HN อย่างเดียว): รายการ visit และผล lab ของฟีเจอร์นี้ใช้**ดูแนวโน้มเท่านั้น** — **ไม่มีแผงความเสี่ยง/ผลวิเคราะห์
+> แนบต่อ visit** และ OP-07 **ไม่ใช้ผลของ OP-06 เป็น input** (ไม่มีรหัส visit; ผลประเมินเป็นผลเดียวระดับผู้ป่วย —
+> ดู [[complication-risk-analysis]]) กฎเรียง/กรอง/เลือก 5 รายการของ OP-06 ไม่เปลี่ยน
+
 ## 1. Sequence Diagram
 
 Precondition: [[connect-identify-patient-hosxp|OP-05 สำเร็จแล้ว]] (พบผู้ป่วยและแสดงข้อมูลพื้นฐานแล้ว)
@@ -48,7 +55,7 @@ sequenceDiagram
             GW->>HOSXP: อ่าน LabResult ของ 5 Visit ที่เลือก แบบ read-only (FR-06)
             HOSXP-->>GW: รายละเอียดผล lab ของแต่ละ visit
             GW-->>Client: 5 visit ล่าสุด + รายละเอียดผล lab (NFR-03)
-            Client-->>User: แสดงประวัติ 5 visit + ผล lab เพื่อเปรียบเทียบแนวโน้ม<br/>(ต่อเนื่องไปยัง OP-07 ดู [[complication-risk-analysis]])
+            Client-->>User: แสดงประวัติ 5 visit + ผล lab เพื่อเปรียบเทียบแนวโน้มเท่านั้น<br/>(ไม่มีแผงความเสี่ยงรายครั้ง — ผลประเมินระดับผู้ป่วยแสดงแยกจาก OP-07 ดู [[complication-risk-analysis]])
         else มี Visit ที่ผ่านกรอง 1-4 รายการ
             GW->>HOSXP: อ่าน LabResult ของ visit ที่มีจริง แบบ read-only
             HOSXP-->>GW: รายละเอียดผล lab
@@ -83,8 +90,8 @@ stateDiagram-v2
     กรองและเลือก --> แสดงเท่าที่มี : ผ่านกรอง 1-4 รายการ (FR-05 AC-2)
     กรองและเลือก --> ไม่มีประวัติที่มีผลlab : ผ่านกรอง 0 รายการ (FR-05 AC-3)
     เชื่อมต่อไม่สำเร็จ --> [*]
-    แสดงครบ5รายการ --> [*] : ต่อเนื่องไปยัง OP-07
-    แสดงเท่าที่มี --> [*] : ต่อเนื่องไปยัง OP-07
+    แสดงครบ5รายการ --> [*]
+    แสดงเท่าที่มี --> [*]
     ไม่มีประวัติที่มีผลlab --> [*]
 ```
 
@@ -106,5 +113,5 @@ stateDiagram-v2
 - [[../../user-journey#Journey 1: แพทย์/พยาบาลดูประวัติการรักษาและผลวิเคราะห์ความเสี่ยงระหว่างตรวจผู้ป่วย NCD|user-journey.md § Journey 1]]
 - [[../../../03-testing/01-test-plan/test-cases/visit-history-lab-trend|test-cases/visit-history-lab-trend.md]]
 - [[connect-identify-patient-hosxp]] — precondition ของฟีเจอร์นี้ (ฟีเจอร์ 1)
-- [[complication-risk-analysis]] — ใช้ผล lab จากฟีเจอร์นี้เป็น input (ฟีเจอร์ 5)
+- [[complication-risk-analysis]] — ฟีเจอร์ 5 ประเมินความเสี่ยงระดับผู้ป่วย (OP-07) แยกจากฟีเจอร์นี้ ไม่ใช้ผล OP-06 เป็น input (แก้ไข 2026-12-13)
 - [[../technology-stack]] — ผลการตัดสินใจ technology stack ที่เอกสารนี้อ้างอิงชื่อ stack จริง (driver `mysql2`, timeout/retry)

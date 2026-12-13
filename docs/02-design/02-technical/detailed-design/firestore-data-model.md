@@ -52,6 +52,13 @@ design ต่อฟีเจอร์เดียวแบบไฟล์อื�
 > (ข้อมูลเดิมที่อาจค้างอยู่ใน collection นี้บน Firestore จริง/index/security rules เป็นเรื่องของ implementation
 > ไม่ถูกลบโดยเอกสารนี้)
 
+> **หมายเหตุ (เพิ่มเมื่อ 2026-12-13 — ยังไม่ได้ออกแบบ)**: [[../db-spec#2.7 NcdCriteriaSet (ชุดเกณฑ์ ncd_*)|db-spec.md § 2.7 NcdCriteriaSet]]
+> เป็น entity ใหม่ที่ระบบนี้เป็นเจ้าของ (ใช้โดย OP-07/OP-20/OP-21 — ดู [[complication-risk-analysis]],
+> [[clinical-risk-criteria]] § 5) แต่**ยังไม่มีการกำหนดโครงสร้าง collection/ส่วนประกอบของชุดในเอกสารนี้** เพราะ
+> การแปลงส่วนประกอบของชุด (ปิงปองจราจร, นิยามโรคแทรกซ้อน, กฎรายระบบ, ระดับผลรวม, เป้าหมายควบคุม, care gap)
+> ว่าจะฝังในเอกสารเดียวหรือแยกชั้นย่อย เป็นจุดตัดสินใจที่ต้องถามผู้ใช้ก่อน — ส่วน `clinicalCriteria` ด้านล่างยังคงเดิม
+> (ไม่ถูกใช้ประเมินในหน้าผู้ป่วยแล้ว แต่ OP-08–OP-10 ยังใช้)
+
 ## 1. โครงสร้าง Collection
 
 ```
@@ -137,8 +144,8 @@ auditLogEntries/{entryId}                   ← top-level, append-only
   denormalize จะทำให้ชื่อ/ข้อมูลเก่าค้าง (stale) เมื่อ HOSXP มีการแก้ไข — สอดคล้องกับที่
   [[../technology-stack#2.9 Caching: ไม่มี caching layer แยก|technology-stack.md § 2.9]] เลือกดึง
   ข้อมูลสดทุกครั้งอยู่แล้ว จึงเก็บเฉพาะ `patientHN` แล้วค่อยไปดึงรายละเอียดจาก HOSXP ตอน query
-- **`RiskAssessmentResult` ไม่มี collection**: [[../db-spec#4.1 RiskAssessmentResult (ผลการวิเคราะห์ความเสี่ยง)|db-spec.md § 4.1]]
-  ยืนยันชัดว่าเป็นผลคำนวณชั่วคราว ไม่ persist — ถ้าในอนาคตมีการเพิ่ม FR ให้เก็บประวัติผลวิเคราะห์
+- **`RiskAssessmentResult` ไม่มี collection**: [[../db-spec#4.1 RiskAssessmentResult (ผลการวิเคราะห์ความเสี่ยงระดับผู้ป่วย)|db-spec.md § 4.1]]
+  ยืนยันชัดว่าเป็นผลระดับผู้ป่วย (แก้ไข 2026-12-13) คำนวณสด ชั่วคราว ไม่ persist — ถ้าในอนาคตมีการเพิ่ม FR ให้เก็บประวัติผลวิเคราะห์
   ย้อนหลัง (ดู [[../db-spec#7. ประเด็นรอตัดสินใจ|db-spec.md § 7]]) ต้องเพิ่ม collection `riskAssessmentResults`
   ที่นี่ในภายหลัง
 - **`ncdGroups`/`clinicalCriteria` แยก collection กัน แม้เป็น lookup ขนาดเล็ก**: เพราะ

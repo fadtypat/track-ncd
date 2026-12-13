@@ -75,7 +75,7 @@ email/password — ยังคงเฉพาะผู้ดูแลระบ�
 | NFR-01 | Security | Security Testing — ตรวจสอบว่าทุก query กับ HOSXP เป็น read-only เท่านั้น (ตรวจสอบระดับ code review/query log เมื่อมีซอร์สโค้ดจริง) |
 | NFR-02 | Security / Privacy | Security Testing (Access Control) — ทดสอบทั้งฝั่ง enforcement (สิทธิ์เข้าถึงข้อมูลผู้ป่วยตามบทบาทผู้ใช้ + สถานะบัญชี — OP-04, *ผ่อนคลายเมื่อ 2026-09-13* เลิกตรวจสอบ PatientAccessGrant รายบุคคลผู้ป่วยแล้ว) (*ถอดแล้ว เมื่อ 2026-12-10*: ฝั่ง provisioning — มอบ/ปรับปรุง/เพิกถอนสิทธิ์รายผู้ป่วย OP-12/OP-13/OP-14 — ถูกถอดออกถาวร ไม่ทดสอบอีก เหลือเฉพาะ enforcement ระดับบทบาท) |
 | NFR-03 | Performance | Performance Testing — วัดเวลาตอบสนองของหน้าจอประวัติ 5 visit ล่าสุด (เกณฑ์ตัวเลขที่ชัดเจนรอกำหนดพร้อม tech stack) |
-| NFR-04 | Reliability / Data Accuracy | Reliability Testing — ตรวจสอบว่าเกณฑ์ที่ยังไม่ผ่านการรับรองไม่ถูกนำไปใช้วิเคราะห์จริง |
+| NFR-04 | Reliability / Data Accuracy | Reliability Testing — ตรวจสอบว่าชุดเกณฑ์ ncd_* ที่ยังไม่ผ่านการรับรองไม่ถูกนำไปใช้วิเคราะห์จริง (*แก้ไขเมื่อ 2026-12-13*: ใช้กับชุด ncd_* ที่ใช้ประเมินหน้าผู้ป่วย) |
 | NFR-05 | Auditability | Audit Log Testing — ตรวจสอบความครบถ้วนของ log การเข้าถึงข้อมูล (ทั้งสำเร็จและถูกปฏิเสธ) |
 | NFR-06 | Security | Security Testing — ตรวจสอบช่องทางเข้ารหัสและนโยบายไม่บันทึก/แคช credential กับ Health ID |
 | NFR-07 | Availability | Availability/Failover Testing — จำลองระบบ Provider ID ล่ม แล้วตรวจสอบว่า login ด้วย HOSXP ยังใช้งานได้ |
@@ -98,7 +98,7 @@ browser/device matrix, test automation framework) ได้ ณ ตอนนี�
 - ต้องมีฐานข้อมูล HOSXP (หรือ instance จำลอง/UAT) ที่มีข้อมูลผู้ป่วย NCDs ตัวอย่างครบทั้ง 6 กลุ่มโรค
   พร้อม visit ที่มีผล lab แนบและไม่มีผล lab แนบ อย่างน้อยเคสละ 1 ราย เพื่อทดสอบ FR-01–FR-06
 - ต้องมี HN ที่ไม่ถูกต้อง/ไม่มีอยู่จริงในฐานข้อมูล HOSXP อย่างน้อย 1 ค่า เพื่อทดสอบ FR-14 และผู้ป่วย
-  อย่างน้อย 1 รายที่มีผล lab ของ visit ล่าสุดขาดค่าที่จำเป็นต่อบางเกณฑ์วิเคราะห์ (เช่น ไม่มีค่า eGFR)
+  อย่างน้อย 1 รายที่มีผล lab ขาดค่าที่จำเป็นต่อบางเกณฑ์วิเคราะห์ (ระดับผู้ป่วย) (เช่น ไม่มีค่า eGFR)
   เพื่อทดสอบ FR-15
 - ต้องมีวิธีจำลองฐานข้อมูล HOSXP เชื่อมต่อไม่ได้ (server down/timeout/network error) เพื่อทดสอบ
   NFR-08 ทั้ง 3 จุด (ดึงข้อมูลผู้ป่วย, ดึงประวัติ/ผลแล็บ, ตรวจสอบ credential login HOSXP) — วิธีจำลอง
@@ -136,8 +136,8 @@ browser/device matrix, test automation framework) ได้ ณ ตอนนี�
 - มีซอร์สโค้ด/ระบบที่ implement ตาม detailed-design ใน `docs/02-design/02-technical/detailed-design/`
   ครบตามฟีเจอร์ที่จะทดสอบในรอบนั้น
 - มี environment ตามที่ระบุใน § Environment พร้อมใช้งาน (เมื่อ technology-stack.md ถูกกำหนดแล้ว)
-- เกณฑ์ทางคลินิก (threshold) ใน FR-07 ผ่านการรับรองจากบุคลากรทางการแพทย์แล้วอย่างน้อย 1 ชุด
-  (ตาม NFR-04) เพื่อใช้เป็น baseline ทดสอบ FR-08/FR-09
+- ชุดเกณฑ์ ncd_* (threshold ตาม FR-07) ผ่านการรับรองจากบุคลากรทางการแพทย์แล้ว (ตาม NFR-04 — หน้าผู้ป่วยใช้
+  ชุด ncd_* ที่รับรองแล้วชุดเดียว ตั้งแต่ 2026-12-13) เพื่อใช้เป็น baseline ทดสอบ FR-08/FR-09
 - Acceptance criteria ที่เกี่ยวข้องใน [[acceptance-criteria]] เขียนเสร็จและได้รับการยืนยันแล้วว่า
   ตรงกับ spec/feature-list/user-journey ปัจจุบัน
 
@@ -177,8 +177,8 @@ browser/device matrix, test automation framework) ได้ ณ ตอนนี�
 | 1 | กรอก/ค้นหา HN เพื่อระบุตัวผู้ป่วยและเชื่อมต่อข้อมูล HOSXP | [[test-cases/connect-identify-patient-hosxp]] | FR-01, FR-02, FR-14, NFR-08 | 7 |
 | 2 | ข้อมูลพื้นฐานผู้ป่วยประกอบการตรวจ | [[test-cases/patient-basic-info]] | FR-10 | 1 |
 | 3 | ประวัติการรักษาและผลแล็บ 5 visit ล่าสุด | [[test-cases/visit-history-lab-trend]] | FR-03, FR-04, FR-05, FR-06, NFR-03, NFR-08* | 7 (+ NFR-08 AC-2*) |
-| 4 | เกณฑ์ทางคลินิกสำหรับตรวจจับความเสี่ยงโรคแทรกซ้อน NCDs | [[test-cases/clinical-risk-criteria]] | FR-07, NFR-04 | 4 |
-| 5 | วิเคราะห์และแจ้งเตือนความเสี่ยงโรคแทรกซ้อนอัตโนมัติ | [[test-cases/complication-risk-analysis]] | FR-08, FR-09, FR-15 | 5 |
+| 4 | เกณฑ์ทางคลินิกสำหรับตรวจจับความเสี่ยงโรคแทรกซ้อน NCDs | [[test-cases/clinical-risk-criteria]] | FR-07, NFR-04 | 5 (*เพิ่มเมื่อ 2026-12-13*: FR-07 AC-3 ชุด ncd_* ชุดเดียวในหน้าผู้ป่วย; test case เพิ่ม TC-04-05) |
+| 5 | วิเคราะห์และแจ้งเตือนความเสี่ยงโรคแทรกซ้อนอัตโนมัติ | [[test-cases/complication-risk-analysis]] | FR-08, FR-09, FR-15 | 6 (*เพิ่มเมื่อ 2026-12-13*: FR-08 AC-2 ไม่มีแผงความเสี่ยง per-visit; test case เพิ่ม TC-05-06) |
 | 6 | ควบคุมสิทธิ์เข้าถึงข้อมูลและบันทึกการตรวจสอบย้อนหลัง | [[test-cases/access-control-audit-log]] | NFR-01, NFR-02, NFR-05 | 5 (NFR-01: 1, NFR-02: AC-1–AC-2 ฝั่ง enforcement, NFR-05: 2) — *ถอดแล้ว เมื่อ 2026-12-10*: NFR-02 AC-3–AC-11 (provisioning OP-12/13/14) และ TC-06-06–TC-06-14 ถูกถอด (เดิม 14) |
 | 7 | เข้าสู่ระบบด้วย Provider ID กระทรวงสาธารณสุขหรือ HOSXP | [[test-cases/login-provider-id-hosxp]] | FR-11, FR-12, FR-13, NFR-06, NFR-07, NFR-08*, (OP-19 ไม่มี FR/NFR) | 18 (+ NFR-08 AC-3*) — *เพิ่มเมื่อ 2026-12-12*: เดิม 8 + FR-11 AC-4 + FR-12 AC-3 + AC ต่ออายุ session (ไม่มี FR/NFR) 8 ข้อ; test case เพิ่ม TC-07-10–TC-07-19 (10 รายการ) |
 | 8 | เข้าสู่ระบบด้วย Email/Password (Self-Registration) และการอนุมัติบัญชีโดยผู้ดูแลระบบ | [[test-cases/login-email-password-self-registration]] | FR-16, FR-17, FR-18, FR-19, NFR-09 | 26 — *เพิ่มเมื่อ 2026-12-12*: เดิม 25 + FR-16 AC-4; test case เพิ่ม TC-08-25–TC-08-29 (5 รายการ; TC-08-26–29 ผูกกับ AC ต่ออายุ session ในฟีเจอร์ 7 ซึ่งนับ AC แล้วที่นั่น) |
@@ -193,6 +193,13 @@ browser/device matrix, test automation framework) ได้ ณ ตอนนี�
 
 *อัปเดตเมื่อ 2026-12-10*: หลังถอดฟีเจอร์จัดการสิทธิ์รายผู้ป่วย เหลือ **66 AC ที่ใช้งานอยู่** (ถอด NFR-02
 AC-3–AC-11 = 9 ข้อ และ FR-20 AC-3 = 1 ข้อ จาก 76 เดิม) ตัวเลขด้านล่างเป็นรายละเอียดก่อนถอด
+
+*อัปเดตเมื่อ 2026-12-13*: spec ปรับให้หน้าผู้ป่วยใช้ชุดเกณฑ์ ncd_* ที่แพทย์รับรองชุดเดียว ประเมินระดับผู้ป่วย
+(ผลประเมินรวม ปิงปองจราจร รายระบบ) ไม่มีแผงความเสี่ยง per-visit และไม่ใช้ clinical_criteria ในหน้าผู้ป่วย (หน้า
+OP-10 ยังอยู่) — ปรับถ้อยคำ AC ของ FR-07/FR-08/FR-09/FR-15/NFR-04 และเพิ่ม AC 2 ข้อ (FR-07 AC-3, FR-08 AC-2)
+รวมเป็น **79 AC ที่ใช้งานอยู่** (ผูกรหัส FR/NFR 71 ข้อ + AC ไม่มี FR/NFR 8 ข้อ) test case เพิ่ม 2 รายการ
+(TC-04-05, TC-05-06) ไม่มี FR/NFR ใหม่ ระดับความสำคัญคงตาม [[backlog]]; NFR-05 และ AC/test case ของ audit log
+ไม่ถูกแก้ไขในรอบนี้
 
 *อัปเดตเมื่อ 2026-12-12*: เพิ่ม AC อีก 11 ข้อจากการต่ออายุ session (OP-19) — FR-11 AC-4, FR-12 AC-3,
 FR-16 AC-4 (login คืน refreshToken) และ AC ต่ออายุ session ที่ไม่มี FR/NFR 8 ข้อ — รวมเป็น **77 AC ที่ใช้งาน
