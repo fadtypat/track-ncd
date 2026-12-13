@@ -14,28 +14,29 @@ export interface HosxpUserRow {
   account_disable: string;
 }
 
+/** เพดานรอผลของการ login (NFR-08: ให้ผู้ใช้รู้เร็วว่า HOSXP ใช้ไม่ได้ จึงสั้นกว่าเพดาน query ทั่วไป) */
 const TIMEOUT_MS = 5000;
-const RETRIES = 2;
 
 class ConnectionTimeout extends Error {}
 
-/** ค้นหา opduser ด้วย loginname — timeout 5 วินาที/retry 2 ครั้ง (technology-stack.md § 2.10) */
+/**
+ * ค้นหา opduser ด้วย loginname — retry 2 ครั้งเมื่อเชื่อมต่อไม่ได้ทำใน hosxpPool แล้ว (config/mysql.ts)
+ * ที่นี่จึงเหลือแค่เพดาน 5 วินาทีของคำขอ login (technology-stack.md § 2.10)
+ */
 export async function findHosxpUser(loginname: string): Promise<HosxpUserRow | null> {
-  let lastError: unknown;
-  for (let attempt = 0; attempt <= RETRIES; attempt++) {
-    try {
-      const query = hosxpPool.query<RowDataPacket[]>(
+  let timer: NodeJS.Timeout | undefined;
+  try {
+    const rows = await Promise.race([
+      hosxpPool.query<RowDataPacket[]>(
         "SELECT loginname, passweb, name, entryposition, groupname, account_disable FROM opduser WHERE loginname = ? LIMIT 1",
         [loginname]
-      );
-      const rows = await Promise.race([
-        query,
-        new Promise<never>((_, reject) => setTimeout(() => reject(new ConnectionTimeout()), TIMEOUT_MS)),
-      ]);
-      return (rows[0][0] as HosxpUserRow | undefined) ?? null;
-    } catch (error) {
-      lastError = error;
-    }
+      ),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new ConnectionTimeout()), TIMEOUT_MS);
+      }),
+    ]);
+    return (rows[0][0] as HosxpUserRow | undefined) ?? null;
+  } finally {
+    if (timer) clearTimeout(timer);
   }
-  throw lastError;
 }

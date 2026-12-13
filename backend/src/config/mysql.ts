@@ -23,6 +23,8 @@ const commonOptions = {
   dateStrings: true,
   timezone: "Z",
   connectionLimit: 10,
+  // NFR-08 / technology-stack.md § 2.10: รอเชื่อมต่อฐานข้อมูลไม่เกิน 5 วินาที (ไม่ให้ค้างจนกว่า OS ตัดเอง)
+  connectTimeout: 5000,
 } as const;
 
 export const mysqlPool = mysql.createPool({
@@ -34,8 +36,7 @@ export const mysqlPool = mysql.createPool({
   ...commonOptions,
 });
 
-/** ฐาน HOSXP (อ่านอย่างเดียว) — แยกจาก mysqlPool เฉพาะเมื่อตั้ง HOSXP_MYSQL_HOST ไม่เช่นนั้นเป็น pool เดียวกัน */
-export const hosxpPool: mysql.Pool = process.env.HOSXP_MYSQL_HOST
+const rawHosxpPool: mysql.Pool = process.env.HOSXP_MYSQL_HOST
   ? mysql.createPool({
       host: process.env.HOSXP_MYSQL_HOST,
       port: Number(process.env.HOSXP_MYSQL_PORT ?? 3306),
@@ -47,4 +48,49 @@ export const hosxpPool: mysql.Pool = process.env.HOSXP_MYSQL_HOST
   : mysqlPool;
 
 /** true เมื่อ HOSXP ถูกตั้งเป็นฐานแยกจากฐานของระบบ (ใช้แสดงในรายงานสุขภาพระบบ) */
-export const hosxpIsSeparate = hosxpPool !== mysqlPool;
+export const hosxpIsSeparate = rawHosxpPool !== mysqlPool;
+
+/**
+ * นโยบาย timeout/retry ของการเรียก HOSXP (NFR-08, technology-stack.md § 2.10: retry 2 ครั้ง):
+ * - retry เฉพาะข้อผิดพลาดด้านการเชื่อมต่อ (เครือข่าย/เชื่อมต่อไม่ได้) ไม่ retry error ของ SQL และไม่ retry เมื่อ
+ *   query รันนานเกินกำหนด (กันยิง query หนักซ้ำ) — ปลอดภัยเพราะ pool นี้ใช้ SELECT เท่านั้น
+ * - query ที่รันเกินเพดานเวลา (ค่าเริ่มต้น 30 วินาที ปรับได้ด้วย HOSXP_QUERY_TIMEOUT_MS) ถูกตัดทิ้งฝั่งแอป เพื่อไม่ให้หน้าจอ
+ *   ค้างไม่รู้จบ — ตั้งสูงกว่า 5 วินาทีของการเชื่อมต่อ เพราะ query สรุป dashboard อาจใช้เวลานานกว่าการเชื่อมต่อ
+ */
+const HOSXP_RETRIES = 2;
+const HOSXP_QUERY_TIMEOUT_MS = Number(process.env.HOSXP_QUERY_TIMEOUT_MS ?? 30000);
+const TRANSIENT_CODES = new Set([
+  "ECONNREFUSED", "ECONNRESET", "ETIMEDOUT", "EHOSTUNREACH", "ENOTFOUND", "EPIPE",
+  "PROTOCOL_CONNECTION_LOST", "PROTOCOL_SEQUENCE_TIMEOUT",
+]);
+
+class HosxpQueryTimeout extends Error {
+  code = "HOSXP_QUERY_TIMEOUT";
+}
+
+const isTransient = (error: unknown): boolean =>
+  typeof error === "object" && error !== null && TRANSIENT_CODES.has((error as { code?: string }).code ?? "");
+
+async function queryWithPolicy(...args: unknown[]): Promise<unknown> {
+  for (let attempt = 0; ; attempt++) {
+    let timer: NodeJS.Timeout | undefined;
+    try {
+      return await Promise.race([
+        (rawHosxpPool.query as (...a: unknown[]) => Promise<unknown>)(...args),
+        new Promise<never>((_, reject) => {
+          timer = setTimeout(() => reject(new HosxpQueryTimeout("HOSXP query timeout")), HOSXP_QUERY_TIMEOUT_MS);
+        }),
+      ]);
+    } catch (error) {
+      if (attempt >= HOSXP_RETRIES || !isTransient(error)) throw error;
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+  }
+}
+
+/** ฐาน HOSXP (อ่านอย่างเดียว) — ใช้ได้เฉพาะ `query` (ผ่านนโยบาย timeout/retry ข้างบน) กับ `end` */
+export const hosxpPool: Pick<mysql.Pool, "query" | "end"> = {
+  query: queryWithPolicy as unknown as mysql.Pool["query"],
+  end: () => rawHosxpPool.end(),
+};
