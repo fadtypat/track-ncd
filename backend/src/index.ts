@@ -222,7 +222,9 @@ app.get("/dashboard/chronic-status", requireAuth, async (_req: AuthenticatedRequ
 /** ประวัติการนัดหมายจริงของผู้ป่วย (oapp) พร้อมสถานะการมาตามนัด — ใหม่สุดก่อน */
 app.get("/patients/:hn/appointments", requireAuth, async (req: AuthenticatedRequest, res) => {
   try {
-    res.json({ appointments: await listPatientAppointments(req.params.hn) });
+    const appointments = await listPatientAppointments(req.params.hn);
+    await logPatientAccessSuccess(req.userId!, req.params.hn); // NFR-05
+    res.json({ appointments });
   } catch (error) {
     res.status(500).json({ status: "error", message: error instanceof Error ? error.message : String(error) });
   }
