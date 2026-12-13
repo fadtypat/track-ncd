@@ -54,11 +54,12 @@ export const hosxpIsSeparate = rawHosxpPool !== mysqlPool;
  * นโยบาย timeout/retry ของการเรียก HOSXP (NFR-08, technology-stack.md § 2.10: retry 2 ครั้ง):
  * - retry เฉพาะข้อผิดพลาดด้านการเชื่อมต่อ (เครือข่าย/เชื่อมต่อไม่ได้) ไม่ retry error ของ SQL และไม่ retry เมื่อ
  *   query รันนานเกินกำหนด (กันยิง query หนักซ้ำ) — ปลอดภัยเพราะ pool นี้ใช้ SELECT เท่านั้น
- * - query ที่รันเกินเพดานเวลา (ค่าเริ่มต้น 30 วินาที ปรับได้ด้วย HOSXP_QUERY_TIMEOUT_MS) ถูกตัดทิ้งฝั่งแอป เพื่อไม่ให้หน้าจอ
- *   ค้างไม่รู้จบ — ตั้งสูงกว่า 5 วินาทีของการเชื่อมต่อ เพราะ query สรุป dashboard อาจใช้เวลานานกว่าการเชื่อมต่อ
+ * - query ที่รันเกินเพดานเวลา 5 วินาที (technology-stack.md § 2.10; ปรับได้ด้วย HOSXP_QUERY_TIMEOUT_MS) ถูกตัดทิ้งฝั่งแอป เพื่อไม่ให้หน้าจอ
+ *   ค้างไม่รู้จบ — วัดแล้ว query ของ dashboard/รายชื่อ/ผู้ป่วยใช้ราว 0.1-0.2 วินาทีบนฐาน trackncd ปัจจุบัน; ถ้าชี้ไปฐาน HOSXP จริงที่ข้อมูลมาก
+ *   แล้ว query สรุปช้ากว่านี้ ให้วัดใหม่และพิจารณาเพิ่มค่านี้
  */
 const HOSXP_RETRIES = 2;
-const HOSXP_QUERY_TIMEOUT_MS = Number(process.env.HOSXP_QUERY_TIMEOUT_MS ?? 30000);
+const HOSXP_QUERY_TIMEOUT_MS = Number(process.env.HOSXP_QUERY_TIMEOUT_MS ?? 5000);
 const TRANSIENT_CODES = new Set([
   "ECONNREFUSED", "ECONNRESET", "ETIMEDOUT", "EHOSTUNREACH", "ENOTFOUND", "EPIPE",
   "PROTOCOL_CONNECTION_LOST", "PROTOCOL_SEQUENCE_TIMEOUT",

@@ -1,4 +1,4 @@
-import { createAuditLogEntry } from "../repositories/auditLogEntries.repository";
+import { createAuditLogEntry, AuditScope } from "../repositories/auditLogEntries.repository";
 
 /**
  * OP-04 ตรวจสอบสิทธิ์การเข้าถึงข้อมูลผู้ป่วย (api-spec.md § OP-04) — ตรวจสอบ token/บัญชี/บทบาทผู้ใช้
@@ -18,6 +18,19 @@ import { createAuditLogEntry } from "../repositories/auditLogEntries.repository"
 export async function logPatientAccessSuccess(userId: string, patientHN: string): Promise<void> {
   await createAuditLogEntry({
     patientHN,
+    scope: "patient",
+    accessedByUserId: userId,
+    result: "success",
+    reason: null,
+  });
+}
+
+/** เรียกหลังดึงข้อมูลที่ไม่ผูกกับผู้ป่วยรายเดียวสำเร็จ (รายชื่อผู้ป่วย/สรุปภาพรวม dashboard) — บันทึก 1 รายการต่อ 1 การเรียก
+ *  โดย patientHN เป็น null (NFR-05: รู้ว่าผู้ใช้ใดเรียกเมื่อใด แต่ไม่ได้ระบุ HN รายตัว) */
+export async function logAggregateAccessSuccess(userId: string, scope: Exclude<AuditScope, "patient">): Promise<void> {
+  await createAuditLogEntry({
+    patientHN: null,
+    scope,
     accessedByUserId: userId,
     result: "success",
     reason: null,
@@ -30,6 +43,7 @@ export async function logPatientAccessDenied(userId: string, patientHN: string, 
   try {
     await createAuditLogEntry({
       patientHN,
+      scope: "patient",
       accessedByUserId: userId,
       result: "denied",
       reason,
