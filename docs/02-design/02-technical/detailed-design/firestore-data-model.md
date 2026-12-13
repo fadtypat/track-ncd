@@ -59,6 +59,22 @@ design ต่อฟีเจอร์เดียวแบบไฟล์อื�
 > ว่าจะฝังในเอกสารเดียวหรือแยกชั้นย่อย เป็นจุดตัดสินใจที่ต้องถามผู้ใช้ก่อน — ส่วน `clinicalCriteria` ด้านล่างยังคงเดิม
 > (ไม่ถูกใช้ประเมินในหน้าผู้ป่วยแล้ว แต่ OP-08–OP-10 ยังใช้)
 
+> **แก้ไขเมื่อ 2026-12-13 รอบที่ 2 (audit log — NFR-05; ไม่มี FR/NFR ใหม่)**: ปรับ `auditLogEntries` ให้ตรง
+> [[../db-spec#2.6 AuditLogEntry (บันทึกการเข้าถึงข้อมูลผู้ป่วย)|db-spec.md § 2.6]] และโค้ดจริง
+> (`backend/src/repositories/auditLogEntries.repository.ts`): (1) `patientHN` เป็น **null ได้**;
+> (2) เพิ่ม field **`scope`** (ชนิดการเข้าถึง: `patient` / `patient_list` / `dashboard`);
+> (3) กฎความสอดคล้อง: `scope = "patient"` ⇔ `patientHN` มีค่า (ชนิดอื่นต้องเป็น null) บันทึก 1 document ต่อ 1 การเรียก;
+> (4) `reason` ไม่อ้าง "สิทธิ์รายผู้ป่วย" (PatientAccessGrant ถอดถาวรแล้ว) — ดู
+> [[access-control-audit-log]] § 1.1/§ 4
+>
+> **แก้ไขเมื่อ 2026-12-13 รอบที่ 3 (ตรงโค้ดจริง — แก้ข้อ (4) ข้างต้นที่ล้ำหน้าโค้ด)**: รายการ `result = denied` มีเฉพาะ
+> `scope = "patient"` (มี `patientHN`) เท่านั้น และ `reason` มีเพียง 2 ค่า: "บัญชีไม่อยู่ในสถานะใช้งานได้ (ถูกระงับหรือรออนุมัติ)" /
+> "ไม่พบบัญชีผู้ใช้" (ตาม [[../api-spec#OP-11 บันทึก audit log การเข้าถึงข้อมูลผู้ป่วย|api-spec.md § OP-11]] /
+> [[../db-spec#2.6 AuditLogEntry (บันทึกการเข้าถึงข้อมูลผู้ป่วย)|db-spec.md § 2.6]]); รายการ `patient_list`/`dashboard` มีเฉพาะ
+> `result = success` (`reason = null`); ยังไม่มีรายการ `denied` ที่มาจากการปฏิเสธเพราะบทบาท และไม่มีรายการเมื่อ session ใช้ไม่ได้/ไม่มี
+> header (ไม่ทราบ `accessedByUserId`) — เป็นข้อสังเกต "ยังไม่ครอบคลุม" ไม่ใช่ข้อกำหนดใหม่
+> *(หมายเหตุ: ถ้อยคำ "scope" ใน document เป็นชื่อ field จริงของโค้ด ส่วนใน db-spec ใช้ชื่อเชิง logical "ชนิดการเข้าถึง")*
+
 ## 1. โครงสร้าง Collection
 
 ```
@@ -109,11 +125,12 @@ ncdGroups/{groupId}                         ← lookup คงที่ 6 รา�
   └── icd10Range: string
 
 auditLogEntries/{entryId}                   ← top-level, append-only
-  ├── patientHN: string
+  ├── scope: "patient" | "patient_list" | "dashboard"   ← เพิ่มเมื่อ 2026-12-13 รอบที่ 2 (= "ชนิดการเข้าถึง" ใน db-spec § 2.6; รายการเก่าที่ไม่มี field นี้ถือเป็น "patient")
+  ├── patientHN: string | null                          ← แก้ไขเมื่อ 2026-12-13 รอบที่ 2: มีค่าเมื่อ scope = "patient"; เป็น null เมื่อ scope = "patient_list"/"dashboard"
   ├── accessedByUserId: string
   ├── accessedAt: timestamp
-  ├── result: "success" | "denied"
-  └── reason: string | null
+  ├── result: "success" | "denied"                      ← แก้ไขเมื่อ 2026-12-13 รอบที่ 3: "denied" มีเฉพาะ scope = "patient"
+  └── reason: string | null                             ← null เมื่อ success; เมื่อ denied = "บัญชีไม่อยู่ในสถานะใช้งานได้ (ถูกระงับหรือรออนุมัติ)" หรือ "ไม่พบบัญชีผู้ใช้"
 ```
 
 | Collection (Firestore) | Entity เชิง logical ใน db-spec.md | Attribute mapping |
@@ -123,7 +140,7 @@ auditLogEntries/{entryId}                   ← top-level, append-only
 | ~~`patientAccessGrants`~~ (**ถอดถาวร 2026-12-10**) | [[../db-spec#2.3 PatientAccessGrant (สิทธิ์การเข้าถึงข้อมูลผู้ป่วย)\|PatientAccessGrant]] (ถอดถาวร) | (ประวัติ) field ตรงตัวทุก attribute |
 | `clinicalCriteria` | [[../db-spec#2.5 ClinicalCriteria (เกณฑ์ทางคลินิก)\|ClinicalCriteria]] | field ตรงตัวทุก attribute |
 | `ncdGroups` | [[../db-spec#2.4 NCDGroup (กลุ่มโรค NCDs)\|NCDGroup]] | field ตรงตัวทุก attribute |
-| `auditLogEntries` | [[../db-spec#2.6 AuditLogEntry (บันทึกการเข้าถึงข้อมูลผู้ป่วย)\|AuditLogEntry]] | field ตรงตัวทุก attribute |
+| `auditLogEntries` | [[../db-spec#2.6 AuditLogEntry (บันทึกการเข้าถึงข้อมูลผู้ป่วย)\|AuditLogEntry]] | field ตรงตัวทุก attribute — "ชนิดการเข้าถึง" = `scope` (รายผู้ป่วย = `patient`, รายชื่อผู้ป่วย = `patient_list`, dashboard = `dashboard`), "HN ผู้ป่วยที่ถูกเข้าถึง" = `patientHN` (nullable), "ผู้ใช้ที่เข้าถึง" = `accessedByUserId`, "เวลาที่เข้าถึง" = `accessedAt`, "ผลลัพธ์" = `result`, "เหตุผล" = `reason` (*แก้ไขเมื่อ 2026-12-13 รอบที่ 2*; รอบที่ 3: `result = denied` เฉพาะ `scope = patient` เหตุผล 2 แบบข้างต้น, `patient_list`/`dashboard` มีเฉพาะ `success`) |
 
 ## 2. เหตุผลออกแบบเฉพาะของ Firestore (NoSQL)
 
@@ -162,7 +179,7 @@ Firestore ไม่ auto-create composite index ให้ ต้องประ�
 |---|---|---|
 | ~~`patientAccessGrants`~~ (**ถอดถาวร 2026-12-10 — ไม่ต้องประกาศ index นี้อีก**) | `granteeUserId` (ASC) + `status` (ASC) | (ประวัติ) ดูสิทธิ์ที่ "มีผลใช้งาน" ของผู้ใช้ปัจจุบัน (หน้าจัดการสิทธิ์เข้าถึงผู้ป่วยของตนเอง — self-service) *(แก้ไขเมื่อ 2026-09-13: เดิม index นี้ระบุว่าใช้โดย [[../api-spec#OP-04 ตรวจสอบสิทธิ์การเข้าถึงข้อมูลผู้ป่วย\|OP-04]] แต่ OP-04 เลิกอ่าน `patientAccessGrants` แล้วตั้งแต่ 2026-09-13 — index นี้ยังคงจำเป็นสำหรับหน้าจัดการสิทธิ์ที่ผู้ใช้ดูรายการสิทธิ์ของตนเอง)* |
 | ~~`patientAccessGrants`~~ (**ถอดถาวร 2026-12-10 — ไม่ต้องประกาศ index นี้อีก**) | `patientHN` (ASC) + `status` (ASC) | (ประวัติ) ตรวจสอบสิทธิ์ซ้ำก่อนสร้างใน [[../api-spec#OP-12 มอบสิทธิ์เข้าถึงข้อมูลผู้ป่วย\|OP-12]] |
-| `auditLogEntries` | `patientHN` (ASC) + `accessedAt` (DESC) | ตรวจสอบย้อนหลังว่าใครเข้าถึงผู้ป่วยรายนี้บ้าง ([[../../../01-requirements/backlog|NFR-05]]) |
+| `auditLogEntries` | `patientHN` (ASC) + `accessedAt` (DESC) | ตรวจสอบย้อนหลังว่าใครเข้าถึงผู้ป่วยรายนี้บ้าง ([[../../../01-requirements/backlog|NFR-05]]) — *หมายเหตุ 2026-12-13 รอบที่ 2*: รายการ `patient_list`/`dashboard` มี `patientHN = null` จึงไม่ปรากฏในการค้นตาม HN (ตั้งใจ — ไม่ผูกผู้ป่วยรายเดียว) แต่ค้นได้ผ่าน index `accessedByUserId` ด้านล่าง; ไม่ต้องเพิ่ม index ใหม่ (รอบที่ 3: รายการ `denied` ทั้งหมดเป็น `patient` จึงค้นตาม HN ได้เสมอ) |
 | `auditLogEntries` | `accessedByUserId` (ASC) + `accessedAt` (DESC) | ตรวจสอบย้อนหลังว่าผู้ใช้รายนี้เข้าถึงผู้ป่วยรายใดบ้าง |
 
 > **หมายเหตุ (เพิ่มเมื่อ 2026-09-11, ฟีเจอร์ 8)**: query ใหม่ของ
