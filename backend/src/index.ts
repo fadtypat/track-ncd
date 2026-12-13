@@ -619,6 +619,11 @@ app.post("/admin/accounts/:userId/decision", requireAuth, requireAdmin, async (r
   }
 });
 
-app.listen(port, () => {
-  console.log(`track-ncd backend listening on port ${port}`);
-});
+// export app ไว้ให้ automated test เรียกผ่าน HTTP ได้โดยไม่เปิดพอร์ตจริง — เปิดพอร์ตเฉพาะเมื่อรันเป็นโปรแกรมหลัก
+export { app };
+
+if (require.main === module) {
+  app.listen(port, () => {
+    console.log(`track-ncd backend listening on port ${port}`);
+  });
+}

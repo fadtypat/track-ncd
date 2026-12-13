@@ -30,8 +30,9 @@ npm start             # รันจาก dist/ ที่ build แล้ว
 npm run seed:ncd-groups  # seed ข้อมูล NCDGroup 6 กลุ่มเข้า Firestore
 ```
 
-ยังไม่มีคำสั่ง lint/test แยกต่างหาก (ยังไม่ได้ตั้งค่า ESLint/test framework ในเฟสแรกนี้ — เฟสถัดไปที่
-เริ่ม implement operation จริงควรกลับมาเพิ่ม)
+automated test (Vitest + supertest, mock Firestore/MySQL ทั้งหมด จึงรันได้โดยไม่ต้องมี `.env`) อยู่ที่
+`backend/tests/` — รันด้วย `npm test` (ปัจจุบันครอบคลุม audit log NFR-05 และการรับรองชุดเกณฑ์ ncd_* NFR-04)
+ยังไม่มีคำสั่ง lint (ยังไม่ได้ตั้งค่า ESLint)
 
 ## ภาพรวมระบบที่กำลังวางแผน
 
