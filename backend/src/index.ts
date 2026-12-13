@@ -2,7 +2,7 @@ import "dotenv/config";
 import express from "express";
 import { countNcdGroups, listNcdGroups } from "./repositories/ncdGroups.repository";
 import { listPatientsBasic, getPatientDetail } from "./repositories/hosxpPatients.repository";
-import { mysqlPool, hosxpPool, hosxpIsSeparate } from "./config/mysql";
+import { mysqlPool, hosxpPool, hosxpIsSeparate, HosxpUnavailableError } from "./config/mysql";
 import { listNcdCriteriaSets, certifyNcdCriteriaSet } from "./repositories/ncdCriteriaSets.repository";
 import { getUser } from "./repositories/users.repository";
 import { getDashboardSummary, isValidDate, listPatientAppointments } from "./repositories/dashboardAppointments.repository";
@@ -32,7 +32,7 @@ import {
   startProviderLogin,
   completeProviderLogin,
 } from "./services/providerIdLogin.service";
-import { loginWithHosxp, HosxpUnavailableError } from "./services/hosxpLogin.service";
+import { loginWithHosxp } from "./services/hosxpLogin.service";
 import { ProviderError } from "./services/providerId.service";
 import {
   getSettingsView,
@@ -53,6 +53,12 @@ app.use(express.json());
  * ชนิดเฉพาะก่อนถึงตรงนี้
  */
 function internalError(res: express.Response, error: unknown): void {
+  if (error instanceof HosxpUnavailableError) {
+    // NFR-08: แจ้งผู้ใช้ว่า HOSXP ใช้ไม่ได้ (ข้อความไม่มีรายละเอียดภายใน) — สาเหตุจริงลง log เท่านั้น
+    console.error("HOSXP unavailable:", error.cause instanceof Error ? error.cause.message : error.cause);
+    res.status(503).json({ status: "error", message: error.message });
+    return;
+  }
   console.error("internal error:", error instanceof Error ? (error.stack ?? error.message) : error);
   res.status(500).json({ status: "error", message: "เกิดข้อผิดพลาดภายในระบบ กรุณาลองใหม่อีกครั้ง หรือติดต่อผู้ดูแลระบบ" });
 }
