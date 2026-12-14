@@ -26,8 +26,8 @@ services:
     environment: &backend-env
       PORT: "8080"
       # ฐานของระบบเอง (ใช้ db ใน stack นี้ หรือเปลี่ยนเป็น MySQL ภายนอกก็ได้)
-      MYSQL_HOST: ${MYSQL_HOST:-db}
-      MYSQL_PORT: ${MYSQL_PORT:-3306}
+      MYSQL_HOST: ${DB_HOST:-db}
+      MYSQL_PORT: ${DB_PORT:-3306}
       MYSQL_USER: ${DB_USER:-trackncd}
       MYSQL_PASSWORD: ${DB_PASSWORD}
       MYSQL_DATABASE: trackncd
