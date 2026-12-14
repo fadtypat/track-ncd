@@ -12,7 +12,7 @@
   <strong>Prototype v1</strong>
   <a href="index.html">← สารบัญทุกหน้าจอ</a>
   <span>หน้านี้: รายละเอียดผู้ป่วย — ไม่พบความเสี่ยง (Journey 1, branch M)</span>
-  <span class="proto-covers">ครอบคลุม: FR-02–FR-09, FR-10, FR-20 (ก), NFR-01, NFR-03, NFR-05, NFR-08</span>
+  <span class="proto-covers">ครอบคลุม: FR-02–FR-09, FR-10, FR-20 (ก), FR-21–FR-23, NFR-01, NFR-03, NFR-05, NFR-08</span>
 </div>
 
 <div class="container">
@@ -68,6 +68,41 @@
     <div id="risk-detail-body"></div>
   </div>
 
+  <div class="card" id="care-gap-card" data-scenario="confirmed">
+    <div class="card-title-row">
+      <h2 class="text-h1" style="margin:0;">ช่องว่างการดูแล (Care gap)</h2>
+      <span class="help-icon" title="เรียกแยกจากผลประเมินความเสี่ยง (OP-22) — แผงใดล้มไม่กระทบอีกแผง">?</span>
+    </div>
+    <p class="section-desc">ประเมินสดจากข้อมูล HosXP (อ่านอย่างเดียว) เทียบนิยามในชุดเกณฑ์ ncd_* ที่แพทย์รับรองแล้วเท่านั้น (FR-21–23, NFR-04) — ตัวอย่างนี้ใช้ข้อมูลสมมติ ไม่ใช่ข้อมูลผู้ป่วยจริง</p>
+    <div id="care-gap-loading" class="care-gap-loading">กำลังประเมิน care gap...</div>
+    <div id="care-gap-error" class="status-banner error show" style="display:none;"></div>
+    <div id="care-gap-body" style="display:none;">
+      <p class="care-gap-summary" id="care-gap-summary"></p>
+      <p class="care-gap-meta" id="care-gap-set"></p>
+      <div id="care-gap-warning" class="care-gap-warning" style="display:none;">
+        ⚠ รายการที่ตัดสินด้วย uPCR ใช้ uPCR แทน UACR (ค่าเทียบ ≥ 150 mg/g ≈ UACR ≥ 30) ซึ่งยังไม่ผ่านการยืนยันจากแพทย์ — ใช้ประกอบการพิจารณาเท่านั้น
+      </div>
+      <div id="care-gap-confirmed" class="care-gap-confirmed" style="display:none;"></div>
+      <div class="table-scroll">
+      <table class="care-gap-table">
+        <thead><tr><th>รายการ</th><th>สถานะ</th><th>เหตุผล</th></tr></thead>
+        <tbody id="care-gap-list"></tbody>
+      </table>
+      </div>
+    </div>
+    <div class="sim-controls">
+      <div class="eyebrow" style="margin-bottom: var(--sp-2);">ปุ่มจำลอง (เฉพาะ prototype)</div>
+      <div class="care-gap-sim">
+        <button type="button" class="btn btn-secondary btn-sm" onclick="cgSimulate('reload')">จำลอง: กำลังโหลดใหม่</button>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="cgSimulate('warning')">ตัวอย่าง: มีป้ายเตือน uPCR</button>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="cgSimulate('confirmed')">ตัวอย่าง: แพทย์ยืนยันค่าเทียบแล้ว</button>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="cgSimulate('hosxp')">จำลอง: HosXP เชื่อมต่อไม่ได้</button>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="cgSimulate('noset')">จำลอง: ไม่มีชุดเกณฑ์ที่รับรอง</button>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="cgSimulate('notfound')">จำลอง: ไม่พบผู้ป่วย</button>
+      </div>
+    </div>
+  </div>
+
   <div id="clinical-data-section">
   <div class="card">
     <h2 class="text-h1">แนวโน้ม 5 visit ล่าสุด</h2>
@@ -118,6 +153,7 @@
 <div class="footer-disclaimer">This is a non-commercial demo prototype — ยังไม่ใช่ระบบที่ใช้งานจริง</div>
 
 <script src="patient-detail.js"></script>
+<script src="care-gap-panel.js"></script>
 
 </body>
 </html>

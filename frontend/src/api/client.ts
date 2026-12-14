@@ -11,6 +11,7 @@ import type {
   LoginResult,
   NcdGroup,
   NcdRiskAssessment,
+  PatientCareGaps,
   PatientBasic,
   PatientDetail,
   PendingAccount,
@@ -126,6 +127,10 @@ export const api = {
 
   getNcdRiskAssessment: (hn: string, token: string) =>
     request<NcdRiskAssessment>(`/patients/${encodeURIComponent(hn)}/ncd-risk-assessment`, {}, token),
+
+  /** OP-22 — เรียกแยกจาก getNcdRiskAssessment (ล้มเหลวได้โดยไม่กระทบผลประเมินความเสี่ยง) */
+  getPatientCareGaps: (hn: string, token: string) =>
+    request<PatientCareGaps>(`/patients/${encodeURIComponent(hn)}/care-gaps`, {}, token),
 
   getDashboardSummary: (token: string, from?: string, to?: string) => {
     const q = new URLSearchParams();

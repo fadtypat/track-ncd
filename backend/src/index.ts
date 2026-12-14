@@ -9,6 +9,7 @@ import { getDashboardSummary, isValidDate, listPatientAppointments } from "./rep
 import { getChronicStatusSummary, getDashboardActivity, getMonthlyClinicActivity } from "./repositories/dashboardActivity.repository";
 import { analyzeVisitComplicationRisk } from "./services/complicationRiskAnalysis.service";
 import { assessPatientByNcdCriteria, CriteriaNotCertifiedError } from "./services/ncdRiskAssessment.service";
+import { assessPatientCareGaps } from "./services/careGapPatient.service";
 import { listCriteria } from "./repositories/clinicalCriteria.repository";
 import {
   upsertCriteria,
@@ -320,6 +321,29 @@ app.get(
 app.get("/patients/:hn/ncd-risk-assessment", requireAuth, async (req: AuthenticatedRequest, res) => {
   try {
     const result = await assessPatientByNcdCriteria(req.params.hn);
+    if (!result) {
+      res.status(404).json({ status: "error", message: `ไม่พบผู้ป่วย HN ${req.params.hn}` });
+      return;
+    }
+    await logPatientAccessSuccess(req.userId!, req.params.hn);
+    res.json(result);
+  } catch (error) {
+    if (error instanceof CriteriaNotCertifiedError) {
+      res.status(409).json({ status: "error", message: error.message });
+      return;
+    }
+    internalError(res, error);
+  }
+});
+
+/**
+ * OP-04 + OP-22 ดูผล care gap ของผู้ป่วย (FR-21–FR-23) — client เรียกแยกหลังแสดงผล OP-07/ncd-risk-assessment แล้ว
+ * จึงล้มเหลวได้โดยไม่กระทบผลประเมินความเสี่ยง; ใช้ชุดเกณฑ์ certified เท่านั้น (NFR-04); คำนวณสด ไม่ persist;
+ * audit 1 รายการต่อ 1 การเรียก (NFR-05) แยกจากรายการของ operation อื่น
+ */
+app.get("/patients/:hn/care-gaps", requireAuth, async (req: AuthenticatedRequest, res) => {
+  try {
+    const result = await assessPatientCareGaps(req.params.hn);
     if (!result) {
       res.status(404).json({ status: "error", message: `ไม่พบผู้ป่วย HN ${req.params.hn}` });
       return;

@@ -369,3 +369,27 @@ export interface ChronicStatusSummary {
   treatingPatients: number;
   diseases: ChronicDiseaseStatus[];
 }
+
+/** OP-22 ผล care gap รายผู้ป่วย (FR-21–FR-23) — คำนวณสดฝั่ง backend ไม่ persist */
+export type CareGapStatus = "gap" | "ok" | "unknown" | "not_applicable";
+
+export interface CareGapItem {
+  code: string;
+  nameTh: string;
+  status: CareGapStatus;
+  reason: string;
+}
+
+export interface PatientCareGaps {
+  hn: string;
+  asOf: string;
+  inPopulation: boolean;
+  items: CareGapItem[];
+  gapCount: number;
+  unknownCount: number;
+  upcrWarning: boolean;
+  upcrWarningText: string | null;
+  upcrConfirmation: { confirmedBy: string; confirmedAt: string; confirmedValue: number } | null;
+  definitionsAvailable: boolean;
+  criteriaSet: { code: string; name: string; certifiedAt: string | null };
+}

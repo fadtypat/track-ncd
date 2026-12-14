@@ -58,6 +58,8 @@ export interface NcdCriteriaSet {
   code: string;
   name: string;
   status: "draft" | "certified";
+  /** เวลาที่รับรอง (ISO) — null เมื่อยังเป็น draft */
+  certifiedAt: string | null;
   careGaps: CareGapDefinition[];
   /** null = ชุดนี้ไม่มีค่านิยาม care gap (ชุดเก่าหรือยังไม่มีตาราง) */
   careGapParams: CareGapParams | null;
@@ -110,7 +112,7 @@ async function loadCareGapParams(setId: number): Promise<CareGapParams | null> {
 export async function loadActiveCriteriaSet(): Promise<NcdCriteriaSet | null> {
   const allowDraft = process.env.NCD_ALLOW_DRAFT_CRITERIA === "true";
   const [setRows] = await mysqlPool.query<RowDataPacket[]>(
-    `SELECT id, code, name, status FROM ncd_criteria_sets
+    `SELECT id, code, name, status, certified_at FROM ncd_criteria_sets
       WHERE status = 'certified' ${allowDraft ? "OR status = 'draft'" : ""}
       ORDER BY (status = 'certified') DESC, id DESC LIMIT 1`
   );
@@ -125,7 +127,7 @@ export async function loadActiveCriteriaSet(): Promise<NcdCriteriaSet | null> {
  */
 export async function loadCriteriaSetByCodeUnchecked(code: string): Promise<NcdCriteriaSet | null> {
   const [setRows] = await mysqlPool.query<RowDataPacket[]>(
-    "SELECT id, code, name, status FROM ncd_criteria_sets WHERE code = ? LIMIT 1",
+    "SELECT id, code, name, status, certified_at FROM ncd_criteria_sets WHERE code = ? LIMIT 1",
     [code]
   );
   return setRows[0] ? loadSetContents(setRows[0]) : null;
@@ -185,6 +187,7 @@ async function loadSetContents(set: RowDataPacket): Promise<NcdCriteriaSet> {
     code: set.code,
     name: set.name,
     status: set.status,
+    certifiedAt: set.certified_at ? (set.certified_at instanceof Date ? set.certified_at.toISOString() : String(set.certified_at)) : null,
     careGapParams,
     careGaps: gapRows.map((g) => ({
       code: g.code,

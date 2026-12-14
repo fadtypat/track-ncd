@@ -580,3 +580,20 @@ h1.text-display, .text-display { font-size: var(--text-display); font-weight: 70
 .index-links a { font-weight: 700; font-size: var(--text-body); }
 .index-links .desc { display: block; color: var(--text-secondary); font-size: var(--text-label); margin-top: 4px; }
 .index-links .codes { display: block; color: var(--text-tertiary); font-size: 0.75rem; margin-top: 4px; }
+
+/* ==========================================================================
+   แผง care gap รายผู้ป่วย (FR-21–FR-23) — ใช้ token เดิมทั้งหมด
+   ========================================================================== */
+.care-gap-summary { font-size: var(--text-body); margin: 0 0 var(--sp-3); }
+.care-gap-meta { color: var(--text-tertiary); font-size: var(--text-label); margin: 0 0 var(--sp-4); }
+.care-gap-table { width: 100%; border-collapse: collapse; font-size: var(--text-label); }
+.care-gap-table th, .care-gap-table td { text-align: left; padding: var(--sp-3); border-bottom: 1px solid var(--border); vertical-align: top; }
+.care-gap-table th { color: var(--text-secondary); font-weight: 600; }
+.care-gap-table td:first-child { white-space: nowrap; }
+.care-gap-loading { color: var(--text-tertiary); padding: var(--sp-4) 0; }
+.care-gap-warning { background: var(--risk-caution-bg); color: var(--risk-caution); border: 1px solid var(--risk-caution-border); border-radius: var(--radius-control); padding: var(--sp-3); font-size: var(--text-label); margin-bottom: var(--sp-4); }
+.care-gap-confirmed { background: var(--risk-safe-bg); color: var(--risk-safe); border: 1px solid var(--risk-safe-border); border-radius: var(--radius-control); padding: var(--sp-3); font-size: var(--text-label); margin-bottom: var(--sp-4); }
+.care-gap-sim { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+@media (max-width: 639px) {
+  .care-gap-table { display: block; overflow-x: auto; }
+}
