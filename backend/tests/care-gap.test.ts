@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { assessCareGaps, classifyDrug, CareGapInput } from "../src/services/careGapAssessment.service";
+import { assessCareGaps, classifyDrug, upcrToMgPerG, CareGapInput } from "../src/services/careGapAssessment.service";
 import type { CareGapDefinition } from "../src/repositories/ncdRiskCriteria.repository";
 
 const def = (code: string, appliesTo: "all" | "diabetes", extra: Partial<CareGapDefinition> = {}): CareGapDefinition => ({
@@ -18,7 +18,7 @@ function patient(over: Partial<CareGapInput> = {}): CareGapInput {
   return {
     hn: "000001", asOf: ASOF, age: 55, diagnosisCodes: ["E11"],
     labs: { hba1c: [], egfr: [], creatinine: [], ldl: [], totalCholesterol: [] },
-    urineMicroalbuminDates: [], eyeScreenDate: null, footScreenDate: null,
+    upcrTests: [], urineMicroalbuminDates: [], eyeScreenDate: null, footScreenDate: null,
     lastDispensed: { statin: null, acei_arb: null, sglt2i: null }, appointments: [],
     ...over,
   };
@@ -89,6 +89,57 @@ describe("care gap — การตรวจตามช่วง 12 เดื�
     expect(status(r, "UACR")).toBe("ok");
     expect(r.items.find((i) => i.code === "UACR")!.reason).toContain("ไม่ใช่ UACR");
     expect(status(assessCareGaps(patient(), DEFS), "UACR")).toBe("gap");
+  });
+
+  it("UACR: uPCR ที่ตรวจแล้วนับว่าตรวจ (ใช้แทน UACR) แม้แปลงหน่วยไม่ได้ แต่เก่ากว่า 12 เดือนไม่นับ", () => {
+    const r = assessCareGaps(patient({ upcrTests: [{ date: "2026-05-01", mgPerG: null }] }), DEFS);
+    expect(status(r, "UACR")).toBe("ok");
+    expect(r.items.find((i) => i.code === "UACR")!.reason).toContain("uPCR");
+    expect(status(assessCareGaps(patient({ upcrTests: [{ date: "2025-01-01", mgPerG: 50 }] }), DEFS), "UACR")).toBe("gap");
+  });
+});
+
+describe("care gap — uPCR แทน UACR ในเงื่อนไข UACR ≥ 30", () => {
+  const upcr = (mgPerG: number | null, date = "2026-09-01") => ({ upcrTests: [{ date, mgPerG }] });
+  const egfr = (v: number) => ({ hba1c: [], egfr: [{ date: "2026-09-01", value: v }], creatinine: [], ldl: [], totalCholesterol: [] });
+
+  it("ACEi/ARB: uPCR ≥ 150 และไม่ได้รับยา = ขาด, < 150 = ไม่เข้าเงื่อนไข, ไม่มีผล/แปลงไม่ได้ = ไม่ทราบ, ได้รับยา = ปกติ", () => {
+    expect(status(assessCareGaps(patient(upcr(150)), DEFS), "ACEI_ARB")).toBe("gap");
+    expect(status(assessCareGaps(patient(upcr(149)), DEFS), "ACEI_ARB")).toBe("ok");
+    expect(status(assessCareGaps(patient(upcr(null)), DEFS), "ACEI_ARB")).toBe("unknown");
+    expect(status(assessCareGaps(patient(upcr(500, "2025-01-01")), DEFS), "ACEI_ARB")).toBe("unknown"); // เก่าเกิน 12 เดือน
+    expect(status(assessCareGaps(patient({ ...upcr(500), lastDispensed: { statin: null, acei_arb: "2026-11-01", sglt2i: null } }), DEFS), "ACEI_ARB")).toBe("ok");
+  });
+
+  it("SGLT2i: eGFR ปกติแต่ uPCR ≥ 150 = ขาด, eGFR และ uPCR ปกติ = ไม่เข้าเงื่อนไข, ขาดอย่างใดอย่างหนึ่ง = ไม่ทราบ", () => {
+    expect(status(assessCareGaps(patient({ labs: egfr(90), ...upcr(300) }), DEFS), "SGLT2I")).toBe("gap");
+    expect(status(assessCareGaps(patient({ labs: egfr(90), ...upcr(30) }), DEFS), "SGLT2I")).toBe("ok");
+    expect(status(assessCareGaps(patient({ labs: egfr(90) }), DEFS), "SGLT2I")).toBe("unknown");
+    expect(status(assessCareGaps(patient({ ...upcr(30) }), DEFS), "SGLT2I")).toBe("unknown"); // ไม่มี eGFR
+    expect(status(assessCareGaps(patient({ labs: egfr(45), ...upcr(30) }), DEFS), "SGLT2I")).toBe("gap"); // eGFR 20–59 ยังขาดเหมือนเดิม
+  });
+});
+
+describe("upcrToMgPerG — แปลงผล uPCR เป็น mg/g", () => {
+  it("mg/g คงค่าเดิม, g/g และ mg/mg คูณ 1000", () => {
+    expect(upcrToMgPerG("320", "mg/g")).toBe(320);
+    expect(upcrToMgPerG("320", "mg/gCr")).toBe(320);
+    expect(upcrToMgPerG("0.32", "g/g")).toBe(320);
+    expect(upcrToMgPerG("0.15", "mg/mg")).toBe(150);
+    expect(upcrToMgPerG("1,250.5", "mg/g")).toBe(1250.5);
+  });
+
+  it("หน่วยไม่รู้จัก/ไม่มีหน่วย หรือผลไม่ใช่ตัวเลข = แปลงไม่ได้ (null) ไม่เดาหน่วย", () => {
+    expect(upcrToMgPerG("0.32", null)).toBeNull();
+    expect(upcrToMgPerG("0.32", "mg/mmol")).toBeNull();
+    expect(upcrToMgPerG("Negative", "mg/g")).toBeNull();
+    expect(upcrToMgPerG("", "mg/g")).toBeNull();
+  });
+
+  it("ผลรูป <x ตัดสินได้เฉพาะเมื่อ x ไม่เกินเกณฑ์ 150, >x ใช้ค่า x", () => {
+    expect(upcrToMgPerG("<100", "mg/g")).toBe(0);
+    expect(upcrToMgPerG("<500", "mg/g")).toBeNull();
+    expect(upcrToMgPerG(">3000", "mg/g")).toBe(3000);
   });
 });
 

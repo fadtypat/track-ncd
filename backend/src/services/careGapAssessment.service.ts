@@ -9,9 +9,32 @@ import type { DatedValue } from "../repositories/hosxpPatients.repository";
  * และยังไม่ได้ผ่านกระบวนการ requirement — ดู docs 05-log)
  *
  * หลักการ: ไม่เดาว่า "ไม่ขาด" เมื่อข้อมูลไม่พอ — คืนสถานะ "unknown" พร้อมเหตุผลแทน
- *  - UACR: ฐานข้อมูลมีเฉพาะ Urine Microalbumin (mg/L, ผลกึ่งปริมาณ เช่น Negative/10/30/80) ซึ่งไม่ใช่ UACR (mg/g)
- *    จึงใช้ได้แค่ตอบว่า "เคยตรวจหรือไม่" แต่ตัดสินเงื่อนไข UACR ≥ 30 ไม่ได้
+ *  - UACR: HOSXP ไม่มี UACR (mg/g) — ใช้ uPCR (Urine Protein/Creatinine Ratio) แทน โดยถือว่า uPCR ≥ 150 mg/g
+ *    เทียบเท่า UACR ≥ 30 mg/g (ค่าเทียบตามแนวทาง KDIGO — ยังไม่ผ่านการยืนยันจากแพทย์) ผล uPCR ต้องมีหน่วยที่
+ *    แปลงเป็น mg/g ได้ ถ้าแปลงไม่ได้จะนับเป็น "เคยตรวจ" แต่ตัดสินเงื่อนไขตัวเลขไม่ได้
+ *  - ถ้าไม่มี uPCR จึงถอยไปใช้ Urine Microalbumin (mg/L, ผลกึ่งปริมาณ) ซึ่งตอบได้แค่ว่า "เคยตรวจหรือไม่"
  */
+
+/** uPCR (mg/g) ที่ถือว่าเทียบเท่า UACR ≥ 30 mg/g */
+export const UPCR_EQUIVALENT_TO_UACR_30_MG_PER_G = 150;
+
+/**
+ * แปลงผล uPCR เป็น mg/g จากข้อความผลแล็บและหน่วย — คืน null เมื่อแปลงไม่ได้ (ไม่ใช่ตัวเลข / หน่วยไม่รู้จัก)
+ * รองรับ "mg/g", "mg/gCr", "g/g" และ "mg/mg" (×1000) และผลรูป "<150" (ต่ำกว่าเกณฑ์) / ">500"
+ */
+export function upcrToMgPerG(result: unknown, unit: unknown): number | null {
+  const text = String(result ?? "").trim();
+  const m = /^([<>]?)\s*(\d+(?:\.\d+)?)$/.exec(text.replace(/,/g, ""));
+  if (!m) return null;
+  const u = String(unit ?? "").toLowerCase().replace(/\s+/g, "");
+  let factor: number;
+  if (/^mg\/g(m|cr|creat\w*)?$/.test(u)) factor = 1;
+  else if (/^(g\/g(m|cr|creat\w*)?|mg\/mg)$/.test(u)) factor = 1000;
+  else return null;
+  const value = Number(m[2]) * factor;
+  if (m[1] === "<") return value <= UPCR_EQUIVALENT_TO_UACR_30_MG_PER_G ? 0 : null; // "<x" ตัดสินได้เฉพาะเมื่อ x ไม่เกินเกณฑ์
+  return value;
+}
 
 export type GapStatus = "gap" | "ok" | "unknown" | "not_applicable";
 
@@ -48,7 +71,9 @@ export interface CareGapInput {
     ldl: DatedValue[];
     totalCholesterol: DatedValue[];
   };
-  /** วันที่ตรวจ Urine Microalbumin ที่มีผล (ไม่ใช่ UACR) */
+  /** ผล uPCR ที่มีผล พร้อมค่าที่แปลงเป็น mg/g แล้ว (null = แปลงไม่ได้) */
+  upcrTests: { date: string; mgPerG: number | null }[];
+  /** วันที่ตรวจ Urine Microalbumin ที่มีผล (ไม่ใช่ UACR — ใช้เป็นตัวสำรองเมื่อไม่มี uPCR) */
   urineMicroalbuminDates: string[];
   eyeScreenDate: string | null;
   footScreenDate: string | null;
@@ -115,6 +140,15 @@ export function assessCareGaps(input: CareGapInput, defs: CareGapDefinition[]): 
   const latestEgfr = (months: number): number | undefined =>
     [...labs.egfr].filter((p) => withinMonths(p.date, asOf, months)).sort((a, b) => a.date.localeCompare(b.date)).pop()?.value;
 
+  /** uPCR ล่าสุดที่แปลงเป็น mg/g ได้ภายในช่วง — ใช้ตัดสินเงื่อนไข "UACR ≥ 30" แทน UACR */
+  const latestUpcr = (months: number): { date: string; mgPerG: number } | undefined =>
+    input.upcrTests
+      .filter((t): t is { date: string; mgPerG: number } => t.mgPerG !== null && withinMonths(t.date, asOf, months))
+      .sort((a, b) => a.date.localeCompare(b.date))
+      .pop();
+  const upcrHigh = (u: { mgPerG: number }) => u.mgPerG >= UPCR_EQUIVALENT_TO_UACR_30_MG_PER_G;
+  const noUpcr = "ไม่มีผล uPCR (mg/g) ที่แปลงหน่วยได้ จึงตัดสินเงื่อนไข UACR ≥ 30 ไม่ได้";
+
   const items: CareGapItem[] = defs.map((def) => {
     const months = def.lookbackMonths ?? DEFAULT_LOOKBACK_MONTHS;
     const mk = (status: GapStatus, reason: string): CareGapItem => ({ code: def.code, nameTh: def.nameTh, status, reason });
@@ -137,10 +171,11 @@ export function assessCareGaps(input: CareGapInput, defs: CareGapDefinition[]): 
           ? found("ผล Creatinine/eGFR")
           : lacked("ผล Creatinine/eGFR");
       case "UACR":
-        // ตอบได้แค่ว่าเคยตรวจ Urine Microalbumin หรือไม่ — ไม่ใช่ UACR จริง จึงระบุไว้ในเหตุผล
+        // HOSXP ไม่มี UACR: ใช้ uPCR แทน; ถ้าไม่มี uPCR ถอยไปใช้ Urine Microalbumin (ตอบได้แค่ว่าเคยตรวจ)
+        if (anyWithin(input.upcrTests.map((t) => t.date), asOf, months)) return found("ผล uPCR (ใช้แทน UACR)");
         return anyWithin(input.urineMicroalbuminDates, asOf, months)
           ? mk("ok", `พบผล Urine Microalbumin ใน ${months} เดือน (ไม่ใช่ UACR mg/g — ใช้แทนเพื่อตอบว่าตรวจแล้วเท่านั้น)`)
-          : lacked("ผล Urine Microalbumin/UACR");
+          : lacked("ผล uPCR/Urine Microalbumin");
       case "LIPID":
         return anyWithin([...labs.ldl, ...labs.totalCholesterol].map((p) => p.date), asOf, months)
           ? found("ผลไขมัน (LDL/Total cholesterol)")
@@ -154,20 +189,24 @@ export function assessCareGaps(input: CareGapInput, defs: CareGapDefinition[]): 
           ? mk("ok", `มีการจ่าย statin ภายใน ${ACTIVE_MED_WINDOW_DAYS} วัน`)
           : mk("gap", `ไม่พบการจ่าย statin ภายใน ${ACTIVE_MED_WINDOW_DAYS} วัน (ร่างเกณฑ์ยังไม่ยกเว้นผู้มีข้อห้ามใช้ยา)`);
       case "ACEI_ARB":
-        // เงื่อนไข: UACR ≥ 30 และไม่ได้รับยา — ถ้าได้รับยาอยู่แล้วไม่ขาดแน่นอน
+        // เงื่อนไข: UACR ≥ 30 (ใช้ uPCR ≥ 150 mg/g แทน) และไม่ได้รับยา — ถ้าได้รับยาอยู่แล้วไม่ขาดแน่นอน
         if (onDrug("acei_arb")) return mk("ok", "ได้รับ ACEi/ARB อยู่แล้ว");
-        return mk("unknown", "ไม่ได้รับ ACEi/ARB แต่ตัดสินเงื่อนไข UACR ≥ 30 ไม่ได้ (ไม่มีผล UACR mg/g)");
+        {
+          const u = latestUpcr(months);
+          if (!u) return mk("unknown", `ไม่ได้รับ ACEi/ARB แต่${noUpcr}`);
+          return upcrHigh(u)
+            ? mk("gap", `uPCR ${u.mgPerG} mg/g (≥ ${UPCR_EQUIVALENT_TO_UACR_30_MG_PER_G} ใช้แทน UACR ≥ 30) และไม่ได้รับ ACEi/ARB`)
+            : mk("ok", `uPCR ${u.mgPerG} mg/g (< ${UPCR_EQUIVALENT_TO_UACR_30_MG_PER_G}) ไม่เข้าเงื่อนไข UACR ≥ 30`);
+        }
       case "SGLT2I": {
         if (onDrug("sglt2i")) return mk("ok", "ได้รับ SGLT2i อยู่แล้ว");
         const egfr = latestEgfr(months);
         if (heart) return mk("gap", "มีรหัสหัวใจล้มเหลว (I50) และไม่ได้รับ SGLT2i");
         if (egfr !== undefined && egfr >= 20 && egfr < 60) return mk("gap", `eGFR ${egfr} (20–59) และไม่ได้รับ SGLT2i`);
-        return mk(
-          "unknown",
-          egfr === undefined
-            ? "ไม่มี eGFR ใน 12 เดือน และตัดสินเงื่อนไข UACR ≥ 30 ไม่ได้"
-            : "eGFR ไม่เข้าเงื่อนไข แต่ตัดสินเงื่อนไข UACR ≥ 30 ไม่ได้"
-        );
+        const u = latestUpcr(months);
+        if (u && upcrHigh(u)) return mk("gap", `uPCR ${u.mgPerG} mg/g (≥ ${UPCR_EQUIVALENT_TO_UACR_30_MG_PER_G} ใช้แทน UACR ≥ 30) และไม่ได้รับ SGLT2i`);
+        if (u && egfr !== undefined) return mk("ok", `eGFR ${egfr} และ uPCR ${u.mgPerG} mg/g ไม่เข้าเงื่อนไข`);
+        return mk("unknown", `${egfr === undefined ? "ไม่มี eGFR ใน 12 เดือน และ" : "eGFR ไม่เข้าเงื่อนไข แต่"}${noUpcr}`);
       }
       case "APPT_ADHERENCE": {
         // เฉพาะนัดที่ช่วง ±7 วันปิดแล้ว (ยังไม่ถึงวันตัดสินจะยังไม่นับว่าขาด) ดู 2 นัดล่าสุด

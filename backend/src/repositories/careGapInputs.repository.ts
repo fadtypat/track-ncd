@@ -1,14 +1,15 @@
 import type { RowDataPacket } from "mysql2";
 import { hosxpPool } from "../config/mysql";
-import { getPatientRiskInputs } from "./hosxpPatients.repository";
+import { getPatientRiskInputs, UPCR_ITEM_NAME_PATTERN } from "./hosxpPatients.repository";
 import {
   APPOINTMENT_GRACE_DAYS,
   CareGapInput,
   DrugClass,
   classifyDrug,
+  upcrToMgPerG,
 } from "../services/careGapAssessment.service";
 
-/** รหัสแล็บ Urine Microalbumin (lab_items_code 199, หน่วย mg/L) — ไม่ใช่ UACR (mg/g) */
+/** รหัสแล็บ Urine Microalbumin (lab_items_code 199, หน่วย mg/L) — ไม่ใช่ UACR (mg/g) ใช้เป็นตัวสำรองเมื่อไม่มี uPCR */
 const URINE_MICROALBUMIN_CODE = "199";
 const DAY = 86400000;
 
@@ -34,6 +35,21 @@ export async function getCareGapInputs(hn: string, asOf: string): Promise<CareGa
       WHERE h.hn = ? AND lo.lab_items_code = ?`,
     [hn, URINE_MICROALBUMIN_CODE]
   );
+  // uPCR (Urine Protein/Creatinine Ratio) ใช้แทน UACR — หารายการแล็บจากชื่อ (ไม่ผูกรหัส เพราะรหัสต่างกันตามโรงพยาบาล)
+  // ใช้ REGEXP แคบๆ เพื่อไม่ให้ไปชน PCR อื่น เช่น PCR ตรวจเชื้อ
+  const [upcrRows] = await hosxpPool.query<RowDataPacket[]>(
+    `SELECT h.order_date, lo.lab_order_result, li.lab_items_unit
+       FROM lab_head h
+       JOIN lab_order lo ON lo.lab_order_number = h.lab_order_number
+       JOIN lab_items li ON li.lab_items_code = lo.lab_items_code
+      WHERE h.hn = ? AND li.lab_items_name REGEXP ?`,
+    [hn, UPCR_ITEM_NAME_PATTERN]
+  );
+  const upcrTests = upcrRows
+    .filter((r) => r.lab_order_result !== null && String(r.lab_order_result).trim() !== "")
+    .map((r) => ({ date: dateOnly(r.order_date), mgPerG: upcrToMgPerG(r.lab_order_result, r.lab_items_unit) }))
+    .filter((t): t is { date: string; mgPerG: number | null } => t.date !== null);
+
   const urineMicroalbuminDates = microRows
     .filter((r) => r.lab_order_result !== null && String(r.lab_order_result).trim() !== "")
     .map((r) => dateOnly(r.order_date))
@@ -76,6 +92,7 @@ export async function getCareGapInputs(hn: string, asOf: string): Promise<CareGa
       ldl: base.labs.ldl,
       totalCholesterol: base.labs.totalCholesterol,
     },
+    upcrTests,
     urineMicroalbuminDates,
     eyeScreenDate: dateOnly(base.eyeScreening?.screenDate),
     footScreenDate: dateOnly(base.footScreening?.screenDate),

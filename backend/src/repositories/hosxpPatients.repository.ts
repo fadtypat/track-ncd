@@ -1,5 +1,6 @@
 import type { RowDataPacket } from "mysql2";
 import { hosxpPool } from "../config/mysql";
+import { upcrToMgPerG } from "../services/careGapAssessment.service";
 
 /**
  * ข้อมูลผู้ป่วย HOSXP อ่านจาก MySQL/MariaDB ในเครื่อง ฐานข้อมูล trackncd (ดู config/mysql.ts):
@@ -591,6 +592,10 @@ export async function loadCvdColorChart(): Promise<CvdChartRow[]> {
   }
 }
 
+/** ชื่อรายการแล็บ uPCR (Urine Protein/Creatinine Ratio) — ใช้แทน UACR ที่ HOSXP ไม่มี; ปรับได้ถ้าชื่อใน HOSXP จริงต่างออกไป */
+export const UPCR_ITEM_NAME_PATTERN = "u[ .-]?pcr|urine.*pcr|protein.*creatinine";
+const UPCR_ITEM_NAME_REGEX = new RegExp(UPCR_ITEM_NAME_PATTERN, "i");
+
 export interface DatedValue {
   date: string; // YYYY-MM-DD
   value: number;
@@ -614,6 +619,8 @@ export interface PatientRiskInputs {
   bpReadings: BpReading[];
   /** ผลแล็บเรียงเก่า→ใหม่ แยกตามชนิด */
   labs: Record<keyof typeof LAB_CODE, DatedValue[]>;
+  /** ผล uPCR เรียงเก่า→ใหม่ หน่วย mg/g (เฉพาะผลที่แปลงหน่วยได้) — ใช้แทน UACR */
+  upcr: DatedValue[];
   /** ผลตรวจเท้าครั้งล่าสุดที่มีผลจริง (ไม่นับ "ไม่ได้ตรวจ") — null = ไม่มีผลตรวจเท้า */
   footScreening: FootScreening | null;
   /** ผลตรวจจอประสาทตาครั้งล่าสุดที่มีผลจริง — null = ไม่มีผลตรวจตา */
@@ -662,27 +669,35 @@ export async function getPatientRiskInputs(hn: string): Promise<PatientRiskInput
   );
 
   const [labRows] = await hosxpPool.query<RowDataPacket[]>(
-    `SELECT h.vn, h.order_date, lo.lab_items_code, lo.lab_order_result
+    `SELECT h.vn, h.order_date, lo.lab_items_code, lo.lab_order_result, li.lab_items_name, li.lab_items_unit
        FROM lab_head h JOIN lab_order lo ON lo.lab_order_number = h.lab_order_number
+       LEFT JOIN lab_items li ON li.lab_items_code = lo.lab_items_code
       WHERE h.hn = ?`,
     [hn]
   );
   const labs = Object.fromEntries(
     (Object.keys(LAB_CODE) as (keyof typeof LAB_CODE)[]).map((k) => [k, [] as DatedValue[]])
   ) as PatientRiskInputs["labs"];
+  const upcr: DatedValue[] = [];
   labRows.forEach((r) => {
     const raw = strOrNull(r.lab_order_result);
     if (!raw) return;
-    const value = Number(raw.replace(/,/g, ""));
-    if (Number.isNaN(value)) return;
     const date = strOrNull(r.order_date)?.slice(0, 10) ?? dateByVn.get(r.vn);
     if (!date) return;
+    if (UPCR_ITEM_NAME_REGEX.test(String(r.lab_items_name ?? ""))) {
+      const mgPerG = upcrToMgPerG(raw, r.lab_items_unit);
+      if (mgPerG !== null) upcr.push({ date, value: mgPerG });
+      return;
+    }
+    const value = Number(raw.replace(/,/g, ""));
+    if (Number.isNaN(value)) return;
     const code = String(r.lab_items_code);
     (Object.keys(LAB_CODE) as (keyof typeof LAB_CODE)[]).forEach((k) => {
       if ((LAB_CODE[k] as readonly string[]).includes(code)) labs[k].push({ date, value });
     });
   });
   Object.values(labs).forEach((list) => list.sort((a, b) => a.date.localeCompare(b.date)));
+  upcr.sort((a, b) => a.date.localeCompare(b.date));
 
   const screenings = await loadScreenings(hn);
   const footScreening =
@@ -690,5 +705,5 @@ export async function getPatientRiskInputs(hn: string): Promise<PatientRiskInput
   const eyeScreening =
     screenings.eye.find((e) => [e.left, e.right].some((r) => r && !r.startsWith("ไม่ได้"))) ?? null;
 
-  return { hn, age: computeAge(patientRows[0].birthday), sexCode: strOrNull(patientRows[0].sex), diagnosisCodes, bpReadings, labs, footScreening, eyeScreening, smoking, cvdChart: await loadCvdColorChart() };
+  return { hn, age: computeAge(patientRows[0].birthday), sexCode: strOrNull(patientRows[0].sex), diagnosisCodes, bpReadings, labs, upcr, footScreening, eyeScreening, smoking, cvdChart: await loadCvdColorChart() };
 }
