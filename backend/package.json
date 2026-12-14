@@ -20,6 +20,7 @@
     "report:care-gaps": "ts-node scripts/report-care-gaps.ts",
     "export:ncd-criteria-review": "ts-node scripts/export-ncd-criteria-review.ts",
     "seed:ncd-risk-criteria": "ts-node scripts/load-ncd-risk-criteria.ts",
+    "create-initial-admin": "ts-node scripts/create-initial-admin.ts",
     "set-user-password": "ts-node scripts/set-user-password.ts"
   },
   "dependencies": {

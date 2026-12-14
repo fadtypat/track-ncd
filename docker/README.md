@@ -16,4 +16,4 @@
 - ชุดเกณฑ์ ncd_* ที่เป็น draft ใช้วิเคราะห์ผู้ป่วยไม่ได้จนกว่าแพทย์/admin จะรับรอง (NFR-04) — ตั้ง `NCD_ALLOW_DRAFT_CRITERIA=true` ได้เฉพาะช่วงทดสอบ
 - ข้อมูลฐานข้อมูลอยู่ใน volume `db_data` — สำรองก่อนลบ stack
 - ตั้ง HTTPS ผ่าน reverse proxy หน้า stack (เช่น nginx proxy manager/Traefik) เพราะระบบมีข้อมูลผู้ป่วย
-- บัญชี admin คนแรก: ระบบไม่มีหน้ารีเซ็ตรหัสผ่านเอง ใช้ `docker exec <backend> node dist/scripts/set-user-password.js <email> <รหัสผ่านใหม่>` กับบัญชีที่มีอยู่ในฐานข้อมูลแล้ว
+- บัญชี admin คนแรก: ตั้ง `ADMIN_EMAIL` และ `ADMIN_PASSWORD` (≥ 8 ตัว มีตัวอักษรและตัวเลข) ใน Environment variables แล้ว Deploy/Update stack — `init` จะสร้าง admin ให้เฉพาะเมื่อยังไม่มี admin เลย (มีแล้วข้าม) สร้างเสร็จลบสองตัวแปรนี้ออกได้ ส่วนรีเซ็ตรหัสผ่านบัญชีที่มีอยู่ใช้ `docker exec <backend> node dist/scripts/set-user-password.js <email> <รหัสผ่านใหม่>`
