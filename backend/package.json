@@ -8,11 +8,15 @@
     "dev": "ts-node-dev --respawn --transpile-only src/index.ts",
     "build": "tsc -p tsconfig.json",
     "start": "node dist/index.js",
+    "test": "vitest run",
+    "test:watch": "vitest",
     "seed:ncd-groups": "ts-node scripts/seed-ncd-groups.ts",
     "seed:clinical-criteria": "ts-node scripts/seed-clinical-criteria.ts",
     "check:hosxp-schema": "ts-node scripts/check-hosxp-schema.ts",
     "import:trackncd": "ts-node scripts/import-trackncd-sql.ts",
     "migrate:clinical-criteria-to-mysql": "ts-node scripts/migrate-clinical-criteria-to-mysql.ts",
+    "report:care-gaps": "ts-node scripts/report-care-gaps.ts",
+    "export:ncd-criteria-review": "ts-node scripts/export-ncd-criteria-review.ts",
     "seed:ncd-risk-criteria": "ts-node scripts/load-ncd-risk-criteria.ts"
   },
   "dependencies": {
@@ -24,8 +28,11 @@
   "devDependencies": {
     "@types/express": "^4.17.21",
     "@types/node": "^20.14.0",
+    "@types/supertest": "^7.2.1",
+    "supertest": "^7.3.2",
     "ts-node": "^10.9.2",
     "ts-node-dev": "^2.0.0",
-    "typescript": "^5.5.4"
+    "typescript": "^5.5.4",
+    "vitest": "^3.2.7"
   }
 }

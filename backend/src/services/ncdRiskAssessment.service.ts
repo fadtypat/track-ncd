@@ -1,9 +1,11 @@
 import { getPatientRiskInputs, PatientRiskInputs, DatedValue } from "../repositories/hosxpPatients.repository";
+import { UPCR_EQUIVALENT_TO_UACR_30_MG_PER_G } from "./careGapAssessment.service";
 import { loadActiveCriteriaSet, NcdCriteriaSet, TrafficLightBand } from "../repositories/ncdRiskCriteria.repository";
 
 /**
  * ประเมินความเสี่ยงผู้ป่วยตามเกณฑ์ชุด ncd_* (ปิงปองจราจร / ภาวะแทรกซ้อน / ความเสี่ยงรายระบบ / ระดับรวม)
- * ประเมินเท่าที่ข้อมูลใน trackncd มี — เงื่อนไขที่ไม่มีข้อมูลต้นทาง (UACR, ยา, ผลคัดกรองตา/เท้า,
+ * ประเมินเท่าที่ข้อมูลใน trackncd มี — UACR ไม่มีใน HOSXP จึงใช้ uPCR ≥ 150 mg/g แทน UACR ≥ 30 (ค่าเทียบตาม KDIGO
+ * ยังไม่ผ่านแพทย์) เงื่อนไขที่ไม่มีข้อมูลต้นทาง (ยา, ผลคัดกรองตา/เท้า,
  * Thai CV Risk, การสูบบุหรี่, K, care gap) ไม่ถูกเดาว่าปกติ แต่ระบุใน unevaluable และให้ระดับเป็น
  * "unknown" เมื่อไม่มีเงื่อนไขอื่นยืนยันระดับได้ (สอดคล้อง FR-15)
  */
@@ -151,6 +153,11 @@ export function assessAgainstCriteria(inputs: PatientRiskInputs, set: NcdCriteri
   const ldl = last(labs.ldl)?.value;
   const hba1c = last(labs.hba1c)?.value;
   const fbs = last(labs.fbs)?.value;
+  // UACR ≥ 30 ประเมินด้วย uPCR ล่าสุด (mg/g) — ไม่มีผล uPCR = ประเมินไม่ได้ (ไม่เดาว่าปกติ)
+  const upcrLatest = last(inputs.upcr);
+  const upcrHigh = upcrLatest !== undefined && upcrLatest.value >= UPCR_EQUIVALENT_TO_UACR_30_MG_PER_G;
+  const upcrText = upcrLatest ? `uPCR ${upcrLatest.value} mg/g (≥ ${UPCR_EQUIVALENT_TO_UACR_30_MG_PER_G} ใช้แทน UACR ≥ 30)` : "";
+  const noUacr = "UACR (ไม่มีผล uPCR ในฐานข้อมูล)";
 
   // ---- ภาวะแทรกซ้อน ----
   const complications = set.complications.filter((d) => {
@@ -193,8 +200,9 @@ export function assessAgainstCriteria(inputs: PatientRiskInputs, set: NcdCriteri
       m.high.push(`eGFR ลดลง ${decline.toFixed(1)} หน่วย/ปี`);
     }
     if (has("CKD") || has("ESRD")) m.high.push("มีรหัสโรคไต");
+    if (upcrHigh) m.high.push(upcrText);
     const noKidneyLabs = labs.creatinine.length === 0 && labs.egfr.length === 0;
-    organRisks.push(pickOrganLevel("kidney", m, ["UACR (ไม่มีผล UACR ในฐานข้อมูล)"], !noKidneyLabs));
+    organRisks.push(pickOrganLevel("kidney", m, upcrLatest ? [] : [noUacr], !noKidneyLabs));
   }
 
   {
@@ -242,10 +250,10 @@ export function assessAgainstCriteria(inputs: PatientRiskInputs, set: NcdCriteri
     let factors = 0;
     if (hba1c !== undefined && hba1c >= th("eye:moderate:hba1c")) factors++;
     if (bpLatest && yellowIdx >= 0 && idxBp >= yellowIdx) factors++; // ความดันเกินเป้า (ตั้งแต่สีเหลืองขึ้นไป)
-    if (egfr !== undefined && egfr < 60) factors++;
+    if ((egfr !== undefined && egfr < 60) || upcrHigh) factors++; // ปัจจัยที่ 4: eGFR < 60 หรือ UACR ≥ 30
     if (!m.high.length && factors >= 2) m.moderate.push(`มีปัจจัยเสี่ยง ${factors} ข้อ`);
     organRisks.push(
-      pickOrganLevel("eye", m, ["ระยะเวลาเป็นเบาหวาน ≥ 10 ปี", "UACR ≥ 30", ...(eye ? [] : ["ผลคัดกรองจอประสาทตา"])], false)
+      pickOrganLevel("eye", m, ["ระยะเวลาเป็นเบาหวาน ≥ 10 ปี", ...(upcrLatest ? [] : ["UACR ≥ 30"]), ...(eye ? [] : ["ผลคัดกรองจอประสาทตา"])], false)
     );
 
     const f = emptyMatches();
@@ -294,6 +302,7 @@ export function assessAgainstCriteria(inputs: PatientRiskInputs, set: NcdCriteri
   const high: string[] = [];
   if (sustainedHigh) high.push("ส้ม/แดงต่อเนื่อง");
   if (declineFast) high.push("eGFR ลดเร็ว");
+  if (upcrHigh) high.push(upcrText);
   const moderate: string[] = [];
   if (worst >= 0 && worst === yellowIdx) moderate.push("สีเหลือง");
 
@@ -311,6 +320,13 @@ export function assessAgainstCriteria(inputs: PatientRiskInputs, set: NcdCriteri
   }
 
   const incomplete = level !== "very_high";
+  const overallUnevaluable = [
+    ...(upcrLatest ? [] : ["UACR ≥ 30"]),
+    "ความเสี่ยงหัวใจระดับปานกลาง (ต้องใช้ Thai CV Risk)",
+    "ความเสี่ยงน้ำตาลต่ำ",
+    "Potassium > 5.5",
+    "care gap",
+  ];
   return {
     hn: inputs.hn,
     criteriaSet: { code: set.code, name: set.name, status: set.status, isDraft: set.status === "draft" },
@@ -328,15 +344,7 @@ export function assessAgainstCriteria(inputs: PatientRiskInputs, set: NcdCriteri
       matched,
       proposedActionTh: set.overallLevels.find((l) => l.riskLevel === level)?.proposedActionTh ?? null,
       incomplete,
-      unevaluable: incomplete
-        ? [
-            "UACR ≥ 30",
-            "ความเสี่ยงหัวใจระดับปานกลาง (ต้องใช้ Thai CV Risk)",
-            "ความเสี่ยงน้ำตาลต่ำ",
-            "Potassium > 5.5",
-            "care gap",
-          ]
-        : [],
+      unevaluable: incomplete ? overallUnevaluable : [],
     },
   };
 }
