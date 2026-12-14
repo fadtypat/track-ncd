@@ -1,4 +1,5 @@
 import type {
+  FeatureFlags,
   AccountDecisionInput,
   ClinicalCriteria,
   ClinicalCriteriaInput,
@@ -109,6 +110,8 @@ export const api = {
 
   saveSettings: (token: string, body: SettingsInput) =>
     request<SettingsView>("/admin/settings", { method: "PUT", body: JSON.stringify(body) }, token),
+
+  getFeatureFlags: (token: string) => request<FeatureFlags>("/settings/features", {}, token),
 
   listPatients: (token: string) => request<{ patients: PatientBasic[] }>("/patients", {}, token),
 

@@ -46,9 +46,6 @@ export function CareGapPanel({
   return (
     <div className="card" style={{ marginBottom: "var(--sp-5)" }}>
       <h2 className="text-h1">ช่องว่างการดูแล (Care gap)</h2>
-      <p className="section-desc" style={{ margin: "0 0 var(--sp-3)" }}>
-        ประเมินสดจากข้อมูล HOSXP (อ่านอย่างเดียว) ณ วันที่ {formatThaiDate(data.asOf)} ตามชุดเกณฑ์ {data.criteriaSet.code}
-      </p>
 
       {!data.inPopulation ? (
         <p className="text-muted">ผู้ป่วยไม่มีรหัสวินิจฉัยเบาหวาน/ความดันโลหิตสูง จึงอยู่นอกประชากรของเกณฑ์ ทุกรายการไม่เข้าข่าย</p>

@@ -11,8 +11,9 @@ import { upcrToMgPerG } from "../services/careGapAssessment.service";
  *   lab_order    — ผลแล็บรายพารามิเตอร์ของใบสั่งนั้น
  *   lab_items    — ชื่อ/หน่วยของรายการแล็บ
  *
- * ต่างจากข้อมูลชุด Firestore เดิม: ฐานข้อมูลนี้ไม่มีส่วนสูง (height) และชื่อแพทย์ผู้ตรวจ (ไม่มีตาราง
- * ovst) — สองฟิลด์นี้จึงเป็น null เสมอ
+ * ฐานข้อมูลนี้ไม่มีคอลัมน์ส่วนสูงและไม่มีตาราง ovst: ส่วนสูงคำนวณจากน้ำหนักและ BMI ของ visit เดียวกัน
+ * (BMI = น้ำหนัก/ส่วนสูง² จึงย้อนกลับได้ — ดู heightFromBmi) ส่วนแพทย์ผู้ตรวจอ่านจาก ovstdiag.doctor
+ * (จับคู่ตาราง doctor ได้ก็แสดงชื่อ ไม่ได้ก็แสดงข้อความตามที่บันทึกไว้ เช่น "แพทย์ รพ.")
  */
 export interface LabSummaryValue {
   value: string;
@@ -160,6 +161,33 @@ async function loadDiagnosisCodesByVn(vns: string[]): Promise<Map<string, string
     );
   });
   return byVn;
+}
+
+/** แพทย์ผู้ตรวจต่อ visit จาก ovstdiag.doctor — จับคู่ตาราง doctor (code → name) ได้ใช้ชื่อ ไม่ได้ใช้ข้อความตามที่บันทึก */
+async function loadDoctorByVn(vns: string[]): Promise<Map<string, string>> {
+  const byVn = new Map<string, string>();
+  if (vns.length === 0) return byVn;
+  const [rows] = await hosxpPool.query<RowDataPacket[]>(
+    `SELECT x.vn, x.doctor, d.name AS doctor_name
+       FROM ovstdiag x LEFT JOIN doctor d ON d.code = x.doctor
+      WHERE x.vn IN (?) AND x.doctor IS NOT NULL AND x.doctor <> ''`,
+    [vns]
+  );
+  rows.forEach((r) => {
+    if (byVn.has(r.vn)) return;
+    byVn.set(r.vn, strOrNull(r.doctor_name) ?? String(r.doctor));
+  });
+  return byVn;
+}
+
+/**
+ * ส่วนสูง (ซม.) ย้อนจาก BMI = น้ำหนัก(กก.)/ส่วนสูง(ม.)² — คืนค่าเฉพาะเมื่อได้จำนวนเต็มใกล้เคียง (±0.15 ซม.)
+ * ถ้าไม่ลงตัวถือว่า BMI ไม่ได้คำนวณจากน้ำหนักนี้ จึงไม่เดา (null)
+ */
+export function heightFromBmi(weight: number | null, bmi: number | null): number | null {
+  if (weight === null || bmi === null || weight <= 0 || bmi <= 0) return null;
+  const cm = Math.sqrt(weight / bmi) * 100;
+  return Math.abs(cm - Math.round(cm)) <= 0.15 ? Math.round(cm) : null;
 }
 
 /** ยาที่สั่งต่อ visit — เฉพาะรายการที่จับคู่ drugitems ได้ (ตัดค่าบริการ/หัตถการออก) */
@@ -464,12 +492,13 @@ export async function getPatientDetail(hn: string): Promise<PatientDetail | null
   );
   const vns = visitRows.map((v) => v.vn as string);
 
-  const [diagnosisByVn, labRowsByVn, labUnitByCode, screenings, medicationsByVn] = await Promise.all([
+  const [diagnosisByVn, labRowsByVn, labUnitByCode, screenings, medicationsByVn, doctorByVn] = await Promise.all([
     loadDiagnosisCodesByVn(vns),
     loadLabRowsByVn(vns),
     loadLabUnitByCode(),
     loadScreenings(hn),
     loadMedicationsByVn(vns),
+    loadDoctorByVn(vns),
   ]);
 
   const labHistory = await loadLabHistory(hn, labUnitByCode);
@@ -480,9 +509,9 @@ export async function getPatientDetail(hn: string): Promise<PatientDetail | null
     return {
       vn: v.vn,
       date: strOrNull(v.vstdate),
-      doctor: null,
+      doctor: doctorByVn.get(v.vn) ?? null,
       weight: numOrNull(v.bw),
-      height: null,
+      height: heightFromBmi(numOrNull(v.bw), numOrNull(v.bmi)),
       bmi: numOrNull(v.bmi),
       waist: numOrNull(v.waist),
       bpSystolic: numOrNull(v.bps),

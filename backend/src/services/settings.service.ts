@@ -26,6 +26,9 @@ export const FIELDS = {
   hid_client_secret: { secret: true },
   pid_client_id: {},
   pid_secret_key: { secret: true },
+  // สวิตช์แสดงผลบนหน้าผู้ป่วย (เฉพาะ admin ตั้งได้) — "1" = แสดง (ค่าเริ่มต้น), "0" = ซ่อน
+  show_patient_summary: { def: "1" },
+  show_care_gaps: { def: "1" },
 } satisfies Record<string, SettingField>;
 
 export type SettingKey = keyof typeof FIELDS;
@@ -107,5 +110,25 @@ export async function saveSettings(updates: Partial<Record<SettingKey, string | 
         [key, stored]
       );
     }
+  }
+}
+
+/** สวิตช์เปิด/ปิดการแสดงผลบนหน้าผู้ป่วย (ข้อความสรุป FR-24–26 และช่องว่างการดูแล FR-21–23) */
+export interface FeatureFlags {
+  showPatientSummary: boolean;
+  showCareGaps: boolean;
+}
+
+/** อ่านไม่สำเร็จ = ใช้ค่าเริ่มต้น (แสดง) ไม่ throw — เป็นแค่สวิตช์การแสดงผล ไม่ใช่การควบคุมสิทธิ์ */
+export async function getFeatureFlags(): Promise<FeatureFlags> {
+  try {
+    const stored = await loadStored();
+    return {
+      showPatientSummary: resolve(stored, "show_patient_summary") !== "0",
+      showCareGaps: resolve(stored, "show_care_gaps") !== "0",
+    };
+  } catch (error) {
+    console.error("อ่านสวิตช์การแสดงผลไม่สำเร็จ ใช้ค่าเริ่มต้น:", error instanceof Error ? error.message : error);
+    return { showPatientSummary: true, showCareGaps: true };
   }
 }

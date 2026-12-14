@@ -28,6 +28,8 @@ export interface SettingsView {
     pid_redirect_uri: string;
     hid_client_id: string;
     pid_client_id: string;
+    show_patient_summary: boolean;
+    show_care_gaps: boolean;
   };
   /** true = มีค่าลับเก็บไว้แล้ว (ไม่ส่งค่าจริงกลับ) */
   secretSet: Record<string, boolean>;
@@ -46,6 +48,8 @@ export async function getSettingsView(): Promise<SettingsView> {
       pid_redirect_uri: stored.pid_redirect_uri ?? "",
       hid_client_id: stored.hid_client_id ?? "",
       pid_client_id: stored.pid_client_id ?? "",
+      show_patient_summary: resolve(stored, "show_patient_summary") !== "0",
+      show_care_gaps: resolve(stored, "show_care_gaps") !== "0",
     },
     secretSet,
     defaults: { redirectUri: defaultRedirectUri(stored) },
@@ -61,6 +65,8 @@ export interface SettingsInput {
   pid_client_id?: string;
   hid_client_secret?: string;
   pid_secret_key?: string;
+  show_patient_summary?: boolean;
+  show_care_gaps?: boolean;
 }
 
 export async function updateSettings(input: SettingsInput): Promise<SettingsView> {
@@ -89,6 +95,10 @@ export async function updateSettings(input: SettingsInput): Promise<SettingsView
     const v = ascii(input[k as keyof SettingsInput]);
     if (v) updates[k] = v;
   }
+
+  // สวิตช์การแสดงผล: เปลี่ยนเฉพาะเมื่อส่งมาเป็น boolean (client เก่าที่ไม่ส่ง = ไม่เปลี่ยน)
+  if (typeof input.show_patient_summary === "boolean") updates.show_patient_summary = input.show_patient_summary ? "1" : "0";
+  if (typeof input.show_care_gaps === "boolean") updates.show_care_gaps = input.show_care_gaps ? "1" : "0";
 
   await saveSettings(updates);
   return getSettingsView();
