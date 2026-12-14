@@ -15,6 +15,10 @@ export interface PatientBasic {
   diagnosisCodes: string[];
   bpSystolic: number | null;
   bpDiastolic: number | null;
+  /** วันที่ของค่าล่าสุดแต่ละตัว (อาจต่างจาก lastVisitDate) */
+  bpDate?: string | null;
+  hba1cDate?: string | null;
+  fbsDate?: string | null;
   hba1c: LabSummaryValue | null;
   fbs: LabSummaryValue | null;
 }

@@ -424,7 +424,7 @@ export function PatientDetailPage() {
   if (notFound) {
     return (
       <div>
-        <Link to="/" className="back-link">
+        <Link to="/dashboard" className="back-link">
           ← กลับหน้า Dashboard
         </Link>
         <div className="card">
@@ -443,7 +443,7 @@ export function PatientDetailPage() {
   if (connectionError) {
     return (
       <div>
-        <Link to="/" className="back-link">
+        <Link to="/dashboard" className="back-link">
           ← กลับหน้า Dashboard
         </Link>
         <div className="card">
@@ -465,7 +465,7 @@ export function PatientDetailPage() {
 
   return (
     <div>
-      <Link to="/" className="back-link">
+      <Link to="/dashboard" className="back-link">
         ← กลับหน้า Dashboard
       </Link>
 

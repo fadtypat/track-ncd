@@ -28,10 +28,14 @@ export interface PatientBasic {
   age: number | null;
   lastVisitDate: string | null;
   diagnosisCodes: string[];
-  /** จาก visit ล่าสุดเท่านั้น */
+  /** ค่าล่าสุดที่มีของ BP (ตัวบนและตัวล่างจาก visit เดียวกัน) — ไม่จำเป็นต้องเป็น visit ล่าสุด */
   bpSystolic: number | null;
   bpDiastolic: number | null;
-  /** จาก visit ล่าสุดเท่านั้น — จับคู่ด้วยชื่อพารามิเตอร์ (ข้อมูลจริงมีชื่อ lab item ไม่คงที่ เช่น
+  /** วันที่ของค่าล่าสุดแต่ละตัว (null เมื่อไม่มีค่า) */
+  bpDate: string | null;
+  hba1cDate: string | null;
+  fbsDate: string | null;
+  /** ค่าล่าสุดที่มีของแต่ละพารามิเตอร์ — จับคู่ด้วยชื่อพารามิเตอร์ (ข้อมูลจริงมีชื่อ lab item ไม่คงที่ เช่น
    * "Blood Glucose (Fasting)" กับ "FBS (Glucometer)" เป็นคนละรหัสแต่ความหมายเดียวกัน) null เมื่อ
    * visit ล่าสุดไม่มีผลตรวจพารามิเตอร์นี้ */
   hba1c: LabSummaryValue | null;
@@ -229,9 +233,18 @@ export async function listPatientsBasic(): Promise<PatientBasic[]> {
   });
   const latestVns = [...latestVisitByHn.values()].map((v) => v.vn as string);
 
+  // visit ของแต่ละ hn เรียงใหม่→เก่า — ใช้หา "ค่าล่าสุดของแต่ละพารามิเตอร์" ซึ่งอาจอยู่คนละ visit กัน
+  const visitsByHn = new Map<string, RowDataPacket[]>();
+  visitRows.forEach((v) => {
+    const list = visitsByHn.get(v.hn);
+    if (list) list.push(v);
+    else visitsByHn.set(v.hn, [v]);
+  });
+  const allVns = visitRows.map((v) => v.vn as string);
+
   const [diagnosisByVn, labRowsByVn, labUnitByCode] = await Promise.all([
     loadDiagnosisCodesByVn(latestVns),
-    loadLabRowsByVn(latestVns),
+    loadLabRowsByVn(allVns),
     loadLabUnitByCode(),
   ]);
 
@@ -240,8 +253,13 @@ export async function listPatientsBasic(): Promise<PatientBasic[]> {
 
     let hba1c: LabSummaryValue | null = null;
     let fbs: LabSummaryValue | null = null;
-    if (latestVisit) {
-      (labRowsByVn.get(latestVisit.vn) ?? []).forEach((r) => {
+    let hba1cDate: string | null = null;
+    let fbsDate: string | null = null;
+    let bp: RowDataPacket | undefined;
+    for (const visit of visitsByHn.get(p.hn) ?? []) {
+      if (!bp && numOrNull(visit.bps) !== null && numOrNull(visit.bpd) !== null) bp = visit;
+      if (hba1c && fbs && bp) break;
+      (labRowsByVn.get(visit.vn) ?? []).forEach((r) => {
         const name = strOrNull(r.lab_items_name_ref);
         const value = strOrNull(r.lab_order_result);
         if (!name || !value) return;
@@ -250,8 +268,14 @@ export async function listPatientsBasic(): Promise<PatientBasic[]> {
           unit: labUnitByCode.get(String(r.lab_items_code)) ?? null,
           normalRange: strOrNull(r.lab_items_normal_value_ref),
         };
-        if (!hba1c && HBA1C_NAME_PATTERN.test(name)) hba1c = summary;
-        if (!fbs && FBS_NAME_PATTERN.test(name)) fbs = summary;
+        if (!hba1c && HBA1C_NAME_PATTERN.test(name)) {
+          hba1c = summary;
+          hba1cDate = strOrNull(visit.vstdate);
+        }
+        if (!fbs && FBS_NAME_PATTERN.test(name)) {
+          fbs = summary;
+          fbsDate = strOrNull(visit.vstdate);
+        }
       });
     }
 
@@ -262,8 +286,11 @@ export async function listPatientsBasic(): Promise<PatientBasic[]> {
       age: computeAge(p.birthday),
       lastVisitDate: strOrNull(latestVisit?.vstdate),
       diagnosisCodes: latestVisit ? diagnosisByVn.get(latestVisit.vn) ?? [] : [],
-      bpSystolic: numOrNull(latestVisit?.bps),
-      bpDiastolic: numOrNull(latestVisit?.bpd),
+      bpSystolic: numOrNull(bp?.bps),
+      bpDiastolic: numOrNull(bp?.bpd),
+      bpDate: strOrNull(bp?.vstdate),
+      hba1cDate,
+      fbsDate,
       hba1c,
       fbs,
     };

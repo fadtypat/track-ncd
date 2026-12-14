@@ -6,7 +6,8 @@ import { Icon } from "./Icon";
 export function AppShell({ children }: { children: ReactNode }) {
   const { auth, logout } = useAuth();
   const navigate = useNavigate();
-  const showQuickSearch = useLocation().pathname !== "/"; // หน้า Dashboard มีช่องค้นหาของตัวเองอยู่แล้ว
+  const { pathname } = useLocation();
+  const showQuickSearch = pathname !== "/dashboard"; // Dashboard มีช่องค้นหา/กรองของตัวเองอยู่แล้ว
   const [quickSearch, setQuickSearch] = useState("");
 
   // ค้นหาด่วนจาก navbar ทุกหน้า — ใช้เฉพาะกรอก HN ตรงๆ (FR-01) ไม่ใช่ค้นหาชื่อแบบ full-text
@@ -31,7 +32,8 @@ export function AppShell({ children }: { children: ReactNode }) {
 
         {auth && (
           <nav className="nav-links">
-            <Link to="/">Dashboard</Link>
+            <Link to="/">ค้นหาผู้ป่วย</Link>
+            <Link to="/dashboard">Dashboard</Link>
             <Link to="/clinical-criteria">เกณฑ์ทางคลินิก</Link>
             <Link to="/ncd-criteria-certification">รับรองชุดเกณฑ์</Link>
             {auth.userRole === "admin" && (
@@ -47,7 +49,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <div className="nav-search">
             <Icon name="search" size={16} />
             <input
-              placeholder="ค้นหาผู้ป่วยด้วย HN..."
+              placeholder="ค้นหาด้วย HN..."
               value={quickSearch}
               onChange={(e) => setQuickSearch(e.target.value)}
               onKeyDown={handleSearchKeyDown}
