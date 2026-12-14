@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import request from "supertest";
-import * as admin from "firebase-admin";
+import { verifyAccessToken } from "../src/services/tokens.service";
 
 import { app } from "../src/index";
 import { getUser } from "../src/repositories/users.repository";
@@ -26,7 +26,7 @@ vi.mock("../src/services/ncdRiskAssessment.service", async (importOriginal) => (
   assessPatientByNcdCriteria: vi.fn(),
 }));
 
-const verifyIdToken = admin.auth().verifyIdToken as unknown as ReturnType<typeof vi.fn>;
+const verifyIdToken = verifyAccessToken as unknown as ReturnType<typeof vi.fn>;
 const audit = vi.mocked(createAuditLogEntry);
 
 const AUTH = { Authorization: "Bearer test-token" };

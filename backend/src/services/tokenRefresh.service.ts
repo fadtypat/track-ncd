@@ -1,38 +1,23 @@
 import { AuthError } from "./emailPasswordAuth.service";
+import { rotateRefreshToken, IssuedTokens } from "./tokens.service";
+import { getUser } from "../repositories/users.repository";
 
-const SECURETOKEN_URL = "https://securetoken.googleapis.com/v1/token";
-
-export interface RefreshResult {
-  idToken: string;
-  /** Firebase อาจออก refresh token ใหม่ให้ — client ต้องเก็บค่าล่าสุดเสมอ */
-  refreshToken: string;
-}
+export type RefreshResult = IssuedTokens;
 
 /**
- * แลก refresh token เป็น ID token ใหม่ (ID token ของ Firebase อายุ ~1 ชั่วโมง) — ทำที่ backend เพื่อให้ Web API key
- * อยู่ฝั่งเซิร์ฟเวอร์ตามเดิม สิทธิ์/สถานะบัญชียังถูกตรวจทุก request ที่ requireAuth อยู่แล้ว
- * refresh token ใช้ไม่ได้ (หมดอายุ/ถูกเพิกถอน/บัญชีถูกลบ) -> AuthError (401) ให้ client พาไป login ใหม่
+ * แลก refresh token เป็น access token ใหม่ (+ refresh token ตัวใหม่ — ตัวเดิมใช้ไม่ได้อีก) — ระบบออก token เอง
+ * (เลิกใช้ Firebase Authentication 2026-12-14) สิทธิ์/สถานะบัญชียังถูกตรวจทุก request ที่ requireAuth;
+ * ที่นี่ตรวจซ้ำว่าบัญชียังใช้งานได้ ใช้ token ไม่ได้ (หมดอายุ/ใช้ซ้ำ/บัญชีถูกระงับ) -> AuthError (401) ให้ client พาไป login ใหม่
  */
 export async function refreshIdToken(refreshToken: unknown): Promise<RefreshResult> {
   if (typeof refreshToken !== "string" || !refreshToken || refreshToken.length > 4096) {
     throw new AuthError("Session หมดอายุ กรุณาเข้าสู่ระบบใหม่");
   }
-  const apiKey = process.env.FIREBASE_WEB_API_KEY;
-  if (!apiKey) throw new Error("FIREBASE_WEB_API_KEY ไม่ได้ตั้งค่า — ดู backend/.env.example");
-
-  const response = await fetch(`${SECURETOKEN_URL}?key=${apiKey}`, {
-    method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({ grant_type: "refresh_token", refresh_token: refreshToken }),
-  });
-  if (!response.ok) {
-    const body = (await response.json().catch(() => null)) as { error?: { message?: string } } | null;
-    const message = body?.error?.message ?? "";
-    if (response.status === 400 || response.status === 401) {
-      throw new AuthError("Session หมดอายุ กรุณาเข้าสู่ระบบใหม่");
-    }
-    throw new Error(`Firebase Authentication ตอบกลับผิดปกติ: ${message || response.status}`);
+  const rotated = await rotateRefreshToken(refreshToken);
+  if (!rotated) throw new AuthError("Session หมดอายุ กรุณาเข้าสู่ระบบใหม่");
+  const user = await getUser(rotated.userId);
+  if (!user || user.accountStatus !== "active" || user.approvalStatus === "rejected") {
+    throw new AuthError("Session หมดอายุ กรุณาเข้าสู่ระบบใหม่");
   }
-  const body = (await response.json()) as { id_token: string; refresh_token: string };
-  return { idToken: body.id_token, refreshToken: body.refresh_token };
+  return rotated.tokens;
 }

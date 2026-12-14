@@ -20,6 +20,11 @@
 > โปรแกรม HOSXP ที่ใช้งานอยู่จริง") พร้อมแก้ wikilink ไปยัง [[../../feature-list]] ที่ชื่อหัวข้อฟีเจอร์ 1
 > เปลี่ยนไปแล้วให้ตรงกันด้วย
 
+> **แก้ไขเมื่อ 2026-12-14 (รอบที่ 2 — เป็นสถานะปัจจุบัน)**: ผู้ใช้ตัดสินใจเลิกใช้ Firebase Authentication และ Cloud Firestore ทั้งหมด —
+> session token ที่ OP-04 ตรวจเป็น JWT (HS256 อายุ 1 ชั่วโมง) ที่ backend ออกเอง และ User/AuditLogEntry อยู่ใน MySQL `trackncd`
+> ([[../technology-stack]] § 2.4/§ 2.7, [[../db-spec]]) — ข้อความ "Firebase Authentication"/"Cloud Firestore" ในหมายเหตุ 2026-09-08 ด้านบนเป็นประวัติ;
+> diagram ด้านล่างแก้ชื่อ component แล้ว ไม่กระทบลำดับ/business rule
+
 > **แก้ไขเมื่อ 2026-12-10**: PatientAccessGrant/OP-12–OP-14 ถูกถอดถาวร (ดู [[access-control-audit-log]]) —
 > ข้อความเกี่ยวกับ PatientAccessGrant ในเอกสารนี้เป็นประวัติการเปลี่ยนแปลงของ OP-04 เท่านั้น
 > flow ปัจจุบัน (OP-04 ตรวจบทบาท+สถานะบัญชี → OP-05 → OP-11) ไม่กระทบ
@@ -45,15 +50,15 @@ Precondition: ผู้ใช้ผ่าน [[login-provider-id-hosxp|Journey 3
 sequenceDiagram
     actor User as แพทย์/พยาบาล หรือ<br/>ผู้ดูแลระบบ (admin, superuser — FR-20)
     participant Client as ฝั่งไคลเอนต์ (Client)
-    participant Auth as Authentication & Authorization<br/>(OP-04)<br/>tech: Firebase Authentication
+    participant Auth as Authentication & Authorization<br/>(OP-04)<br/>tech: ตรวจ JWT (HS256) ที่ backend ออกเอง
     participant GW as HOSXP Access Orchestrator<br/>(OP-05)<br/>tech: driver mysql2, timeout 5s/retry 2
     participant HOSXP as ฐานข้อมูล HOSXP<br/>(ภายนอก, read-only)
     participant Audit as Audit Logging<br/>(OP-11)
-    participant AppDB as Application Data Store<br/>tech: Cloud Firestore
+    participant AppDB as Application Data Store<br/>tech: MySQL trackncd
 
     User->>Client: กรอก/ค้นหาเลข HN ของผู้ป่วยเองในช่องบนหน้าจอหลัก (FR-01)<br/>(ผู้ใช้กรอกเอง ไม่รับค่าจาก HOSXP อัตโนมัติ — technology-stack.md § 2.11)
     Client->>Auth: OP-04 ตรวจสอบสิทธิ์ (ผู้ใช้ปัจจุบัน — ตัด field "HN" ออกจาก Input แล้วเมื่อ 2026-09-13)
-    Auth->>Auth: ตรวจสอบว่า session token (ออกโดย Firebase Authentication) ยังใช้งานได้<br/>(สถานะ "ใช้งานอยู่") ก่อนตรวจสอบเงื่อนไขต่อ
+    Auth->>Auth: ตรวจสอบว่า session token (JWT ที่ backend ออกเอง) ลายเซ็นถูกต้องและยังไม่หมดอายุ<br/>ก่อนตรวจสอบเงื่อนไขต่อ (แก้ 2026-12-14 รอบที่ 2)
     Auth->>AppDB: อ่าน "บทบาทผู้ใช้" และ "สถานะบัญชี" ของ User ปัจจุบัน<br/>(แก้ไขเมื่อ 2026-09-13 — เลิกอ่าน PatientAccessGrant แล้ว)
     AppDB-->>Auth: ค่า "บทบาทผู้ใช้"/"สถานะบัญชี" ปัจจุบัน
 
@@ -139,10 +144,10 @@ stateDiagram-v2
   [[../db-spec#3.1 Patient (ผู้ป่วย)|db-spec.md § Patient]],
   [[../db-spec#2.6 AuditLogEntry (บันทึกการเข้าถึงข้อมูลผู้ป่วย)|db-spec.md § AuditLogEntry]]
 - [[../../feature-list#1. กรอก/ค้นหา HN เพื่อระบุตัวผู้ป่วยและเชื่อมต่อข้อมูล HOSXP|feature-list.md § ฟีเจอร์ 1]]
-- [[../technology-stack]] — ผลการตัดสินใจ technology stack ที่เอกสารนี้อ้างอิงชื่อ stack จริง (driver `mysql2`, Cloud Firestore, Firebase Authentication, timeout/retry, ช่องทางรับค่า HN)
-- [[firestore-data-model]] — โครงสร้าง collection `users`/`auditLogEntries` ใน Cloud Firestore ที่
+- [[../technology-stack]] — ผลการตัดสินใจ technology stack ที่เอกสารนี้อ้างอิงชื่อ stack จริง (driver `mysql2`, MySQL `trackncd`, JWT ที่ backend ออกเอง, timeout/retry, ช่องทางรับค่า HN — *แก้ 2026-12-14: Cloud Firestore/Firebase Authentication เลิกใช้แล้ว*)
+- [[firestore-data-model]] — **(ประวัติ เลิกใช้แล้ว 2026-12-14 — ปัจจุบันเป็นตาราง `users`/`audit_log_entries` ใน MySQL)** โครงสร้าง collection `users`/`auditLogEntries` เดิมที่
   OP-04 (อ่าน `userRole`/`accountStatus` ใน `users` — แก้ไขเมื่อ 2026-09-13, เลิกอ่าน
-  `patientAccessGrants` แล้ว)/OP-11 (`auditLogEntries`) อ่าน/เขียนจริงในฟีเจอร์นี้
+  `patientAccessGrants` แล้ว)/OP-11 (`auditLogEntries`) เคยอ่าน/เขียนในฟีเจอร์นี้
 - [[../../user-journey#Journey 1: แพทย์/พยาบาลดูประวัติการรักษาและผลวิเคราะห์ความเสี่ยงระหว่างตรวจผู้ป่วย NCD|user-journey.md § Journey 1]]
 - [[../../../03-testing/01-test-plan/test-cases/connect-identify-patient-hosxp|test-cases/connect-identify-patient-hosxp.md]]
 - [[patient-basic-info]] — การออกแบบต่อเนื่องเมื่อ OP-05 สำเร็จ (ฟีเจอร์ 2)

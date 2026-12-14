@@ -1,6 +1,6 @@
 import "dotenv/config";
 import * as path from "path";
-import { db } from "../src/config/firebase";
+import { db } from "./legacy-firebase";
 import { parseSqlDump, SqlValue } from "./lib/sql-dump-parser";
 
 /**

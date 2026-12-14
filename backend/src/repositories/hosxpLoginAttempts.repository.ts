@@ -1,51 +1,58 @@
-import * as admin from "firebase-admin";
-import { db } from "../config/firebase";
+import type { RowDataPacket } from "mysql2";
+import { mysqlPool } from "../config/mysql";
 
 /**
- * ตัวนับการ login HOSXP ผิดต่อ username (NFR-09 ขยายมาใช้กับ OP-03) — แยก collection จาก `users` เพราะ
- * ผู้ใช้ HOSXP ที่ยังไม่เคย login สำเร็จยังไม่มีเอกสารใน `users` และต้องนับ/ล็อกได้เหมือนกันไม่ว่า username
- * จะมีอยู่จริงหรือไม่ (ไม่เปิดเผยว่า username มีอยู่)
- * Collection: hosxpLoginAttempts/{username ตัวพิมพ์เล็ก} — เข้าถึงผ่าน backend (Admin SDK) เท่านั้น
+ * ตัวนับการ login HOSXP ผิดต่อ username (NFR-09 ขยายมาใช้กับ OP-03) — แยกจากข้อมูลผู้ใช้ เพราะผู้ใช้ HOSXP
+ * ที่ยังไม่เคย login สำเร็จยังไม่มีเอกสารใน `users` และต้องนับ/ล็อกได้เหมือนกันไม่ว่า username จะมีอยู่จริงหรือไม่
+ * (ไม่เปิดเผยว่า username มีอยู่)
+ * ตาราง hosxp_login_attempts ใน MySQL trackncd (backend/sql/app-data-schema.sql) key = username ตัวพิมพ์เล็ก ตัดที่ 100 ตัวอักษร
+ * ย้ายจาก Firestore มา MySQL เมื่อ 2026-12-14
  */
-export interface HosxpLoginAttempt {
-  failedAttempts: number;
-  lockedUntil: admin.firestore.Timestamp | null;
-}
-
-const docRef = (loginname: string) =>
-  db.collection("hosxpLoginAttempts").doc(encodeURIComponent(loginname.toLowerCase().slice(0, 100)));
+const keyOf = (loginname: string) => loginname.toLowerCase().slice(0, 100);
 
 /** คืนเวลาที่ล็อกถึง ถ้ายังล็อกอยู่ ไม่เช่นนั้นคืน null */
-export async function getActiveLock(loginname: string): Promise<admin.firestore.Timestamp | null> {
-  const snap = await docRef(loginname).get();
-  const lockedUntil = (snap.data() as HosxpLoginAttempt | undefined)?.lockedUntil ?? null;
-  return lockedUntil && lockedUntil.toMillis() > Date.now() ? lockedUntil : null;
+export async function getActiveLock(loginname: string): Promise<Date | null> {
+  const [rows] = await mysqlPool.query<RowDataPacket[]>(
+    "SELECT locked_until FROM hosxp_login_attempts WHERE loginname = ? AND locked_until > UTC_TIMESTAMP(3)",
+    [keyOf(loginname)]
+  );
+  return rows[0] ? new Date(`${String(rows[0].locked_until).replace(" ", "T")}Z`) : null;
 }
 
-/** บันทึกการ login ผิด 1 ครั้ง (ใน transaction กันนับพลาดเมื่อยิงพร้อมกัน) คืน true ถ้าครั้งนี้ทำให้ถูกล็อก */
+/** บันทึกการ login ผิด 1 ครั้ง (ใน transaction + SELECT ... FOR UPDATE กันนับพลาดเมื่อยิงพร้อมกัน) คืน true ถ้าครั้งนี้ทำให้ถูกล็อก */
 export async function recordFailure(
   loginname: string,
   maxAttempts: number,
   lockMinutes: number
 ): Promise<boolean> {
-  const ref = docRef(loginname);
-  return db.runTransaction(async (tx) => {
-    const data = (await tx.get(ref)).data() as HosxpLoginAttempt | undefined;
+  const conn = await mysqlPool.getConnection();
+  try {
+    await conn.beginTransaction();
+    const [rows] = await conn.query<RowDataPacket[]>(
+      `SELECT failed_attempts, (locked_until IS NOT NULL AND locked_until <= UTC_TIMESTAMP(3)) AS expired
+       FROM hosxp_login_attempts WHERE loginname = ? FOR UPDATE`,
+      [keyOf(loginname)]
+    );
     // การล็อกก่อนหน้าหมดอายุแล้ว -> เริ่มนับใหม่
-    const expired = data?.lockedUntil && data.lockedUntil.toMillis() <= Date.now();
-    const attempts = (expired ? 0 : data?.failedAttempts ?? 0) + 1;
+    const attempts = (rows[0] && !rows[0].expired ? Number(rows[0].failed_attempts) : 0) + 1;
     const locked = attempts >= maxAttempts;
-    tx.set(ref, {
-      failedAttempts: attempts,
-      lockedUntil: locked
-        ? admin.firestore.Timestamp.fromMillis(Date.now() + lockMinutes * 60 * 1000)
-        : null,
-    });
+    await conn.query(
+      `INSERT INTO hosxp_login_attempts (loginname, failed_attempts, locked_until)
+       VALUES (?, ?, ${locked ? "DATE_ADD(UTC_TIMESTAMP(3), INTERVAL ? MINUTE)" : "NULL"})
+       ON DUPLICATE KEY UPDATE failed_attempts = VALUES(failed_attempts), locked_until = VALUES(locked_until)`,
+      locked ? [keyOf(loginname), attempts, lockMinutes] : [keyOf(loginname), attempts]
+    );
+    await conn.commit();
     return locked;
-  });
+  } catch (error) {
+    await conn.rollback();
+    throw error;
+  } finally {
+    conn.release();
+  }
 }
 
 /** login สำเร็จ -> ล้างตัวนับ */
 export async function clearAttempts(loginname: string): Promise<void> {
-  await docRef(loginname).delete();
+  await mysqlPool.query("DELETE FROM hosxp_login_attempts WHERE loginname = ?", [keyOf(loginname)]);
 }

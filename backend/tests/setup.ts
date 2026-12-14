@@ -1,28 +1,14 @@
 import { vi } from "vitest";
 
 /**
- * mock ชั้นเชื่อมต่อภายนอกทั้งหมด (Firebase Admin / Firestore / MySQL) ให้ทุกไฟล์ test —
- * test จึงไม่แตะ Firestore หรือฐานข้อมูลจริงและไม่ต้องมี .env/service account key
+ * mock ชั้นเชื่อมต่อภายนอกทั้งหมด (MySQL) และการตรวจ token ให้ทุกไฟล์ test —
+ * test จึงไม่แตะฐานข้อมูลจริงและไม่ต้องมี .env
  */
-vi.mock("firebase-admin", () => {
-  const authApi = { verifyIdToken: vi.fn(), createCustomToken: vi.fn() };
-  const firestoreFn = Object.assign(() => ({}), {
-    Timestamp: { now: () => ({ toMillis: () => Date.now() }) },
-    FieldValue: { serverTimestamp: () => "SERVER_TIMESTAMP" },
-  });
-  return {
-    apps: [{}],
-    app: () => ({}),
-    initializeApp: () => ({}),
-    credential: { cert: () => ({}) },
-    auth: () => authApi,
-    firestore: firestoreFn,
-  };
-});
-
-vi.mock("../src/config/firebase", () => ({
-  firebaseApp: {},
-  db: { collection: vi.fn(), runTransaction: vi.fn() },
+// requireAuth ตรวจ access token ผ่าน verifyAccessToken — test ที่เรียก endpoint จำลองผลตรวจ token ที่นี่
+// (ตัวจริงของ tokens.service ถูกทดสอบใน tests/auth-local.test.ts ด้วย vi.unmock)
+vi.mock("../src/services/tokens.service", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../src/services/tokens.service")>()),
+  verifyAccessToken: vi.fn(),
 }));
 
 vi.mock("../src/config/mysql", () => {

@@ -1,5 +1,16 @@
 # Firestore Data Model (Cloud Firestore Schema)
 
+> **เลิกใช้เมื่อ 2026-12-14 (รอบที่ 2):** ระบบเลิกใช้ Cloud Firestore ทั้งหมดแล้ว ทุก collection (รวม `users`) ย้ายเป็นตาราง MySQL `trackncd` — ดู `backend/sql/app-data-schema.sql` เอกสารนี้เหลือเป็นประวัติของโครงสร้างเดิมและแหล่งอ้างอิง field ของ entity (ชื่อ field ใน MySQL เป็น snake_case ตรงกันกับ camelCase ด้านล่าง) ข้อความด้านล่างที่ระบุ Firestore/Firebase Authentication/security rules ไม่ใช้บังคับอีกต่อไป
+
+> **ข้อควรระวังเมื่ออ่านเป็นประวัติ (เพิ่ม 2026-12-14 รอบที่ 2 ตรวจความสอดคล้องกับ [[../db-spec]]):** (1) entity ใหม่ [[../db-spec#2.8 RefreshToken (โทเคนต่ออายุ session)|RefreshToken]]
+> (`refresh_tokens`), [[../db-spec#2.9 OAuthState (state ของ OAuth กัน CSRF)|OAuthState]] (`oauth_states`), [[../db-spec#2.10 AppSetting (ตั้งค่าระบบ)|AppSetting]] (`app_settings`)
+> **ไม่เคยมีใน Firestore ตามเอกสารนี้** (OAuthState/AppSetting เคยอยู่ใน `oauthStates`/`settings/app` นอกเอกสารนี้ — ย้ายเป็นตาราง MySQL แล้ว) ดู db-spec และ `backend/sql/app-data-schema.sql`;
+> (2) **§ 4 กฎ ID ของ `users` = Firebase Authentication UID ไม่ใช้อีกต่อไป** — ตาราง `users` ใน MySQL ใช้ `id` ข้อความ (VARCHAR) ที่ backend กำหนดเอง
+> (เช่น `pid_{providerId}` สำหรับบัญชี Provider ID) เป็น primary key; (3) `credentialHash` ในเอกสารนี้ = `password_hash` แบบ scrypt ใน MySQL (ไม่อยู่ใน logical model ของ db-spec และไม่ส่งออกทาง API);
+> (4) ส่วน § 3 composite index และ § 4 ID รูปแบบ Firestore auto-ID ไม่ใช้บังคับ — ดัชนี/คีย์จริงดู `app-data-schema.sql`
+
+> **ปรับเมื่อ 2026-12-14 (ผู้ใช้ตัดสินใหม่):** Firestore เหลือเก็บ**เฉพาะข้อมูลผู้ใช้ (collection `users`)** ส่วน `auditLogEntries`, `users/{id}/loginSessions`, `hosxpLoginAttempts` และ `ncdGroups` ย้ายไปเป็นตาราง `audit_log_entries`, `login_sessions`, `hosxp_login_attempts`, `ncd_groups` ใน MySQL `trackncd` (ดู `backend/sql/app-data-schema.sql`, [[../db-spec]] หมายเหตุหัวข้อ 1) — ส่วนของ collection เหล่านั้นด้านล่างเป็นประวัติการออกแบบเดิม ไม่ใช่โครงสร้างปัจจุบัน; ดัชนีที่ยังจำเป็นกับ Firestore คือของ `users`
+
 เอกสารนี้แปลง entity เชิง logical ใน [[../db-spec|db-spec.md]] § 2 (Entity ที่ระบบนี้เป็นเจ้าของ)
 ให้เป็นโครงสร้างข้อมูลจริงของ **Cloud Firestore** ตามที่ [[../technology-stack|technology-stack.md]]
 § 2.4 ตัดสินใจไว้ (NoSQL document store) — เป็นเอกสารเสริมข้ามฟีเจอร์ (cross-cutting) ไม่ใช่ detailed

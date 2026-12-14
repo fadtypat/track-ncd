@@ -261,7 +261,7 @@ describe("care gap — ค่านิยามต้องมาจากชุ
 });
 
 describe("care gap — ประชากรอ่านรหัสดิบ I10–I15", () => {
-  it("รหัส I15 อย่างเดียวอยู่ในประชากร (ไม่ผ่านกลุ่มโรค I10–I14), I16 และรหัสนอกช่วงไม่เข้าข่าย", () => {
+  it("รหัส I15 อย่างเดียวอยู่ในประชากร (ตรงกับกลุ่มโรค I10–I15), I16 และรหัสนอกช่วงไม่เข้าข่าย", () => {
     expect(assessCareGaps(patient({ diagnosisCodes: ["I15"] }), DEFS, PARAMS).inPopulation).toBe(true);
     expect(status(assessCareGaps(patient({ diagnosisCodes: ["I15"] }), DEFS, PARAMS), "EGFR")).toBe("gap");
     expect(assessCareGaps(patient({ diagnosisCodes: ["I16"] }), DEFS, PARAMS).inPopulation).toBe(false);

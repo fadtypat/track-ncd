@@ -19,10 +19,10 @@
 |---|---|---|
 | ภาษา/framework ฝั่ง Backend | Node.js + TypeScript + Express.js | ทีมถนัด JS/TS อยู่แล้ว, solo dev ต้องการความเร็วพัฒนาสูงสุด, community/tooling ใหญ่ที่สุด |
 | Framework ฝั่ง Client | React (เว็บอย่างเดียวแบบ responsive) | ทีมถนัดอยู่แล้ว, รองรับ Firestore SDK/real-time listener ได้ดีที่สุดในบรรดา framework ที่ทีมถนัด |
-| Database engine (Application Data Store) | Cloud Firestore (NoSQL, document store, managed) | ผู้ใช้ระบุความต้องการ NoSQL ไว้ล่วงหน้า + ยอมรับข้อแลกเปลี่ยนไม่ open-source เพื่อ deploy ง่ายที่สุดและมี HA ในตัว |
+| Database engine (Application Data Store) | *(ปรับ 2026-12-14 รอบที่ 2)* MySQL `trackncd` บน localhost ทั้งหมดรวมข้อมูลผู้ใช้ — เลิกใช้ Cloud Firestore (เดิม: Cloud Firestore NoSQL managed) | ผู้ใช้ระบุความต้องการ NoSQL ไว้ล่วงหน้า + ยอมรับข้อแลกเปลี่ยนไม่ open-source เพื่อ deploy ง่ายที่สุดและมี HA ในตัว |
 | วิธีเชื่อมต่อฐานข้อมูล HOSXP (read-only) | Driver `mysql2` สำหรับ MySQL/MariaDB | ผู้ใช้ทราบว่า HOSXP ใช้ engine นี้ตามมาตรฐานทั่วไปของซอฟต์แวร์ HOSXP (ข้อมูลทั่วไปของตัวซอฟต์แวร์ ไม่กระทบ PDPA) |
-| Hosting/Infrastructure | Google Cloud Run (backend) + Cloud Firestore (data store) | solo dev ไม่มีคนดูแล infra เฉพาะ ต้องการ deploy ง่ายที่สุด, ยืนยันแล้วว่า backend มีสิทธิ์ออกอินเทอร์เน็ตได้ตามปกติ |
-| กลไก Session/Authentication | Firebase Authentication | เข้ากับ Firestore/Google Cloud ecosystem โดยตรง ไม่ต้องเขียน auth infrastructure เอง |
+| Hosting/Infrastructure | *(ปรับ 2026-12-14)* รัน backend บนเครื่อง/เครือข่ายโรงพยาบาลพร้อม MySQL localhost — ไม่ใช้ Cloud Run (เดิม: Google Cloud Run + Cloud Firestore) | solo dev ไม่มีคนดูแล infra เฉพาะ ต้องการ deploy ง่ายที่สุด, ยืนยันแล้วว่า backend มีสิทธิ์ออกอินเทอร์เน็ตได้ตามปกติ |
+| กลไก Session/Authentication | *(ปรับ 2026-12-14 รอบที่ 2)* ระบบออก JWT (HS256) เอง + refresh token ในตาราง MySQL + รหัสผ่านแบบ scrypt — เลิกใช้ Firebase Authentication (เดิม: Firebase Authentication) | เข้ากับ Firestore/Google Cloud ecosystem โดยตรง ไม่ต้องเขียน auth infrastructure เอง |
 | รูปแบบการเรียก operation (API style) | REST + JSON | เข้ากันดีกับ Express.js, เรียนรู้ง่ายที่สุดสำหรับ solo dev, เพียงพอต่อความต้องการของระบบ |
 | กลไก caching (NFR-03) | ไม่มี caching layer แยกต่างหาก — ดึงข้อมูลสดทุกครั้ง | nfr-review.md ยืนยันแล้วว่า NFR-03 รองรับแล้วโดยไม่ต้องมี caching, scale เป็นคลินิกเดียว/ผู้ใช้น้อย ไม่คุ้มความซับซ้อนที่เพิ่มขึ้น |
 | Timeout/retry policy (NFR-08) | Timeout 5 วินาที, retry 2 ครั้ง ต่อการเรียก HOSXP | สมดุลระหว่างความเร็ว feedback ระหว่าง workflow ตรวจผู้ป่วยจริง กับการไม่ false-positive ว่า HOSXP down เร็วเกินไป |
@@ -52,6 +52,11 @@ framework ที่ทีมถนัดทั้งสอง ซึ่งมี
 มือถือในตัวอยู่แล้ว (ไม่ต้องมี native/hybrid app แยกต่างหาก — ผู้ใช้ยืนยันแล้วในรอบสัมภาษณ์ที่ 3)
 
 ### 2.4 Database engine: Cloud Firestore
+
+> **ปรับเมื่อ 2026-12-14 (รอบที่ 2 — ผู้ใช้ตัดสินใหม่ "ต้องการ" ให้ระบบทำงานในเครือข่ายโรงพยาบาลล้วน):** **เลิกใช้ Cloud Firestore และ Firebase Authentication ทั้งหมด** — ข้อมูลผู้ใช้ย้ายเข้าตาราง `users` ใน MySQL `trackncd` (พร้อม `refresh_tokens`, `oauth_states`, `app_settings` ที่เดิมเป็น Firestore `settings/app`) ดู `backend/sql/app-data-schema.sql` ข้อความด้านล่างที่ว่า Firestore ยังเก็บข้อมูลผู้ใช้จึงเป็นประวัติของรอบแรก; ข้อยกเว้นเดียวที่ยังออกอินเทอร์เน็ตคือการเข้าสู่ระบบด้วย Provider ID ที่ต้องเรียก Health ID ของกระทรวงสาธารณสุข (ผู้ใช้เลือกคงไว้) และ firebase-admin เหลือเป็น devDependency สำหรับสคริปต์ย้ายข้อมูลครั้งเดียว (`backend/scripts/legacy-firebase.ts`)
+
+> **ปรับเมื่อ 2026-12-14 (ผู้ใช้ตัดสินใหม่):** ที่เก็บข้อมูลของระบบ (Application Data Store) **ย้ายไปที่ฐานข้อมูล MySQL `trackncd` บน localhost** — Cloud Firestore คงไว้เก็บ**เฉพาะข้อมูลผู้ใช้** (collection `users`) คู่กับ Firebase Authentication ส่วน audit log, session การล็อกอิน (`login_sessions`), ตัวนับล็อกอิน HOSXP ผิด (`hosxp_login_attempts`) และกลุ่มโรค NCDGroup (`ncd_groups`) อยู่ในตาราง MySQL (`backend/sql/app-data-schema.sql`; เกณฑ์ทางคลินิก `clinical_criteria` และชุดเกณฑ์ `ncd_*` อยู่ใน MySQL อยู่แล้ว) — เหตุผลของการเลือก Firestore ในหัวข้อนี้และตารางด้านบน (NoSQL, Cloud Run, real-time listener) จึงใช้กับข้อมูลผู้ใช้เท่านั้น ส่วน hosting แบบ Cloud Run + Cloud Firestore ที่ระบุไว้เดิมเป็นประวัติ: ระบบรันในเครื่อง/เครือข่ายโรงพยาบาลพร้อม MySQL localhost ตามที่ผู้ใช้เลือกแนวทางใช้งานในองค์กร — **ผู้ใช้ยืนยันเมื่อ 2026-12-14 ว่าไม่จำเป็นต้อง deploy บน Cloud Run/Firebase** (ใช้ Firebase เฉพาะบริการ Authentication กับ Firestore ของข้อมูลผู้ใช้ ซึ่งเป็นบริการภายนอกที่ backend เรียกผ่านอินเทอร์เน็ต)
+
 ผู้ใช้ระบุความต้องการ NoSQL มาตั้งแต่ก่อนเริ่ม skill นี้ (เป็นที่มาของการเรียก workflow นี้) และยืนยัน
 Firestore เจาะจงในรอบ hosting ของการสัมภาษณ์รอบที่ 2 **มีความขัดแย้งเชิงเนื้อหาที่ต้องชี้แจงกับผู้ใช้
 ก่อนสรุปแกนนี้**: นโยบาย "เน้น open-source ทั้งหมด ไม่มีงบค่า license/service" จากรอบที่ 1 ขัดกับ
@@ -80,6 +85,8 @@ Cloud Run เป็น serverless container ที่ deploy จาก source/im
 และ on-premise ถูกเสนอเป็นทางเลือกแต่ถูกปฏิเสธเพราะขัดกับความต้องการ "deploy ง่ายที่สุด" โดยตรง
 
 ### 2.7 Session/Authentication: Firebase Authentication
+
+> **ปรับเมื่อ 2026-12-14 (รอบที่ 2):** เลิกใช้ Firebase Authentication — backend ออก access token เป็น JWT (HS256, อายุ 1 ชม., กุญแจจาก `JWT_SECRET` หรือไฟล์ `storage/jwt.key`) ตรวจลายเซ็น+หมดอายุทุก request แล้วอ่านสถานะ/บทบาทบัญชีจากตาราง `users` (ระงับบัญชีมีผลทันที); refresh token เป็นสตริงสุ่มเก็บเฉพาะ SHA-256 ในตาราง `refresh_tokens` ใช้ได้ครั้งเดียวแล้วหมุนใหม่ (อายุ 30 วัน); รหัสผ่านบัญชี email/password hash ด้วย scrypt + salt ต่อผู้ใช้ (ตัวเลขนโยบายรหัสผ่าน/ล็อกเดิม: ≥ 8 ตัวอักษร+ตัวเลข, ผิด 5 ครั้งล็อก 15 นาที); HOSXP login และ Provider ID login ยังตรวจกับ HOSXP/Health ID เหมือนเดิม แต่ออก token ชุดเดียวกันนี้แทน Firebase custom token **ข้อจำกัดที่ต้องรู้:** ไม่มีหน้ารีเซ็ตรหัสผ่านด้วยตนเอง (ผู้ดูแลตั้งให้ด้วย `npm run set-user-password`) และการเพิกถอน access token ก่อนหมดอายุทำได้ทางปิดบัญชีเท่านั้น **[ต้องยืนยัน: รูปแบบ/อายุ token และการเก็บ token ฝั่ง frontend ที่จะสร้างภายหลัง]**
 เมื่อเลือก Firestore เป็น Application Data Store แล้ว Firebase Authentication เป็นตัวเลือกที่เข้ากันโดย
 ตรงในระบบนิเวศเดียวกัน จัดการกลไก session/token ให้อัตโนมัติโดยไม่ต้องเขียน auth infrastructure เอง —
 ยังคงต้องเขียน custom provider เพิ่มสำหรับการยืนยันตัวตนผ่าน Provider ID กระทรวงสาธารณสุขและ HOSXP

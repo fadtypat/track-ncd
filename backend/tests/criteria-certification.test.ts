@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import request from "supertest";
-import * as admin from "firebase-admin";
+import { verifyAccessToken } from "../src/services/tokens.service";
 
 import { app } from "../src/index";
 import { mysqlPool } from "../src/config/mysql";
@@ -19,7 +19,7 @@ vi.mock("../src/repositories/hosxpPatients.repository", () => ({
   getPatientRiskInputs: vi.fn(),
 }));
 
-const verifyIdToken = admin.auth().verifyIdToken as unknown as ReturnType<typeof vi.fn>;
+const verifyIdToken = verifyAccessToken as unknown as ReturnType<typeof vi.fn>;
 const query = mysqlPool.query as unknown as ReturnType<typeof vi.fn>;
 const AUTH = { Authorization: "Bearer test-token" };
 

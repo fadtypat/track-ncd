@@ -1,5 +1,5 @@
 import "dotenv/config";
-import { db } from "../src/config/firebase";
+import { db } from "./legacy-firebase";
 import { mysqlPool } from "../src/config/mysql";
 import {
   ClinicalCriteria,

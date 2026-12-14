@@ -1,5 +1,6 @@
 import { getPatientRiskInputs, PatientRiskInputs, DatedValue } from "../repositories/hosxpPatients.repository";
 import { UPCR_EQUIVALENT_TO_UACR_30_MG_PER_G } from "./careGapAssessment.service";
+import { buildPatientSummary, PatientSummary } from "./patientSummary.service";
 import { loadActiveCriteriaSet, NcdCriteriaSet, TrafficLightBand } from "../repositories/ncdRiskCriteria.repository";
 
 /**
@@ -39,6 +40,8 @@ export interface NcdRiskAssessment {
     incomplete: boolean;
     unevaluable: string[];
   };
+  /** ข้อความสรุปจากแม่แบบ (FR-24–26) — มีเฉพาะผลจาก assessPatientByNcdCriteria */
+  summary?: PatientSummary;
 }
 
 const last = <T>(list: T[]): T | undefined => list[list.length - 1];
@@ -361,5 +364,7 @@ export async function assessPatientByNcdCriteria(hn: string): Promise<NcdRiskAss
   if (!inputs) return null;
   const set = await loadActiveCriteriaSet();
   if (!set) throw new CriteriaNotCertifiedError();
-  return assessAgainstCriteria(inputs, set);
+  const assessment = assessAgainstCriteria(inputs, set);
+  // FR-24: ข้อความสรุปมากับการเรียกเดียวกัน (ไม่ persist, ไม่ throw)
+  return { ...assessment, summary: buildPatientSummary(assessment, inputs.diagnosisCodes) };
 }

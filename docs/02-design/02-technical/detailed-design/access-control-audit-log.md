@@ -28,6 +28,12 @@ OP-12/OP-13/OP-14 — ผ่าน TC-06-06 ถึง TC-06-14 ที่เพ�
 > ([[../technology-stack]] § 2.7) และที่เก็บข้อมูลของระบบ (PatientAccessGrant/AuditLogEntry) คือ
 > **Cloud Firestore** ([[../technology-stack]] § 2.4) เอกสารนี้ถูกปรับปรุงให้อ้างอิงชื่อ stack จริง
 > ในจุดที่เกี่ยวข้องแล้ว (ไม่กระทบ business rule เดิม)
+>
+> **แก้ไขเมื่อ 2026-12-14 (รอบที่ 2 — เป็นสถานะปัจจุบัน; ข้อความ Firebase/Firestore ด้านบนเป็นประวัติ)**: ผู้ใช้ตัดสินใจ**เลิกใช้ Firebase Authentication
+> และ Cloud Firestore ทั้งหมด** — session token ที่ OP-04 ตรวจเป็น **JWT (HS256 อายุ 1 ชั่วโมง) ที่ backend ออกเอง** (ตรวจจากลายเซ็น/อายุ ไม่ถูกเก็บเป็น entity;
+> [[../db-spec#2.2 LoginSession (เซสชันการเข้าสู่ระบบ)|db-spec.md § 2.2]], [[../technology-stack]] § 2.7) และข้อมูลของระบบ (User, AuditLogEntry ฯลฯ)
+> อยู่ใน **MySQL `trackncd`** (ตาราง `users`, `audit_log_entries` — `backend/sql/app-data-schema.sql`) ไม่กระทบ business rule/ลำดับการตรวจของ OP-04/OP-11
+> (NFR-02, NFR-05 ไม่เปลี่ยน) — diagram ใน § 1.1/§ 1.1.1 แก้ชื่อ component แล้ว; § 1.2 (ยกเลิกถาวร) คงเป็นประวัติตามเดิมรวมถึงข้อความ Cloud Firestore ใน diagram นั้น
 
 > **แก้ไขเมื่อ 2026-09-13 (NFR-02 ผ่อนคลาย + FR-20 — สำคัญ, เปลี่ยนกลไก enforcement)**:
 > [[../api-spec#OP-04 ตรวจสอบสิทธิ์การเข้าถึงข้อมูลผู้ป่วย|api-spec.md § OP-04]] ปรับเกณฑ์การตัดสินใจ
@@ -72,13 +78,13 @@ OP-12/OP-13/OP-14 — ผ่าน TC-06-06 ถึง TC-06-14 ที่เพ�
 
 ```mermaid
 sequenceDiagram
-    participant Caller as Operation ใดๆ ที่เข้าถึงข้อมูลผู้ป่วย/เกณฑ์ทางคลินิก<br/>(เช่น ก่อน OP-05/OP-06/OP-07/OP-08/OP-09/OP-10)
-    participant Auth as Authentication & Authorization<br/>(OP-04)<br/>tech: Firebase Authentication
+    participant Caller as Operation ใดๆ ที่เข้าถึงข้อมูลผู้ป่วย/เกณฑ์ทางคลินิก<br/>(เช่น ก่อน OP-05/OP-06/OP-07/OP-22/OP-08/OP-09/OP-10)
+    participant Auth as Authentication & Authorization<br/>(OP-04)<br/>tech: ตรวจ JWT (HS256) ที่ backend ออกเอง
     participant Audit as Audit Logging<br/>(OP-11)
-    participant AppDB as Application Data Store<br/>tech: Cloud Firestore
+    participant AppDB as Application Data Store<br/>tech: MySQL trackncd
 
     Caller->>Auth: OP-04 ตรวจสอบสิทธิ์ (ผู้ใช้ปัจจุบัน — ตัด field "HN" ออกจาก Input แล้วเมื่อ 2026-09-13)
-    Auth->>Auth: ตรวจสอบว่า session token (ออกโดย Firebase Authentication) ยังใช้งานได้<br/>(สถานะ "ใช้งานอยู่") ก่อนตรวจสอบเงื่อนไขต่อ
+    Auth->>Auth: ตรวจสอบว่า session token (JWT ที่ backend ออกเอง) ลายเซ็นถูกต้องและยังไม่หมดอายุ<br/>ก่อนตรวจสอบเงื่อนไขต่อ (แก้ 2026-12-14 รอบที่ 2; เดิมออกโดย Firebase Authentication)
     Auth->>AppDB: อ่าน "บทบาทผู้ใช้ (สิทธิ์การใช้งานระบบ)" และ "สถานะบัญชี" ของ User ปัจจุบัน<br/>(แก้ไขเมื่อ 2026-09-13 — เลิกอ่าน PatientAccessGrant แล้ว)
     AppDB-->>Auth: ค่า "บทบาทผู้ใช้"/"สถานะบัญชี" ปัจจุบัน
 
@@ -119,7 +125,7 @@ sequenceDiagram
     participant Caller as การเรียกดูรายชื่อผู้ป่วย หรือ dashboard
     participant Auth as Authentication & Authorization (OP-04)
     participant Audit as Audit Logging (OP-11)
-    participant AppDB as Application Data Store<br/>tech: Cloud Firestore
+    participant AppDB as Application Data Store<br/>tech: MySQL trackncd
 
     Caller->>Auth: OP-04 ตรวจสอบสิทธิ์ (ผู้ใช้ปัจจุบัน)
     alt session/บัญชี/บทบาทไม่ผ่าน
@@ -132,8 +138,8 @@ sequenceDiagram
 ```
 
 กฎความสอดคล้อง: ชนิด = "รายผู้ป่วย" ⇔ มี HN (§ 1.1); ชนิดอื่นต้องไม่มี HN — ไม่แตกเป็นหลายรายการต่อการเรียกเดียว
-(เช่น รายชื่อผู้ป่วย 50 คนยังเป็น 1 รายการ ไม่ใช่ 50 รายการ) ชื่อ field จริงใน Firestore ดู
-[[firestore-data-model]] (`scope`, `patientHN` nullable)
+(เช่น รายชื่อผู้ป่วย 50 คนยังเป็น 1 รายการ ไม่ใช่ 50 รายการ) ชื่อคอลัมน์จริงในตาราง `audit_log_entries`
+(MySQL) ตรงกับ field ของ [[firestore-data-model]] ที่เป็นประวัติ (`scope`, `patientHN` nullable — snake_case ใน MySQL)
 
 > **เหตุผลกรณีถูกปฏิเสธ (แก้ไขเมื่อ 2026-12-13 รอบที่ 3)**: บันทึกได้เฉพาะรายผู้ป่วย (มี HN) และมีเพียง 2 แบบตาม api-spec § OP-11 —
 > "บัญชีไม่อยู่ในสถานะใช้งานได้ (ถูกระงับหรือรออนุมัติ)" และ "ไม่พบบัญชีผู้ใช้" — **ยังไม่มีเหตุผลอิงบทบาทผู้ใช้** เพราะการปฏิเสธ
@@ -290,6 +296,7 @@ stateDiagram-v2
 | การเข้าถึงที่ถูกปฏิเสธต้องถูกบันทึก log ด้วย (ปรับขอบเขตเมื่อ 2026-12-13 รอบที่ 3) | [[../../../03-testing/01-test-plan/acceptance-criteria#NFR-05 (สูง) — Auditability: บันทึก log การเข้าถึงข้อมูลผู้ป่วย\|acceptance-criteria.md § NFR-05 AC-2]] | ปัจจุบันบันทึกเฉพาะการเข้าถึง**รายผู้ป่วย (มี HN)** ที่ session ถูกต้องแต่บัญชีใช้งานไม่ได้ ระบุ "เหตุผล" เพียง 2 แบบ ("บัญชีไม่อยู่ในสถานะใช้งานได้ (ถูกระงับหรือรออนุมัติ)" / "ไม่พบบัญชีผู้ใช้") — **ยังไม่ครอบคลุม** กรณีปฏิเสธเพราะบทบาท และรายชื่อผู้ป่วย/dashboard ที่ถูกปฏิเสธ (ถ้อยคำ NFR-05 กว้างกว่าที่ทำจริง — รายงานให้ผู้ใช้พิจารณา ไม่ใช่ข้อกำหนดใหม่); ความล้มเหลวของการบันทึกกรณีปฏิเสธต้องไม่เปลี่ยนผลการปฏิเสธ |
 | เรียกดูรายชื่อผู้ป่วย (เพิ่มเมื่อ 2026-12-13 รอบที่ 2, แก้ไขรอบที่ 3) | [[../api-spec#OP-11 บันทึก audit log การเข้าถึงข้อมูลผู้ป่วย\|api-spec.md § OP-11]], NFR-05 | บันทึก 1 รายการต่อการเรียก ชนิด = "รายชื่อผู้ป่วย" HN ว่าง (ไม่แตกเป็นรายการต่อผู้ป่วยแต่ละราย) **เฉพาะกรณีสำเร็จ** — กรณีถูกปฏิเสธไม่บันทึก |
 | เรียกดู dashboard (เพิ่มเมื่อ 2026-12-13 รอบที่ 2, แก้ไขรอบที่ 3) | [[../api-spec#OP-11 บันทึก audit log การเข้าถึงข้อมูลผู้ป่วย\|api-spec.md § OP-11]], NFR-05 | บันทึก 1 รายการต่อการเรียก ชนิด = "dashboard" HN ว่าง **เฉพาะกรณีสำเร็จ** — กรณีถูกปฏิเสธไม่บันทึก |
+| ข้อความสรุประดับผู้ป่วย (ฟีเจอร์ 11, เพิ่มเมื่อ 2026-12-14) | [[../api-spec#OP-07 ประเมินความเสี่ยงโรคแทรกซ้อนระดับผู้ป่วย\|api-spec.md § OP-07]], NFR-10 ข, [[template-based-patient-summary]] | ข้อความสรุปมากับการเรียก OP-07 เดียวกัน จึงบันทึกเป็น**รายการเดียวชนิด "รายผู้ป่วย" (มี HN) ของการเรียกนั้น** ไม่มีรายการแยก ไม่มีชนิดการเข้าถึงใหม่ ไม่มี attribute ใหม่ใน AuditLogEntry (ไม่เก็บข้อความสรุป); กลไก OP-04/OP-11 และกรณีถูกปฏิเสธไม่เปลี่ยน |
 | ชนิด = "รายผู้ป่วย" แต่ไม่มี HN หรือชนิดอื่นแต่มี HN (เพิ่มเมื่อ 2026-12-13 รอบที่ 2) | [[../db-spec#2.6 AuditLogEntry (บันทึกการเข้าถึงข้อมูลผู้ป่วย)\|db-spec.md § 2.6]] | ถือเป็นข้อมูลไม่สอดคล้อง ห้ามบันทึก — ผู้เรียก OP-11 ต้องส่งชนิด/HN ให้ตรงกฎ "รายผู้ป่วย ⇔ มี HN" (เป็นข้อบกพร่องของผู้เรียกภายในระบบ ไม่ใช่ error ที่แสดงต่อผู้ใช้) |
 | AuditLogEntry ต้องไม่ถูกแก้ไข/ลบย้อนหลัง | [[../db-spec#2.6 AuditLogEntry (บันทึกการเข้าถึงข้อมูลผู้ป่วย)\|db-spec.md § AuditLogEntry]] | เก็บแยกเชิงตรรกะจาก entity อื่น (append-only) — ไม่มี operation ใดใน api-spec.md ที่แก้ไข/ลบ AuditLogEntry ที่บันทึกไปแล้ว เพื่อรองรับการตรวจสอบย้อนหลัง |
 | ต้องเชื่อมต่อ HOSXP แบบ read-only เท่านั้นทุกจุด | [[../../../03-testing/01-test-plan/acceptance-criteria#NFR-01 (สูง) — Security: เชื่อมต่อ HOSXP แบบ read-only เท่านั้น\|acceptance-criteria.md § NFR-01 AC-1]] | บังคับที่ระดับ component (HOSXP Access Orchestrator, Authentication & Authorization เฉพาะตอนตรวจสอบ credential HOSXP) ไม่มี component อื่นเชื่อมตรง (ดู [[../architecture#Component Diagram\|architecture.md § Component Diagram]]) |
@@ -326,8 +333,9 @@ stateDiagram-v2
   (TC-06-06–TC-06-14) ถูกถอดตามการถอดถาวร 2026-12-10 (ตรวจสถานะจริงในไฟล์ test case ก่อนอ้างอิง)
 - [[connect-identify-patient-hosxp]] — บริบทเต็มของ OP-04/OP-11 ใน flow จริง (ฟีเจอร์ 1)
 - [[login-provider-id-hosxp]] — จุดเชื่อมต่อ HOSXP แบบ read-only อีกจุดที่ NFR-01 ครอบคลุม (ฟีเจอร์ 7)
-- [[../technology-stack]] — ผลการตัดสินใจ technology stack ที่เอกสารนี้อ้างอิงชื่อ stack จริง (Firebase Authentication, Cloud Firestore)
-- [[firestore-data-model]] — โครงสร้าง collection `users`/`auditLogEntries` ใน Cloud Firestore ที่
-  OP-04 (อ่าน `userRole`/`accountStatus` ใน `users`)/OP-11 (`auditLogEntries`) ในเอกสารนี้ใช้ พร้อม
-  composite index ของ audit log (ค้นตาม patientHN/accessedByUserId) — collection `patientAccessGrants`
+- [[../technology-stack]] — ผลการตัดสินใจ technology stack ที่เอกสารนี้อ้างอิงชื่อ stack จริง (*แก้ 2026-12-14 รอบที่ 2*: JWT ที่ backend ออกเอง + MySQL `trackncd`; Firebase Authentication/Cloud Firestore เลิกใช้แล้ว)
+- [[../db-spec#2.1 User (ผู้ใช้ระบบ)|db-spec.md § 2.1 User]] — OP-04 อ่านบทบาท/สถานะบัญชีจากตาราง `users` (`backend/sql/app-data-schema.sql`)
+- [[firestore-data-model]] — **(ประวัติ เลิกใช้แล้ว 2026-12-14)** โครงสร้าง collection `users`/`auditLogEntries` เดิมใน Cloud Firestore ที่
+  OP-04 (อ่าน `userRole`/`accountStatus` ใน `users`)/OP-11 (`auditLogEntries`) เคยใช้ พร้อม
+  composite index ของ audit log (ค้นตาม patientHN/accessedByUserId) — ปัจจุบันเป็นตาราง MySQL; collection `patientAccessGrants`
   และ index ของมัน (ที่ OP-12/OP-13/OP-14 เคยใช้) ถอดถาวร 2026-12-10

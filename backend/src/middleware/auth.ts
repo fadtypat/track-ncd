@@ -1,11 +1,11 @@
 import { Request, Response, NextFunction } from "express";
-import * as admin from "firebase-admin";
 import { getUser } from "../repositories/users.repository";
+import { verifyAccessToken } from "../services/tokens.service";
 import { logPatientAccessDenied } from "../services/patientAccessControl.service";
 
 /**
  * OP-04 ตรวจสอบสิทธิ์การเข้าถึงข้อมูลผู้ป่วย (api-spec.md § OP-04) — ระบุ "ผู้ใช้ปัจจุบัน" จาก session
- * token ที่ออกโดย Firebase Authentication แล้วตรวจว่า token ยังใช้งานได้, บัญชียัง "ใช้งานได้" (ไม่ถูก
+ * token (JWT ที่ backend ออกเอง — tokens.service) แล้วตรวจว่า token ยังใช้งานได้, บัญชียัง "ใช้งานได้" (ไม่ถูก
  * ระงับ), และแนบ userRole ไปกับ request (ผ่าน requireAdmin ด้านล่างสำหรับ operation ที่จำกัดเฉพาะ
  * ผู้ดูแลระบบ)
  *
@@ -34,7 +34,7 @@ export async function requireAuth(
   }
 
   try {
-    const decoded = await admin.auth().verifyIdToken(match[1]);
+    const decoded = await verifyAccessToken(match[1]);
     const user = await getUser(decoded.uid);
     if (!user || user.accountStatus !== "active") {
       // NFR-05: token ถูกต้องแต่บัญชีใช้งานไม่ได้ และกำลังเรียกข้อมูลของผู้ป่วยรายหนึ่ง -> บันทึกว่าถูกปฏิเสธ
