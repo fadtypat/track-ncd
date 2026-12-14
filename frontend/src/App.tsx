@@ -4,7 +4,7 @@ import { AppShell } from "./components/AppShell";
 import { LoginPage } from "./pages/LoginPage";
 import { RegisterPage } from "./pages/RegisterPage";
 import { DashboardPage } from "./pages/DashboardPage";
-import { PatientDetailPage } from "./pages/PatientDetailPage";
+import { PatientSearchPage } from "./pages/PatientSearchPage";
 import { ClinicalCriteriaPage } from "./pages/ClinicalCriteriaPage";
 import { NcdCriteriaCertificationPage } from "./pages/NcdCriteriaCertificationPage";
 import { AdminAccountApprovalPage } from "./pages/AdminAccountApprovalPage";
@@ -27,7 +27,7 @@ export default function App() {
         element={
           <ProtectedRoute>
             <AppShell>
-              <PatientDetailPage />
+              <PatientSearchPage />
             </AppShell>
           </ProtectedRoute>
         }
@@ -77,6 +77,16 @@ export default function App() {
 
       <Route
         path="/"
+        element={
+          <ProtectedRoute>
+            <AppShell>
+              <PatientSearchPage />
+            </AppShell>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/dashboard"
         element={
           <ProtectedRoute>
             <AppShell>

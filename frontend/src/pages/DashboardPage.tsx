@@ -182,9 +182,18 @@ export function DashboardPage() {
             <input
               id="dash-search"
               className="input"
-              placeholder="พิมพ์ HN หรือชื่อผู้ป่วยเพื่อกรองรายชื่อ"
+              placeholder="พิมพ์ HN หรือชื่อผู้ป่วย แล้วกด Enter เพื่อเปิดข้อมูลผู้ป่วย"
               value={filterText}
               onChange={(e) => setFilterText(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key !== "Enter") return;
+                // Enter = ไปหน้าข้อมูลผู้ป่วย: HN ตรงเป๊ะ หรือผลกรองเหลือผู้ป่วยคนเดียว
+                const q = filterText.trim();
+                if (!q) return;
+                const hnSet = new Set(visits.map((v) => v.hn));
+                const target = patientByHn.has(q) ? q : hnSet.size === 1 ? [...hnSet][0] : null;
+                if (target) navigate(`/patients/${encodeURIComponent(target)}`);
+              }}
             />
           </div>
         </div>
@@ -290,13 +299,13 @@ export function DashboardPage() {
                       <div>{v.clinics.length > 0 ? v.clinics.map(clinicShortName).join(", ") : "-"}</div>
                       {pt && (
                         <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 4 }}>
-                          <span className={`val-chip ${controlTone(classifyHba1cControl(pt.hba1c?.value))}`}>
+                          <span className={`val-chip ${controlTone(classifyHba1cControl(pt.hba1c?.value))}`} title={pt.hba1cDate ? `ตรวจเมื่อ ${formatThaiDate(pt.hba1cDate)}` : undefined}>
                             HbA1c <strong>{pt.hba1c ? `${pt.hba1c.value}%` : "-"}</strong>
                           </span>
-                          <span className={`val-chip ${controlTone(classifyFbsControl(pt.fbs?.value))}`}>
+                          <span className={`val-chip ${controlTone(classifyFbsControl(pt.fbs?.value))}`} title={pt.fbsDate ? `ตรวจเมื่อ ${formatThaiDate(pt.fbsDate)}` : undefined}>
                             FBS <strong>{pt.fbs?.value ?? "-"}</strong>
                           </span>
-                          <span className={`val-chip ${controlTone(classifyBpControl(pt.bpSystolic, pt.bpDiastolic))}`}>
+                          <span className={`val-chip ${controlTone(classifyBpControl(pt.bpSystolic, pt.bpDiastolic))}`} title={pt.bpDate ? `วัดเมื่อ ${formatThaiDate(pt.bpDate)}` : undefined}>
                             BP{" "}
                             <strong>
                               {pt.bpSystolic ?? "-"}/{pt.bpDiastolic ?? "-"}
