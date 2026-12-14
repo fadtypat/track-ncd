@@ -72,7 +72,7 @@ OP-12/OP-13/OP-14 — ผ่าน TC-06-06 ถึง TC-06-14 ที่เพ�
 
 ```mermaid
 sequenceDiagram
-    participant Caller as Operation ใดๆ ที่เข้าถึงข้อมูลผู้ป่วย/เกณฑ์ทางคลินิก<br/>(เช่น ก่อน OP-05/OP-06/OP-07/OP-08/OP-09/OP-10)
+    participant Caller as Operation ใดๆ ที่เข้าถึงข้อมูลผู้ป่วย/เกณฑ์ทางคลินิก<br/>(เช่น ก่อน OP-05/OP-06/OP-07/OP-22/OP-08/OP-09/OP-10)
     participant Auth as Authentication & Authorization<br/>(OP-04)<br/>tech: Firebase Authentication
     participant Audit as Audit Logging<br/>(OP-11)
     participant AppDB as Application Data Store<br/>tech: Cloud Firestore
