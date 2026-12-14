@@ -80,7 +80,7 @@ const FBS_NAME_PATTERN = /(fbs|blood gluc)/i;
 const VISIT_ORDER = "o.vstdate DESC, o.vsttime DESC, o.vn DESC";
 
 /** จำนวน visit ล่าสุดที่แสดงในประวัติการรักษา และจำนวน visit ที่มีผลแล็บที่ใช้แสดงแนวโน้ม */
-const VISIT_HISTORY_COUNT = 5;
+const VISIT_HISTORY_COUNT = 5; // นับเฉพาะ visit ที่มีผลตรวจทางห้องปฏิบัติการ
 const LAB_HISTORY_COUNT = 5;
 
 function toLabResults(rows: RowDataPacket[], unitByCode: Map<string, string | null>): VisitLabResult[] {
@@ -514,7 +514,10 @@ export async function getPatientDetail(hn: string): Promise<PatientDetail | null
 
   const [visitRows] = await hosxpPool.query<RowDataPacket[]>(
     `SELECT o.vn, o.vstdate, o.bw, o.bmi, o.waist, o.bps, o.bpd, o.pulse, o.rr
-       FROM opdscreen o WHERE o.hn = ? ORDER BY ${VISIT_ORDER} LIMIT ${VISIT_HISTORY_COUNT}`,
+       FROM opdscreen o
+      WHERE o.hn = ?
+        AND EXISTS (SELECT 1 FROM lab_head h JOIN lab_order lo ON lo.lab_order_number = h.lab_order_number WHERE h.vn = o.vn)
+      ORDER BY ${VISIT_ORDER} LIMIT ${VISIT_HISTORY_COUNT}`,
     [hn]
   );
   const vns = visitRows.map((v) => v.vn as string);
