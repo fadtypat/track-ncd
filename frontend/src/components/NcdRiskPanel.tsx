@@ -1,5 +1,6 @@
 import type { NcdRiskAssessment, NcdRiskLevel } from "../api/types";
 import { Icon, type IconName } from "./Icon";
+import { PatientSummaryBlock } from "./PatientSummaryBlock";
 
 export const LEVEL_LABEL: Record<NcdRiskLevel, string> = {
   very_high: "เสี่ยงสูงมาก",
@@ -193,6 +194,8 @@ export function NcdRiskPanel({
           ))}
         </div>
       )}
+
+      {assessment.summary && <PatientSummaryBlock summary={assessment.summary} />}
     </div>
   );
 }
