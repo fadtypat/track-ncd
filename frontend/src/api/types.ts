@@ -151,6 +151,17 @@ export interface NcdRiskAssessment {
     incomplete: boolean;
     unevaluable: string[];
   };
+  /** ข้อความสรุปจากแม่แบบ (FR-24–26) — ไม่มีในผลของ endpoint เก่า */
+  summary?: PatientSummary;
+}
+
+export type PatientSummaryStatus = "composed" | "not_composed_out_of_scope" | "not_composed_failed";
+
+export interface PatientSummary {
+  status: PatientSummaryStatus;
+  /** มีค่าเมื่อ status = composed เท่านั้น (คู่กับ disclaimer เสมอ) */
+  text: string | null;
+  disclaimer: string | null;
 }
 
 export interface NcdGroup {

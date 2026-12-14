@@ -8,8 +8,7 @@
 โฟลเดอร์ `docs/` ตามเดิมทั้งหมด ส่วนซอร์สโค้ดจริงอยู่ที่ `backend/` (Node.js + TypeScript + Express +
 MySQL `trackncd` บน localhost เก็บทุกอย่างรวมบัญชีผู้ใช้ — ระบบออก JWT/refresh token และ hash รหัสผ่าน (scrypt) เอง ไม่ใช้ Firebase/Firestore แล้ว
 — ปรับ 2026-12-14 ดู `docs/02-design/02-technical/technology-stack.md` § 2.4/§ 2.7; โฟลเดอร์ `firebase/` เหลือเป็นประวัติ ไม่ได้ใช้งานแล้ว)
-— `frontend/` (React) ยังไม่สร้าง เป็นงานเฟสถัดไป ดูรายละเอียดเฟสแรกที่วางไว้ที่
-`C:\Users\patch\.claude\plans\mighty-honking-quiche.md`
+— `frontend/` (React 19 + Vite + TypeScript + react-router, ไม่มี test framework) มีแล้ว: login (email/Provider ID/HOSXP), สมัคร/อนุมัติบัญชี, dashboard, หน้ารายละเอียดผู้ป่วย (ผลประเมิน ncd_*, care gap, ข้อความสรุป), หน้าเกณฑ์ทางคลินิก/ตั้งค่า — รัน `npm run dev` (พอร์ต 5173) / `npm run build` / `npm run lint` ใน `frontend/` (lint มี warning เดิมค้างอยู่)
 
 ความคืบหน้าของแต่ละขั้นตอนเอกสาร (requirements/design/testing) ไม่เท่ากัน — บางไฟล์มีเนื้อหาแล้ว
 บางไฟล์/โฟลเดอร์ยังว่างรอเนื้อหาอยู่ ให้ตรวจสถานะจริงของแต่ละไฟล์ก่อนอ้างอิงหรือแก้ไข อย่าเชื่อคำอธิบาย
