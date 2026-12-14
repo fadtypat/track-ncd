@@ -22,11 +22,14 @@ self-service ของ OP-12–OP-14 — ฟีเจอร์ OP-12–OP-14/Pat
 FR-19 ล่าสุด **ยังไม่ครอบคลุม**ความสามารถเลือก "บทบาทผู้ใช้ที่จะอนุมัติเป็น" ที่เพิ่มภายหลัง — ดูหมายเหตุ
 ท้ายเอกสารในหัวข้อ "เอกสารอ้างอิง")
 
-> **หมายเหตุ tech stack**: เส้นทางนี้ใช้ **Firebase Authentication (built-in provider สำหรับ
-> email/password)** ต่างจาก [[login-provider-id-hosxp|ฟีเจอร์ 7]] ที่ใช้ custom provider
-> ([[../architecture#Component Diagram|architecture.md § Component Diagram]]) ที่เก็บข้อมูลยังคงเป็น
-> **Cloud Firestore** เดิม (อีก attribute ของ User เดิม ไม่แยก Credential Store ใหม่ — ยืนยันแล้วที่
+> **หมายเหตุ tech stack (แก้ 2026-12-14 รอบที่ 2 — เป็นสถานะปัจจุบัน)**: ผู้ใช้ตัดสินใจ**เลิกใช้ Firebase Authentication และ Cloud Firestore ทั้งหมด** —
+> เส้นทางนี้ตรวจรหัสผ่านที่ backend เองกับ **hash แบบ scrypt (พร้อม salt)** ที่เก็บเป็นคอลัมน์ `password_hash` ของตาราง `users` ใน MySQL `trackncd`
+> (ข้อมูลภายในของการจัดเก็บ ไม่ส่งออกทาง operation ใด — [[../db-spec#2.1 User (ผู้ใช้ระบบ)|db-spec.md § 2.1]]; ยังเป็นอีก attribute ของ User เดิม
+> ไม่แยก Credential Store ใหม่ — ยืนยันแล้วที่
 > [[../architecture#ประเด็นสถาปัตยกรรมที่ตัดสินใจแล้วสำหรับฟีเจอร์ 8 (self-registration email/password) — อัปเดตเมื่อ 2026-09-11|architecture.md]])
+> และออก session token (JWT HS256 อายุ 1 ชั่วโมง) + โทเคนต่ออายุ (hash ใน [[../db-spec#2.8 RefreshToken (โทเคนต่ออายุ session)|RefreshToken]]) เอง
+> เช่นเดียวกับ [[login-provider-id-hosxp|ฟีเจอร์ 7]] ([[../technology-stack]] § 2.4/§ 2.7) — *ประวัติ: เดิมใช้ Firebase Authentication (built-in provider)
+> และเก็บ User ใน Cloud Firestore — เลิกใช้แล้ว; ข้อความ "Firebase Authentication"/"Cloud Firestore"/"User document" ในหมายเหตุอัปเดตเก่าด้านล่างเป็นประวัติ*
 
 > **อัปเดตเมื่อ 2026-09-12 (ปิดช่องว่าง NFR-09)**: [[../db-spec#2.1 User (ผู้ใช้ระบบ)|db-spec.md § 2.1 User]]
 > และ [[../api-spec#OP-16 เข้าสู่ระบบด้วย Email/Password|api-spec.md § OP-16]] เพิ่ม attribute "จำนวนครั้ง
@@ -68,8 +71,8 @@ FR-19 ล่าสุด **ยังไม่ครอบคลุม**ควา
 sequenceDiagram
     actor User as แพทย์/พยาบาลคลินิก NCD<br/>(ยังไม่มี Provider ID/HOSXP)
     participant Client as ฝั่งไคลเอนต์ (Client)<br/>หน้าจอ email/password
-    participant Auth as Authentication & Authorization<br/>(OP-15/OP-16)<br/>tech: Firebase Authentication (built-in provider)
-    participant AppDB as Application Data Store<br/>tech: Cloud Firestore
+    participant Auth as Authentication & Authorization<br/>(OP-15/OP-16)<br/>tech: backend ตรวจ hash scrypt + ออก JWT/refresh token เอง
+    participant AppDB as Application Data Store<br/>tech: MySQL trackncd
 
     User->>Client: เปิดหน้าจอเข้าสู่ระบบ เลือกช่องทางเสริม email/password<br/>(แยกจาก Provider ID/HOSXP — ไม่อยู่ภายใต้ FR-13)
 
@@ -90,7 +93,7 @@ sequenceDiagram
             Auth-->>Client: ปฏิเสธการสร้าง แจ้ง field ที่ขาด
             Client-->>User: แสดงข้อความแจ้ง field ที่ต้องกรอกเพิ่ม
         else ผ่านทุกเงื่อนไข
-            Auth->>Auth: แปลง password เป็น credential hash เท่านั้น<br/>(ห้าม persist plaintext เด็ดขาด)
+            Auth->>Auth: แปลง password เป็น hash แบบ scrypt (พร้อม salt) เท่านั้น<br/>(ห้าม persist plaintext เด็ดขาด)
             Auth->>AppDB: สร้าง User ใหม่ — บทบาทผู้ใช้ = "แพทย์/พยาบาลคลินิก NCD" เสมอ,<br/>สถานะการอนุมัติบัญชี = "pending-approval" เสมอ (FR-18)
             AppDB-->>Auth: สร้างบัญชีสำเร็จ
             Auth-->>Client: แจ้งว่าบัญชีอยู่ระหว่างรอการอนุมัติจากผู้ดูแลระบบ (FR-18)
@@ -120,7 +123,7 @@ sequenceDiagram
                 Auth-->>Client: ปฏิเสธการเข้าสู่ระบบทันที **ไม่ตรวจสอบ password**<br/>และ**ไม่เพิ่ม counter ซ้ำ** แจ้งว่าบัญชีถูกล็อกชั่วคราว ให้ลองใหม่ภายหลัง (NFR-09)
                 Client-->>User: แสดงข้อความแจ้งเตือนถูกล็อกชั่วคราว
             else เป็น null หรือพ้นเวลาแล้ว
-                Auth->>Auth: ตรวจสอบ email/password ที่ฝั่งเซิร์ฟเวอร์<br/>ผ่าน Firebase Authentication (built-in provider) (FR-16)
+                Auth->>Auth: ตรวจสอบ password ที่ฝั่งเซิร์ฟเวอร์เองกับ hash แบบ scrypt ของ User<br/>(ไม่เรียกบริการภายนอก — FR-16)
 
                 alt email/password ไม่ถูกต้อง
                     Auth->>AppDB: เพิ่ม "จำนวนครั้งที่พยายาม login ผิดสะสม" ต่อจากค่าเดิมทีละ 1<br/>(ไม่ reset ค่าเดิมทิ้งก่อนนับ แม้เพิ่งพ้นเวลาล็อกมาก็ตาม — เพิ่มเมื่อ 2026-09-12)
@@ -135,10 +138,10 @@ sequenceDiagram
                         Client-->>User: แสดงข้อความแจ้งเตือน วนกลับไปกรอกใหม่ (OP-16)
                     end
                 else email/password ถูกต้อง
-                    Auth->>Auth: ออก session token ผ่าน Firebase Authentication<br/>(built-in provider สำหรับ email/password)
-                    Auth->>AppDB: สร้าง LoginSession (วิธีที่ใช้เข้าสู่ระบบ = "email-password")<br/>+ reset "จำนวนครั้งที่พยายาม login ผิดสะสม" = 0, "เวลาที่ถูกล็อกจนถึง" = null<br/>(เฉพาะเมื่อ login สำเร็จเท่านั้น — ฟันธงแล้วเมื่อ 2026-09-12)
-                    AppDB-->>Auth: LoginSession ที่สร้างแล้ว + reset สำเร็จ
-                    Auth-->>Client: เข้าสู่ระบบสำเร็จ + คืน session token<br/>และ "โทเคนต่ออายุ session" (refreshToken, ไม่บังคับ — เพิ่มเมื่อ 2026-12-12)
+                    Auth->>Auth: ออก session token เอง (JWT HS256 อายุ 1 ชั่วโมง)<br/>และสร้างโทเคนต่ออายุ (ค่าสุ่ม opaque)
+                    Auth->>AppDB: สร้าง LoginSession (วิธีที่ใช้เข้าสู่ระบบ = "email-password")<br/>+ สร้าง RefreshToken (เก็บเฉพาะ hash, +30 วัน)<br/>+ reset "จำนวนครั้งที่พยายาม login ผิดสะสม" = 0, "เวลาที่ถูกล็อกจนถึง" = null<br/>(เฉพาะเมื่อ login สำเร็จเท่านั้น — ฟันธงแล้วเมื่อ 2026-09-12)
+                    AppDB-->>Auth: LoginSession + RefreshToken ที่สร้างแล้ว + reset สำเร็จ
+                    Auth-->>Client: เข้าสู่ระบบสำเร็จ + คืน session token<br/>และ "โทเคนต่ออายุ session" (refreshToken — ค่าจริงส่งให้ Client เท่านั้น)
                     Client->>Client: เก็บ session token + refreshToken ไว้ที่ที่เก็บ session ฝั่งไคลเอนต์<br/>(ต่ออายุผ่าน OP-19 ดู login-provider-id-hosxp § 1.1)
                     Client-->>User: เข้าใช้งานฟีเจอร์อื่นต่อ (เริ่ม Journey 1)
                 end
@@ -154,7 +157,7 @@ sequenceDiagram
     actor Admin as ผู้ดูแลระบบ (admin)
     participant Client as ฝั่งไคลเอนต์ (Client)<br/>หน้าจอจัดการบัญชีรออนุมัติ
     participant Auth as Authentication & Authorization<br/>(OP-17/OP-18)
-    participant AppDB as Application Data Store<br/>tech: Cloud Firestore
+    participant AppDB as Application Data Store<br/>tech: MySQL trackncd
 
     Admin->>Client: เปิดหน้ารายการบัญชีสถานะ pending-approval (FR-19)
     Client->>Auth: OP-17 ดึงรายการบัญชีที่รอการอนุมัติ
@@ -208,14 +211,15 @@ sequenceDiagram
     end
 ```
 
-> **อัปเดตเมื่อ 2026-12-12 (refreshToken / OP-19)**: [[../api-spec#OP-16 เข้าสู่ระบบด้วย Email/Password|OP-16]]
-> เมื่อสำเร็จคืน "โทเคนต่ออายุ session" (refreshToken, ข้อความ, ไม่บังคับ) ประกอบกับ session token — เป็นค่าที่ส่งต่อ
-> ให้ Client เท่านั้น **ไม่ persist** ลง User/LoginSession (ตารางใน § 2 จึงไม่เปลี่ยน) การต่ออายุ session เมื่อ
-> session token หมดอายุทำผ่าน [[../api-spec#OP-19 ต่ออายุ session|OP-19]] ซึ่งใช้ร่วมกับทั้ง 3 ช่องทางเข้าสู่ระบบ
+> **อัปเดตเมื่อ 2026-12-12 (refreshToken / OP-19), แก้ 2026-12-14 รอบที่ 2**: [[../api-spec#OP-16 เข้าสู่ระบบด้วย Email/Password|OP-16]]
+> เมื่อสำเร็จคืน "โทเคนต่ออายุ session" (refreshToken) ประกอบกับ session token — ค่าจริงส่งให้ Client เท่านั้น backend เก็บ**เฉพาะ hash** ใน
+> [[../db-spec#2.8 RefreshToken (โทเคนต่ออายุ session)|RefreshToken]] (ไม่เพิ่ม attribute ใน User/LoginSession; *ประวัติ: เดิมระบุว่าไม่ persist* — ไม่เป็นจริงอีกต่อไป)
+> การต่ออายุ session เมื่อ session token หมดอายุทำผ่าน [[../api-spec#OP-19 ต่ออายุ session|OP-19]] ซึ่งใช้ร่วมกับทั้ง 3 ช่องทางเข้าสู่ระบบ
 > — sequence/state/edge case ของการต่ออายุอยู่ที่
 > [[login-provider-id-hosxp#1.1 ต่ออายุ session อัตโนมัติเมื่อ session token หมดอายุ (OP-19)|login-provider-id-hosxp.md § 1.1]]
-> ไม่ซ้ำที่นี่ ข้อที่เกี่ยวกับ OP-16 โดยเฉพาะ: OP-19 **ไม่รับ email/password ไม่นับ counter brute-force และไม่ตรวจ
-> สถานะการอนุมัติ/การล็อกซ้ำ** (ตรวจที่ OP-04 ของ operation ที่ต้อง login ถัดไปตามเดิม) จึงไม่ใช่เส้นทางข้ามนโยบาย NFR-09
+> ไม่ซ้ำที่นี่ ข้อที่เกี่ยวกับ OP-16 โดยเฉพาะ: OP-19 **ไม่รับ email/password และไม่นับ counter brute-force** แต่ตั้งแต่ 2026-12-14 รอบที่ 2
+> **ตรวจสถานะบัญชีเบาๆ** (บัญชีต้องอยู่ "ใช้งานได้" และ "สถานะการอนุมัติบัญชี" ไม่ใช่ถูกปฏิเสธ — ไม่ผ่านต้อง login ใหม่) เพื่อไม่ให้บัญชีที่ถูกระงับ/ปฏิเสธต่ออายุ session ได้;
+> ไม่ตรวจ "เวลาที่ถูกล็อกจนถึง" ซ้ำ (ไม่ใช่เส้นทางข้ามนโยบาย NFR-09 เพราะต้องมี refreshToken ที่ออกจาก login สำเร็จเท่านั้น)
 
 ## 2. Operation ↔ Entity ที่กระทบ
 
@@ -225,6 +229,7 @@ sequenceDiagram
 | 2 | [[../api-spec#OP-16 เข้าสู่ระบบด้วย Email/Password\|OP-16]] | User | อ่าน (ค้นหาด้วย email, อ่าน "สถานะการอนุมัติบัญชี" ก่อน แล้วอ่าน "เวลาที่ถูกล็อกจนถึง" ก่อนตรวจสอบ password เสมอ — เพิ่มเมื่อ 2026-09-12) | ต้องตรวจสอบสถานะการอนุมัติบัญชีก่อน แล้วตรวจสอบว่าบัญชีถูกล็อกอยู่หรือไม่ก่อนตรวจสอบ password ทุกครั้ง (ลำดับที่ [[../architecture#Journey 4: ผู้ใช้เข้าสู่ระบบและสมัครสมาชิกด้วย Email/Password (ช่องทางเสริม)\|architecture.md § Journey 4]] และ [[../api-spec#OP-16 เข้าสู่ระบบด้วย Email/Password\|api-spec.md § OP-16]] กำหนดไว้) |
 | 2 | OP-16 | User | แก้ไข ("จำนวนครั้งที่พยายาม login ผิดสะสม" +1 ต่อจากค่าเดิม เมื่อ password ผิด; ตั้ง "เวลาที่ถูกล็อกจนถึง" ใหม่เมื่อครบจำนวนที่กำหนด — เพิ่มเมื่อ 2026-09-12) | เกิดเฉพาะเมื่อบัญชี**ไม่ได้ถูกล็อกอยู่**ในขณะนั้น (ถ้าถูกล็อกอยู่แล้ว ปฏิเสธก่อนถึงขั้นตรวจ password จึงไม่แก้ไขค่านี้ซ้ำ); ไม่ reset ค่าเดิมทิ้งก่อนนับ แม้เพิ่งพ้นเวลาล็อกมาก็ตาม (ฟันธงแล้ว, ดู [[../db-spec#6. Business Rules ที่กระทบโครงสร้างข้อมูล\|db-spec.md § 6]]) |
 | 2 | OP-16 | User | แก้ไข (reset "จำนวนครั้งที่พยายาม login ผิดสะสม" = 0 และ "เวลาที่ถูกล็อกจนถึง" = null — เพิ่มเมื่อ 2026-09-12) | เกิด**เฉพาะเมื่อ login สำเร็จเท่านั้น** พร้อมกันกับการสร้าง LoginSession แถวถัดไป — ไม่มีเงื่อนไขอื่นใดที่ทำให้ reset ค่านี้ |
+| 2 | OP-16 | [[../db-spec#2.8 RefreshToken (โทเคนต่ออายุ session)\|RefreshToken]] | สร้าง (เมื่อสำเร็จเท่านั้น; เก็บเฉพาะ hash, +30 วัน) *(เพิ่ม 2026-12-14 รอบที่ 2)* | สร้างพร้อมกับ LoginSession เงื่อนไขเดียวกัน |
 | 2 | OP-16 | [[../db-spec#2.2 LoginSession (เซสชันการเข้าสู่ระบบ)\|LoginSession]] | สร้าง (เมื่อสำเร็จเท่านั้น) | "วิธีที่ใช้เข้าสู่ระบบ" = "email-password"; เกิดเฉพาะเมื่อ "สถานะการอนุมัติบัญชี" = "อนุมัติแล้ว" **และ** บัญชีไม่ได้ถูกล็อกอยู่ **และ** email/password ถูกต้อง (เพิ่มเงื่อนไขล็อกเมื่อ 2026-09-12) |
 | 3 | [[../api-spec#OP-17 ดึงรายการบัญชีที่รอการอนุมัติ\|OP-17]] | User | อ่าน (เฉพาะรายการ "สถานะการอนุมัติบัญชี" = pending-approval) | ไม่มีเงื่อนไขก่อนหลัง — ผู้ดูแลระบบเรียกได้อิสระทุกเมื่อ; **เพิ่มเมื่อ 2026-09-13 (FR-20)**: ต้องบังคับตรวจสอบที่ฝั่งเซิร์ฟเวอร์ว่าผู้เรียกมีบทบาท = "ผู้ดูแลระบบ" เท่านั้นก่อนดำเนินการทุกครั้ง (แพทย์/พยาบาลแม้เป็น superuser ในฟีเจอร์อื่นแล้วก็ไม่ได้สิทธิ์นี้) |
 | 4 | [[../api-spec#OP-18 พิจารณาบัญชีที่สมัครใหม่\|OP-18]] | User | แก้ไข ("สถานะการอนุมัติบัญชี" → อนุมัติแล้ว/ถูกปฏิเสธ, "เหตุผลการปฏิเสธ" เมื่อปฏิเสธ, "ผู้พิจารณา"/"เวลาที่พิจารณา" ทั้งสองกรณี, "บทบาทผู้ใช้" **เฉพาะเมื่ออนุมัติเท่านั้น** — เพิ่มเมื่อ 2026-09-12, FR-19) | ใช้ได้เฉพาะ User ที่สถานะปัจจุบัน = pending-approval เท่านั้น; ผลลัพธ์เป็นสถานะสุดท้าย ไม่มี operation ใดเปลี่ยนกลับ/สลับกันได้อีก; "บทบาทผู้ใช้" กำหนดตาม "บทบาทผู้ใช้ที่จะอนุมัติเป็น" ที่ระบุ หรือ default "แพทย์/พยาบาลคลินิก NCD" ถ้าไม่ระบุ — ไม่ถูกแตะเลยเมื่อผลการพิจารณา = ปฏิเสธ; **เพิ่มเมื่อ 2026-09-13 (FR-20)**: เช่นเดียวกับ OP-17 ต้องบังคับตรวจสอบบทบาทผู้เรียก = "ผู้ดูแลระบบ" ที่ฝั่งเซิร์ฟเวอร์ก่อนดำเนินการทุกครั้ง |
@@ -276,11 +281,11 @@ operation ใดใน [[../api-spec|api-spec.md]] ที่ทำให้เ�
 | พยายาม login (OP-16) ขณะบัญชียังสถานะ pending-approval | [[../api-spec#OP-16 เข้าสู่ระบบด้วย Email/Password\|api-spec.md § OP-16 กรณี error]], [[../../user-journey#Journey 4: ผู้ใช้เข้าสู่ระบบและสมัครสมาชิกด้วย Email/Password (ช่องทางเสริม)\|user-journey.md § Journey 4 ขั้นตอนที่ 8]] | ปฏิเสธการเข้าสู่ระบบทันที แจ้งข้อความชัดเจนว่าบัญชีอยู่ระหว่างรอการอนุมัติจากผู้ดูแลระบบ — **ไม่ตรวจสอบ password ต่อเลย** (ตรวจสถานะการอนุมัติก่อนเสมอ) |
 | พยายาม login (OP-16) หลังบัญชีถูกปฏิเสธแล้ว | [[../api-spec#OP-16 เข้าสู่ระบบด้วย Email/Password\|api-spec.md § OP-16 กรณี error]] | ปฏิเสธการเข้าสู่ระบบทันที แจ้งข้อความชัดเจนว่าบัญชีถูกปฏิเสธ ไม่สามารถใช้งาน login ได้ — ไม่มีทางกลับมาสมัครซ้ำด้วย email เดิมได้อีก เพราะ email ยังถือว่า "ถูกใช้แล้ว" ตามกฎ OP-15 |
 | email/password ไม่ถูกต้อง (บัญชีสถานะอนุมัติแล้ว และไม่ได้ถูกล็อกอยู่) | [[../api-spec#OP-16 เข้าสู่ระบบด้วย Email/Password\|api-spec.md § OP-16 กรณี error]] | แจ้ง error ทั่วไป และเพิ่ม "จำนวนครั้งที่พยายาม login ผิดสะสม" ต่อจากค่าเดิมทีละ 1 (ไม่ reset ก่อนนับ — เพิ่มเมื่อ 2026-09-12, ดู [[../db-spec#2.1 User (ผู้ใช้ระบบ)\|db-spec.md § 2.1 User]]) |
-| พยายาม login ด้วย email ที่ไม่เคยสมัครในระบบเลย | ไม่ได้ระบุแยกไว้ชัดเจนใน [[../api-spec|api-spec.md]] (ดู [[#5. สมมติฐานที่เลือกระหว่างออกแบบ (ระดับ detailed-design)]]) | ปฏิบัติเหมือนกรณี "email/password ไม่ถูกต้อง" ทุกประการ (ข้อความเดียวกัน, นับเข้าเงื่อนไข brute-force เดียวกัน) — ป้องกัน account enumeration; ไม่มี User document ให้แก้ไข counter จริง (ไม่เปลี่ยนแปลงจากเดิม ไม่ใช่ส่วนที่อัปเดตเมื่อ 2026-09-12) |
+| พยายาม login ด้วย email ที่ไม่เคยสมัครในระบบเลย | ไม่ได้ระบุแยกไว้ชัดเจนใน [[../api-spec|api-spec.md]] (ดู [[#5. สมมติฐานที่เลือกระหว่างออกแบบ (ระดับ detailed-design)]]) | ปฏิบัติเหมือนกรณี "email/password ไม่ถูกต้อง" ทุกประการ (ข้อความเดียวกัน, นับเข้าเงื่อนไข brute-force เดียวกัน) — ป้องกัน account enumeration; ไม่มีแถว User ให้แก้ไข counter จริง (ไม่เปลี่ยนแปลงจากเดิม ไม่ใช่ส่วนที่อัปเดตเมื่อ 2026-09-12) |
 | พยายาม login (OP-16) ขณะบัญชีถูกล็อกอยู่ (ยังไม่พ้น "เวลาที่ถูกล็อกจนถึง") | [[../api-spec#OP-16 เข้าสู่ระบบด้วย Email/Password\|api-spec.md § OP-16 กรณี error]] (เพิ่มเมื่อ 2026-09-12) | ปฏิเสธการเข้าสู่ระบบทันที **ไม่ตรวจสอบ password และไม่เพิ่ม "จำนวนครั้งที่พยายาม login ผิดสะสม" ซ้ำ** แจ้งข้อความชัดเจนว่าบัญชีถูกล็อกชั่วคราว ให้ลองใหม่ภายหลัง (ต้องตรวจค่านี้ก่อนตรวจสอบ password เสมอ) |
 | พยายาม login ผิดครบจำนวนครั้งที่กำหนดในช่วงเวลาหนึ่ง (บัญชีเพิ่งถูกล็อก ณ ครั้งนี้พอดี) | [[../api-spec#OP-16 เข้าสู่ระบบด้วย Email/Password\|api-spec.md § OP-16 กรณี error]] | ตั้ง "เวลาที่ถูกล็อกจนถึง" = เวลาปัจจุบัน + ระยะเวลาล็อก แล้วล็อกการพยายาม login ชั่วคราว แจ้งเตือนให้ลองใหม่ภายหลัง — ค่าตัวเลขเจาะจง (จำนวนครั้ง/ช่วงเวลาล็อก) ยังไม่กำหนดในระดับนี้ ([[../api-spec#4. ประเด็นรอตัดสินใจ\|api-spec.md § 4]]) |
 | login ผิดอีกครั้งหลังพ้น "เวลาที่ถูกล็อกจนถึง" มาแล้ว (เคยถูกล็อกมาก่อน ไม่ใช่ครั้งแรก) | [[../api-spec#OP-16 เข้าสู่ระบบด้วย Email/Password\|api-spec.md § OP-16 กรณี error]], [[../db-spec#6. Business Rules ที่กระทบโครงสร้างข้อมูล\|db-spec.md § 6]] (ฟันธงแล้วเมื่อ 2026-09-12 ผ่าน `AskUserQuestion`) | **ไม่ reset "จำนวนครั้งที่พยายาม login ผิดสะสม" ทิ้งก่อนนับ** — เพิ่มค่าต่อจากเดิมทีละ 1 เหมือนกรณีปกติ แล้วถ้าครบจำนวนที่กำหนดอีกครั้ง ให้ตั้ง "เวลาที่ถูกล็อกจนถึง" ใหม่อีกครั้ง (เลือกทางนี้เพื่อป้องกันผู้โจมตีที่รอพ้นเวลาล็อกแล้วลองใหม่เรื่อยๆ โดยไม่ต้องเดา password ถูกเลย) |
-| session ของบัญชี email/password หมดอายุภายหลัง login สำเร็จ (เพิ่มเมื่อ 2026-12-12) | [[../api-spec#OP-19 ต่ออายุ session\|api-spec.md § OP-19]] | ต่ออายุผ่าน OP-19 ด้วย refreshToken ที่ได้จาก OP-16 (ไม่ต้องกรอก email/password ใหม่, ไม่นับเข้า counter brute-force); ถ้าโทเคนถูกปฏิเสธ/ไม่มี refreshToken ต้อง login ใหม่ผ่าน OP-16 — รายละเอียดที่ [[login-provider-id-hosxp#4. Edge Case และวิธีจัดการ\|login-provider-id-hosxp.md § 4]] |
+| session ของบัญชี email/password หมดอายุภายหลัง login สำเร็จ (เพิ่มเมื่อ 2026-12-12) | [[../api-spec#OP-19 ต่ออายุ session\|api-spec.md § OP-19]] | ต่ออายุผ่าน OP-19 ด้วย refreshToken ที่ได้จาก OP-16 (ไม่ต้องกรอก email/password ใหม่, ไม่นับเข้า counter brute-force; โทเคนใช้ได้ครั้งเดียวแล้วหมุน และ OP-19 ตรวจสถานะบัญชีซ้ำ — แก้ 2026-12-14 รอบที่ 2); ถ้าโทเคนถูกปฏิเสธ/ไม่มี refreshToken ต้อง login ใหม่ผ่าน OP-16 — รายละเอียดที่ [[login-provider-id-hosxp#4. Edge Case และวิธีจัดการ\|login-provider-id-hosxp.md § 4]] |
 | login สำเร็จ (ไม่ว่าก่อนหน้าจะเคยถูกล็อกหรือมี counter ค้างอยู่เท่าใด) | [[../api-spec#OP-16 เข้าสู่ระบบด้วย Email/Password\|api-spec.md § OP-16]], [[../db-spec#6. Business Rules ที่กระทบโครงสร้างข้อมูล\|db-spec.md § 6]] | reset "จำนวนครั้งที่พยายาม login ผิดสะสม" = 0 และ "เวลาที่ถูกล็อกจนถึง" = null เสมอ (เป็นเงื่อนไขเดียวที่ทำให้ reset ทั้งสองค่านี้ — ฟันธงแล้วเมื่อ 2026-09-12) |
 | ผู้ดูแลระบบพิจารณาบัญชีที่ไม่มีอยู่จริง (รหัสผู้ใช้ผิด) | [[../api-spec#OP-18 พิจารณาบัญชีที่สมัครใหม่\|api-spec.md § OP-18 กรณี error]] | แจ้ง error ไม่พบบัญชี ไม่ดำเนินการต่อ |
 | ผู้ดูแลระบบพิจารณาบัญชีที่ถูกพิจารณาไปแล้ว (ไม่ใช่ pending-approval) | [[../api-spec#OP-18 พิจารณาบัญชีที่สมัครใหม่\|api-spec.md § OP-18 กรณี error]] | ปฏิเสธการพิจารณาซ้ำ แจ้งเตือนชัดเจนว่าบัญชีนี้ถูกพิจารณาไปแล้ว ("อนุมัติแล้ว"/"ถูกปฏิเสธ" เป็นสถานะสุดท้าย ห้ามสลับกลับ/สลับกัน) |
@@ -335,7 +340,8 @@ operation ใดใน [[../api-spec|api-spec.md]] ที่ทำให้เ�
   LoginSession ที่เอกสารนี้อ้างอิง/ขยายให้ครอบคลุม OP-16
 - [[access-control-audit-log]] — pattern "ไม่คืนข้อมูลแม้แต่บางส่วน" ของ OP-04 ที่เอกสารนี้อ้างอิงเป็น
   บรรทัดฐานสำหรับ § 5
-- [[firestore-data-model]] — โครงสร้าง collection `users` ใน Cloud Firestore ที่ปรับปรุงให้ครอบคลุม
+- [[firestore-data-model]] — **(ประวัติ เลิกใช้แล้ว 2026-12-14 — ปัจจุบันเป็นตาราง `users` ใน MySQL, ดู db-spec § 2.1)**
+  โครงสร้าง collection `users` เดิมใน Cloud Firestore ที่เคยปรับปรุงให้ครอบคลุม
   attribute ใหม่ของ User (email, credential hash, สถานะการอนุมัติบัญชี, จำนวนครั้งที่พยายาม login
   ผิดสะสม, เวลาที่ถูกล็อกจนถึง ฯลฯ) และ enum "email_password" ของ `loginMethod`
 - [[../../../05-log/20260912-log|05-log/20260912-log.md]] — บันทึกคำถาม/คำตอบที่ผู้ใช้ยืนยันผ่าน

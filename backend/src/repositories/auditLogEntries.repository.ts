@@ -1,10 +1,11 @@
-import { db } from "../config/firebase";
-import * as admin from "firebase-admin";
+import type { ResultSetHeader } from "mysql2";
+import { mysqlPool } from "../config/mysql";
 
 /**
- * Collection: auditLogEntries (db-spec.md § 2.6, firestore-data-model.md § 1, § 3)
- * top-level, append-only (patientHN เป็น null ได้เมื่อ scope ไม่ใช่ "patient") — ต้องมี composite index (patientHN, accessedAt desc)
- * และ (accessedByUserId, accessedAt desc) — ดู firebase/firestore.indexes.json
+ * ตาราง audit_log_entries ใน MySQL trackncd (backend/sql/app-data-schema.sql, db-spec.md § 2.6) — append-only:
+ * แอปทำแค่ INSERT (patient_hn เป็น NULL ได้เมื่อ scope ไม่ใช่ "patient") มี index (patient_hn, accessed_at)
+ * และ (accessed_by_user_id, accessed_at)
+ * ย้ายจาก Firestore มา MySQL เมื่อ 2026-12-14 (Firestore เหลือเก็บเฉพาะผู้ใช้)
  */
 /**
  * ขอบเขตของการเข้าถึงที่บันทึก: "patient" = ข้อมูลผู้ป่วยรายหนึ่ง (patientHN มีค่า, เป็นค่าเริ่มต้นของรายการเก่าที่ไม่มี field นี้),
@@ -17,19 +18,18 @@ export interface AuditLogEntry {
   patientHN: string | null;
   scope?: AuditScope;
   accessedByUserId: string;
-  accessedAt: admin.firestore.Timestamp;
+  accessedAt: Date;
   result: "success" | "denied";
   reason: string | null;
 }
 
-const collection = () => db.collection("auditLogEntries");
-
 export async function createAuditLogEntry(
   data: Omit<AuditLogEntry, "accessedAt">
 ): Promise<string> {
-  const ref = await collection().add({
-    ...data,
-    accessedAt: admin.firestore.FieldValue.serverTimestamp(),
-  });
-  return ref.id;
+  const [res] = await mysqlPool.query<ResultSetHeader>(
+    `INSERT INTO audit_log_entries (patient_hn, scope, accessed_by_user_id, result, reason)
+     VALUES (?, ?, ?, ?, ?)`,
+    [data.patientHN, data.scope ?? "patient", data.accessedByUserId, data.result, data.reason]
+  );
+  return String(res.insertId);
 }

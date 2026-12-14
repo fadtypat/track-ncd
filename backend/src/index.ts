@@ -4,7 +4,7 @@ import { countNcdGroups, listNcdGroups } from "./repositories/ncdGroups.reposito
 import { listPatientsBasic, getPatientDetail } from "./repositories/hosxpPatients.repository";
 import { mysqlPool, hosxpPool, hosxpIsSeparate, HosxpUnavailableError } from "./config/mysql";
 import { listNcdCriteriaSets, certifyNcdCriteriaSet } from "./repositories/ncdCriteriaSets.repository";
-import { getUser } from "./repositories/users.repository";
+import { getUser, pingUsersStore } from "./repositories/users.repository";
 import { getDashboardSummary, isValidDate, listPatientAppointments } from "./repositories/dashboardAppointments.repository";
 import { getChronicStatusSummary, getDashboardActivity, getMonthlyClinicActivity } from "./repositories/dashboardActivity.repository";
 import { analyzeVisitComplicationRisk } from "./services/complicationRiskAnalysis.service";
@@ -97,30 +97,32 @@ app.use((req, res, next) => {
 });
 
 /**
- * พิสูจน์ connectivity ของ backend <-> Cloud Firestore (บัญชีผู้ใช้/สิทธิ์/audit log) และ
- * backend <-> MySQL ในเครื่อง ฐานข้อมูล trackncd (ข้อมูลผู้ป่วยและเกณฑ์ทางคลินิก) แบบ end-to-end
+ * พิสูจน์ connectivity ของ backend <-> MySQL (ตาราง users) และ
+ * backend <-> MySQL ในเครื่อง ฐานข้อมูล trackncd (ข้อมูลของระบบ: audit log/session/กลุ่มโรค/เกณฑ์ทางคลินิก และข้อมูลผู้ป่วย) แบบ end-to-end
  */
 app.get("/health", async (_req, res) => {
-  const [firestore, mysql, hosxp] = await Promise.allSettled([
-    countNcdGroups(),
+  const [usersStore, mysql, hosxp, ncdGroups] = await Promise.allSettled([
+    pingUsersStore(),
     mysqlPool.query("SELECT 1"),
     // ถ้าไม่ได้ตั้งฐาน HOSXP แยก hosxpPool คือ pool เดียวกับ mysqlPool จึงไม่ต้องยิงซ้ำ
     hosxpIsSeparate ? hosxpPool.query("SELECT 1") : Promise.resolve(null),
+    countNcdGroups(),
   ]);
-  const ok = firestore.status === "fulfilled" && mysql.status === "fulfilled" && hosxp.status === "fulfilled";
+  const ok =
+    usersStore.status === "fulfilled" && mysql.status === "fulfilled" && hosxp.status === "fulfilled" && ncdGroups.status === "fulfilled";
   // endpoint นี้เรียกได้โดยไม่ต้อง login — รายละเอียด error (host/user ของฐานข้อมูล) ลง log เท่านั้น ไม่ส่งออก
-  [firestore, mysql, hosxp].forEach((r, i) => {
+  [usersStore, mysql, hosxp, ncdGroups].forEach((r, i) => {
     if (r.status === "rejected") {
       const e = r.reason;
-      console.error(`health check failed (${["firestore", "mysql", "hosxp"][i]}):`, e instanceof Error ? e.message : e);
+      console.error(`health check failed (${["users", "mysql", "hosxp", "ncd_groups"][i]}):`, e instanceof Error ? e.message : e);
     }
   });
   res.status(ok ? 200 : 500).json({
     status: ok ? "ok" : "error",
-    firestore: firestore.status === "fulfilled" ? "connected" : "disconnected",
+    users: usersStore.status === "fulfilled" ? "connected" : "disconnected",
     mysql: mysql.status === "fulfilled" ? "connected" : "disconnected",
     hosxp: !hosxpIsSeparate ? "same-as-mysql" : hosxp.status === "fulfilled" ? "connected" : "disconnected",
-    ...(firestore.status === "fulfilled" ? { ncdGroupCount: firestore.value } : {}),
+    ...(ncdGroups.status === "fulfilled" ? { ncdGroupCount: ncdGroups.value } : {}),
     ...(ok ? {} : { message: "บางส่วนของระบบเชื่อมต่อไม่ได้ ดูรายละเอียดที่ log ของเซิร์ฟเวอร์" }),
   });
 });

@@ -1,7 +1,7 @@
 import * as crypto from "crypto";
-import * as admin from "firebase-admin";
 import { User, upsertUser, findUserByHosxpUsername } from "../repositories/users.repository";
 import { createLoginSession } from "../repositories/loginSessions.repository";
+import { issueTokens } from "./tokens.service";
 import { findHosxpUser } from "../repositories/hosxpUsers.repository";
 import { HosxpUnavailableError } from "../config/mysql";
 import {
@@ -14,7 +14,7 @@ import { getActiveLock, recordFailure, clearAttempts } from "../repositories/hos
 
 /**
  * OP-03 เข้าสู่ระบบด้วยบัญชี HOSXP (ฟีเจอร์ 7, FR-12/NFR-01) — ตรวจ username/password กับตาราง opduser
- * แบบ read-only (ไม่เก็บ password ในระบบนี้) แล้วออก session ด้วย Firebase custom token
+ * แบบ read-only (ไม่เก็บ password ในระบบนี้) แล้วออก session ด้วย token ที่ backend ออกเอง (tokens.service)
  * บัญชี HOSXP ถือว่าผ่านการยืนยันจากโรงพยาบาลแล้ว จึงสร้าง/ใช้บัญชีที่ "approved" ทันที
  * (ไม่ผ่านขั้นอนุมัติ FR-19 ที่ใช้เฉพาะ email/password); กลุ่ม ADMIN -> userRole admin ที่เหลือ clinician
  */
@@ -33,22 +33,6 @@ function safeEqual(a: string, b: string): boolean {
   const x = Buffer.from(a.toLowerCase());
   const y = Buffer.from(b.toLowerCase());
   return x.length === y.length && crypto.timingSafeEqual(x, y);
-}
-
-async function exchangeCustomToken(customToken: string): Promise<{ idToken: string; refreshToken: string }> {
-  const apiKey = process.env.FIREBASE_WEB_API_KEY;
-  if (!apiKey) throw new Error("FIREBASE_WEB_API_KEY ไม่ได้ตั้งค่า — ดู backend/.env.example");
-  const response = await fetch(
-    `https://identitytoolkit.googleapis.com/v1/accounts:signInWithCustomToken?key=${apiKey}`,
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ token: customToken, returnSecureToken: true }),
-    }
-  );
-  if (!response.ok) throw new Error(`Firebase Authentication ตอบกลับผิดปกติ (${response.status})`);
-  const body = (await response.json()) as { idToken: string; refreshToken: string };
-  return { idToken: body.idToken, refreshToken: body.refreshToken };
 }
 
 export async function loginWithHosxp(username: unknown, password: unknown): Promise<HosxpLoginResult> {
@@ -109,7 +93,7 @@ export async function loginWithHosxp(username: unknown, password: unknown): Prom
     await upsertUser(uid, { fullName: row.name, userRole, approvalStatus: user.approvalStatus ?? "approved" });
   }
 
-  const tokens = await exchangeCustomToken(await admin.auth().createCustomToken(uid));
+  const tokens = await issueTokens(uid);
   const sessionId = await createLoginSession(uid, "hosxp");
   return { sessionId, userId: uid, ...tokens, email: row.name, userRole };
 }

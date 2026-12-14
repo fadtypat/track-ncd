@@ -1,4 +1,3 @@
-import * as admin from "firebase-admin";
 import {
   User,
   getUser,
@@ -58,7 +57,7 @@ export async function decideAccount(
     approvalStatus: decision,
     rejectionReason: decision === "rejected" ? rejectionReason : null,
     reviewedByUserId: reviewedByUserId ?? null,
-    reviewedAt: admin.firestore.Timestamp.now(),
+    reviewedAt: new Date(),
   };
   if (decision === "approved") {
     update.userRole = userRole ?? "clinician";

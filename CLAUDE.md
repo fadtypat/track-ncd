@@ -6,8 +6,8 @@
 
 โปรเจกต์นี้เริ่มมีซอร์สโค้ดจริงแล้ว (ตั้งแต่ 2026-09-08) — งานด้าน requirements/design ยังคงอยู่ภายใต้
 โฟลเดอร์ `docs/` ตามเดิมทั้งหมด ส่วนซอร์สโค้ดจริงอยู่ที่ `backend/` (Node.js + TypeScript + Express +
-Firebase Admin SDK เชื่อมต่อ Cloud Firestore ตามที่ `docs/02-design/02-technical/technology-stack.md`
-ตัดสินใจไว้) และ `firebase/` (Firebase project config — `firestore.rules`, `firestore.indexes.json`)
+MySQL `trackncd` บน localhost เก็บทุกอย่างรวมบัญชีผู้ใช้ — ระบบออก JWT/refresh token และ hash รหัสผ่าน (scrypt) เอง ไม่ใช้ Firebase/Firestore แล้ว
+— ปรับ 2026-12-14 ดู `docs/02-design/02-technical/technology-stack.md` § 2.4/§ 2.7; โฟลเดอร์ `firebase/` เหลือเป็นประวัติ ไม่ได้ใช้งานแล้ว)
 — `frontend/` (React) ยังไม่สร้าง เป็นงานเฟสถัดไป ดูรายละเอียดเฟสแรกที่วางไว้ที่
 `C:\Users\patch\.claude\plans\mighty-honking-quiche.md`
 
@@ -27,11 +27,14 @@ npm install          # ติดตั้ง dependencies
 npm run dev           # รัน dev server (ts-node-dev) ที่ http://localhost:8080 — ลอง GET /health
 npm run build         # compile TypeScript -> dist/
 npm start             # รันจาก dist/ ที่ build แล้ว
-npm run seed:ncd-groups  # seed ข้อมูล NCDGroup 6 กลุ่มเข้า Firestore
+npm run setup:app-data   # สร้างตารางข้อมูลของระบบใน MySQL trackncd (users, audit log, session, token, กลุ่มโรค ฯลฯ) — รันก่อน seed
+npm run migrate:app-data-from-firestore -- --apply  # (ครั้งเดียว) คัดลอก users/audit log/session/กลุ่มโรค/ตั้งค่าจาก Firestore ไป MySQL (ไม่ย้ายรหัสผ่าน) — ไม่ใส่ --apply = dry run
+npm run set-user-password -- <email> <รหัสผ่านใหม่>  # ตั้ง/รีเซ็ตรหัสผ่านบัญชี email/password (ไม่มีหน้ารีเซ็ตด้วยตนเอง)
+npm run seed:ncd-groups  # seed ข้อมูล NCDGroup 6 กลุ่มเข้า MySQL trackncd
 ```
 
-automated test (Vitest + supertest, mock Firestore/MySQL ทั้งหมด จึงรันได้โดยไม่ต้องมี `.env`) อยู่ที่
-`backend/tests/` — รันด้วย `npm test` (ปัจจุบันครอบคลุม audit log NFR-05 และการรับรองชุดเกณฑ์ ncd_* NFR-04)
+automated test (Vitest + supertest, mock MySQL ทั้งหมด จึงรันได้โดยไม่ต้องมี `.env`) อยู่ที่
+`backend/tests/` — รันด้วย `npm test` (ปัจจุบันครอบคลุม audit log NFR-05, การรับรองชุดเกณฑ์ ncd_* NFR-04 และ repository ข้อมูลของระบบใน MySQL)
 ยังไม่มีคำสั่ง lint (ยังไม่ได้ตั้งค่า ESLint)
 
 ## ภาพรวมระบบที่กำลังวางแผน

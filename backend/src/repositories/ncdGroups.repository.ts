@@ -1,26 +1,31 @@
-import { db } from "../config/firebase";
+import type { RowDataPacket } from "mysql2";
+import { mysqlPool } from "../config/mysql";
 
 /**
- * Collection: ncdGroups (docs/02-design/02-technical/db-spec.md § 2.4,
- * detailed-design/firestore-data-model.md § 1) — lookup คงที่ 6 กลุ่มโรค NCDs
+ * ตาราง ncd_groups ใน MySQL trackncd (backend/sql/app-data-schema.sql, db-spec.md § 2.4) — lookup คงที่ 6 กลุ่มโรค NCDs
+ * ย้ายจาก Firestore collection ncdGroups มา MySQL เมื่อ 2026-12-14
  */
 export interface NcdGroup {
   name: string;
   icd10Range: string;
 }
 
-const collection = () => db.collection("ncdGroups");
-
 export async function upsertNcdGroup(id: string, data: NcdGroup): Promise<void> {
-  await collection().doc(id).set(data, { merge: true });
+  await mysqlPool.query(
+    `INSERT INTO ncd_groups (id, name, icd10_range) VALUES (?, ?, ?)
+     ON DUPLICATE KEY UPDATE name = VALUES(name), icd10_range = VALUES(icd10_range)`,
+    [id, data.name, data.icd10Range]
+  );
 }
 
 export async function listNcdGroups(): Promise<Array<NcdGroup & { id: string }>> {
-  const snapshot = await collection().get();
-  return snapshot.docs.map((doc) => ({ id: doc.id, ...(doc.data() as NcdGroup) }));
+  const [rows] = await mysqlPool.query<RowDataPacket[]>(
+    "SELECT id, name, icd10_range FROM ncd_groups ORDER BY id"
+  );
+  return rows.map((r) => ({ id: r.id, name: r.name, icd10Range: r.icd10_range }));
 }
 
 export async function countNcdGroups(): Promise<number> {
-  const snapshot = await collection().count().get();
-  return snapshot.data().count;
+  const [rows] = await mysqlPool.query<RowDataPacket[]>("SELECT COUNT(*) AS n FROM ncd_groups");
+  return Number(rows[0].n);
 }

@@ -36,7 +36,7 @@ sequenceDiagram
     actor Staff as แพทย์/พยาบาลคลินิก NCD (ผู้รับรองเกณฑ์) หรือ<br/>ผู้ดูแลระบบ (admin, superuser — FR-20, สิทธิ์ระดับหน้าจอเท่านั้น)
     participant Client as ฝั่งไคลเอนต์ (Client)<br/>หน้าจอจัดการเกณฑ์
     participant Criteria as Clinical Criteria Management<br/>(OP-08/09/10)
-    participant AppDB as Application Data Store<br/>tech: Cloud Firestore
+    participant AppDB as Application Data Store<br/>tech: MySQL trackncd
 
     Staff->>Client: เปิดหน้าจอกำหนด/ทบทวนเกณฑ์กลุ่มโรค NCDs (FR-07)
     Client->>Criteria: OP-08 ดึงรายการเกณฑ์ทางคลินิกเพื่อทบทวน
@@ -223,6 +223,6 @@ attribute ของแต่ละส่วนประกอบ (db-spec ระ
 - [[../../user-journey#Journey 2: บุคลากรทางการแพทย์ทบทวนและรับรองเกณฑ์ความเสี่ยงโรคแทรกซ้อน NCDs|user-journey.md § Journey 2]]
 - [[../../../03-testing/01-test-plan/test-cases/clinical-risk-criteria|test-cases/clinical-risk-criteria.md]]
 - [[complication-risk-analysis]] — ผู้ใช้ชุดเกณฑ์ ncd_* ที่รับรองแล้วในการประเมินจริง (ฟีเจอร์ 5, แก้ไข 2026-12-13)
-- [[../technology-stack]] — ผลการตัดสินใจ technology stack ที่เอกสารนี้อ้างอิงชื่อ stack จริง (Cloud Firestore)
-- [[firestore-data-model]] — โครงสร้าง collection `clinicalCriteria` และ `ncdGroups` ใน Cloud
-  Firestore ที่เก็บ ClinicalCriteria/NCDGroup ของฟีเจอร์นี้จริง
+- [[../technology-stack]] — ผลการตัดสินใจ technology stack ที่เอกสารนี้อ้างอิงชื่อ stack จริง (*แก้ 2026-12-14: ที่เก็บข้อมูลเป็น MySQL `trackncd` — Cloud Firestore เลิกใช้แล้ว*)
+- [[firestore-data-model]] — **(ประวัติ เลิกใช้แล้ว 2026-12-14)** โครงสร้าง collection `clinicalCriteria` และ `ncdGroups` เดิมใน Cloud
+  Firestore — ปัจจุบันเป็นตาราง MySQL (`backend/sql/app-data-schema.sql`, [[../db-spec#2.5 ClinicalCriteria (เกณฑ์ทางคลินิก)|db-spec.md § 2.5]])

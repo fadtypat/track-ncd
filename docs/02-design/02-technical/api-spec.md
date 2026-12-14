@@ -14,7 +14,8 @@
 > ครบทุกแกนแล้วเมื่อ 2026-09-07 (ยืนยันว่ามีเนื้อหาแล้วจริงในการ sync รอบนี้) เอกสารนี้ยังคงเขียนใน
 > รูปแบบ **Operation Contract** เป็นหลัก (ระบุชื่อ operation, บทบาทผู้เรียกได้, input, output, กฎ
 > ทางธุรกิจ และกรณี error) แต่ได้เพิ่มการอ้างอิงชื่อ technology จริงในจุดที่เกี่ยวข้องโดยตรง (เช่น
-> การเชื่อมต่อ HOSXP ผ่าน driver `mysql2`, กลไก session ผ่าน Firebase Authentication, รูปแบบการเรียก
+> การเชื่อมต่อ HOSXP ผ่าน driver `mysql2`, กลไก session ที่ backend ออก token เอง *(แก้ 2026-12-14: เดิมเขียนว่า
+> "ผ่าน Firebase Authentication" — เลิกใช้แล้ว ดูหมายเหตุ 2026-12-14 รอบที่ 2 ด้านล่าง)*, รูปแบบการเรียก
 > REST + JSON) — **ยังคงไม่ระบุ HTTP method/path เจาะจงหรือชื่อ endpoint จริง** เพราะเป็นรายละเอียด
 > ระดับ implementation ที่เป็นงานของชั้น `detailed-design/` ต่อไป ดูตารางสรุปประเด็นที่ตอบครบแล้วที่
 > [[#4. ประเด็นรอตัดสินใจ]] ท้ายเอกสาร
@@ -30,6 +31,8 @@
 > LoginSession, PatientAccessGrant, ClinicalCriteria, NCDGroup, AuditLogEntry) มีโครงสร้าง
 > collection/document จริงของ Cloud Firestore ระบุไว้แล้วที่
 > [[detailed-design/firestore-data-model|detailed-design/firestore-data-model.md]]
+> (*ประวัติ — แก้ 2026-12-14: เลิกใช้ Cloud Firestore แล้ว entity ทั้งหมดอยู่ในตาราง MySQL `trackncd` ดู
+> [[db-spec#1. ภาพรวมโดเมนข้อมูล|db-spec.md § 1]] และ `backend/sql/app-data-schema.sql`; เอกสาร firestore-data-model เป็นประวัติเท่านั้น*)
 > (composite index ที่ query pattern ของ OP-04/OP-11/OP-12/OP-14 ต้องใช้ ระบุไว้ที่นั่นโดยเฉพาะ — *แก้ไขเมื่อ 2026-12-10*: ส่วน OP-12/OP-14 และ PatientAccessGrant ถูกถอดถาวรแล้ว) —
 > เอกสารนี้ (api-spec.md) ยังคงเป็น operation contract เชิง logical เหมือนเดิม ไม่เปลี่ยนแนวทาง
 >
@@ -103,7 +106,22 @@
 > [[#OP-03 เข้าสู่ระบบด้วยบัญชี HOSXP|OP-03]], [[#OP-16 เข้าสู่ระบบด้วย Email/Password|OP-16]]) เพิ่ม
 > **"โทเคนต่ออายุ session" (refreshToken)** คู่กับ session token เดิม (2) เพิ่ม operation ใหม่
 > [[#OP-19 ต่ออายุ session|OP-19]] (กลุ่ม H) เลข OP-12–OP-14 ที่ถอดถาวรแล้ว**ไม่ถูกนำกลับมาใช้** — เลขถัดไปที่ว่างจริงคือ OP-19
-> (3) ไม่มี entity/attribute ใหม่ใน [[db-spec]] (โทเคนต่ออายุไม่ถูก persist โดยระบบนี้)
+> (3) ไม่มี entity/attribute ใหม่ใน [[db-spec]] (โทเคนต่ออายุไม่ถูก persist โดยระบบนี้) — *ประวัติ ณ 2026-12-12 ตอนที่ใช้
+> refresh token ของ Firebase; **ไม่เป็นจริงอีกต่อไปตั้งแต่ 2026-12-14 รอบที่ 2** — backend ออก refresh token เอง
+> และเก็บ hash ใน entity RefreshToken ([[db-spec#2.8 RefreshToken (โทเคนต่ออายุ session)|db-spec § 2.8]])*
+
+> **อัปเดตเมื่อ 2026-12-14 รอบที่ 2 (เลิกใช้ Firebase Authentication และ Cloud Firestore ทั้งหมด — ผู้ใช้ตัดสินใจ; ไม่มี FR/NFR ใหม่)**:
+> ตาม [[../architecture]] และ [[technology-stack]] § 2.4/2.7 ที่ sync แล้ว ระบบทำงานในเครือข่ายโรงพยาบาลโดยไม่พึ่ง Firebase —
+> (1) บัญชีผู้ใช้ (User) อยู่ในตาราง MySQL `trackncd`; รหัสผ่านบัญชี email/password เก็บเป็น hash แบบ scrypt ซึ่ง**ไม่อยู่ใน logical
+> model และไม่ส่งออกทาง operation ใดเลย**; (2) backend ออก **session token (JWT HS256 อายุ 1 ชั่วโมง)** และ
+> **โทเคนต่ออายุ session (opaque, เก็บเฉพาะ hash, อายุ 30 วัน, ใช้ได้ครั้งเดียวแล้วหมุนเป็นตัวใหม่)** เองในทุกช่องทางเข้าสู่ระบบ
+> ([[#OP-02 ยืนยันผลการเข้าสู่ระบบด้วย Provider ID|OP-02]], [[#OP-03 เข้าสู่ระบบด้วยบัญชี HOSXP|OP-03]],
+> [[#OP-16 เข้าสู่ระบบด้วย Email/Password|OP-16]] ออก token ชุดเดียวกัน); (3) [[#OP-16 เข้าสู่ระบบด้วย Email/Password|OP-16]]
+> ตรวจรหัสผ่านกับ hash เอง ไม่เรียกบริการภายนอก; (4) [[#OP-19 ต่ออายุ session|OP-19]] แลกโทเคนต่ออายุกับ entity RefreshToken แทนการแลกกับ Firebase;
+> (5) เพิ่ม entity ใน [[db-spec]]: [[db-spec#2.8 RefreshToken (โทเคนต่ออายุ session)|RefreshToken]],
+> [[db-spec#2.9 OAuthState (state ของ OAuth กัน CSRF)|OAuthState]], [[db-spec#2.10 AppSetting (ตั้งค่าระบบ)|AppSetting]];
+> (6) ข้อความเดิมที่อ้าง Firebase Authentication/Firestore/Identity Toolkit ที่เหลือในเอกสารนี้ถูกแก้ให้ตรงปัจจุบัน หรือกำกับว่าเป็น "ประวัติ"
+> (บริการ Health ID/Provider ID ของกระทรวงสาธารณสุขและ HOSXP ยังใช้เหมือนเดิม)
 >
 > **อัปเดตเมื่อ 2026-12-13 (หน้าผู้ป่วยใช้ชุดเกณฑ์ ncd_* ชุดเดียว ประเมินระดับผู้ป่วย — ไม่มี FR/NFR ใหม่)**:
 > (1) [[#OP-07 ประเมินความเสี่ยงโรคแทรกซ้อนระดับผู้ป่วย|OP-07]] ปรับจากวิเคราะห์ราย visit เป็นประเมินระดับ
@@ -221,13 +239,13 @@
 - **รหัส FR/NFR**: [[../../01-requirements/backlog|FR-11]], [[../../01-requirements/backlog|NFR-06]]
 - **Input**: ผลการยืนยันตัวตนที่ได้รับกลับจากบริการภายนอก (reference ที่ได้จากขั้นตอน OP-01)
 - **Output**: LoginSession ([[db-spec#2.2 LoginSession (เซสชันการเข้าสู่ระบบ)|db-spec.md § LoginSession]])
-  — อ้างอิงถึง User, "วิธีที่ใช้เข้าสู่ระบบ" = "Provider ID", "เวลาที่เข้าสู่ระบบสำเร็จ" (ออก session ผ่าน
-  Firebase Authentication พร้อม custom provider สำหรับ Provider ID ที่ไม่ใช่ built-in provider —
-  [[technology-stack]] § 2.7)
-  — *เพิ่มเมื่อ 2026-12-12*: เมื่อสำเร็จ ต้องคืน **"โทเคนต่ออายุ session" (refreshToken)** ประกอบกับ session
-  token เดิมด้วย (ข้อความ, ไม่บังคับ — session ที่ออกก่อนการเปลี่ยนแปลงนี้อาจไม่มี) เพื่อให้ Client ใช้กับ
-  [[#OP-19 ต่ออายุ session|OP-19]] — เป็นค่าที่ส่งต่อให้ Client เท่านั้น ระบบนี้**ไม่ persist** ลง entity ใดๆ
-  ([[db-spec#2.2 LoginSession (เซสชันการเข้าสู่ระบบ)|db-spec.md § LoginSession]] ไม่เปลี่ยน)
+  — อ้างอิงถึง User, "วิธีที่ใช้เข้าสู่ระบบ" = "Provider ID", "เวลาที่เข้าสู่ระบบสำเร็จ" (*แก้ 2026-12-14 รอบที่ 2*:
+  backend ออก session token เอง (JWT อายุ 1 ชั่วโมง) หลังยืนยันผลกับ Health ID/Provider ID ของกระทรวงสาธารณสุขแล้ว —
+  [[technology-stack]] § 2.7; เดิมออกผ่าน Firebase Authentication custom provider — เป็นประวัติ เลิกใช้แล้ว)
+  — เมื่อสำเร็จ ต้องคืน **"โทเคนต่ออายุ session" (refreshToken)** ประกอบกับ session token ด้วย (ข้อความ; *เพิ่มเมื่อ
+  2026-12-12, แก้ 2026-12-14 รอบที่ 2*) เพื่อให้ Client ใช้กับ [[#OP-19 ต่ออายุ session|OP-19]] — ระบบเก็บ**เฉพาะค่า hash**
+  ของโทเคนต่ออายุไว้ใน [[db-spec#2.8 RefreshToken (โทเคนต่ออายุ session)|RefreshToken]] (ค่าจริงส่งให้ Client เท่านั้น)
+  ([[db-spec#2.2 LoginSession (เซสชันการเข้าสู่ระบบ)|LoginSession]] ไม่เปลี่ยน)
 - **กฎทางธุรกิจ**:
   - ต้องแยก 2 กรณีผลลัพธ์ที่ไม่สำเร็จอย่างชัดเจน ไม่รวมเป็นกรณีเดียวกัน (ตาม
     [[../user-journey#Journey 3: ผู้ใช้เข้าสู่ระบบก่อนใช้งาน (Provider ID กระทรวงสาธารณสุข หรือ HOSXP)|Journey 3]]
@@ -250,12 +268,13 @@
 > | Endpoint | Operation | หมายเหตุ |
 > |---|---|---|
 > | `GET /auth/providerid/status` | (ช่วย OP-01) | คืน `{enabled}` — true เมื่อ admin เปิดใช้และตั้งค่าครบ ใช้ตัดสินใจว่าแท็บ Provider ID ที่หน้า login ใช้งานได้หรือไม่ |
-> | `POST /auth/providerid/start` | OP-01 | สร้าง `state` สุ่ม (เก็บใน Firestore `oauthStates/{state}` ใช้ได้ครั้งเดียว อายุ 10 นาที) คืน `{authorizeUrl}` ให้ client redirect ไป Health ID |
+> | `POST /auth/providerid/start` | OP-01 | สร้าง `state` สุ่ม (เก็บใน [[db-spec#2.9 OAuthState (state ของ OAuth กัน CSRF)\|OAuthState]] ตาราง `oauth_states` ใช้ได้ครั้งเดียว อายุ 10 นาที) คืน `{authorizeUrl}` ให้ client redirect ไป Health ID |
 > | `POST /auth/providerid/callback` | OP-02 | รับ `{code, state}` (client รับ redirect ที่หน้า `/auth/providerid/callback` แล้วส่งต่อ) → แลก Health ID token → Provider ID token → โปรไฟล์ (`provider_id`) → คืน `{sessionId, userId, idToken, email}` รูปแบบเดียวกับ OP-16 (*เพิ่มเมื่อ 2026-12-12*: คืน `refreshToken` เพิ่มด้วย — ดู Output ของ OP-02 ด้านบน) |
 >
-> - **การออก session**: Firebase custom token (`createCustomToken`) แลกเป็น `idToken` ผ่าน Identity Toolkit
->   (`signInWithCustomToken`) — ใช้ `FIREBASE_WEB_API_KEY` ตัวเดียวกับ OP-16
-> - **การผูกบัญชี**: ค้นหา User ด้วย `providerId`; หากไม่พบ จะสร้าง User ใหม่ (document ID `pid_{providerId}`,
+> - **การออก session** (*แก้ 2026-12-14 รอบที่ 2*): backend ออก JWT (HS256 อายุ 1 ชั่วโมง) + โทเคนต่ออายุเอง ชุดเดียวกับ OP-03/OP-16
+>   (ฟิลด์ `idToken` ในผลลัพธ์ยังคงชื่อเดิมเพื่อความเข้ากันได้ของ client แต่เป็น JWT ที่ระบบนี้ออกเอง) — *ประวัติ: เดิมใช้
+>   Firebase custom token แลกเป็น `idToken` ผ่าน Identity Toolkit — เลิกใช้แล้ว*
+> - **การผูกบัญชี**: ค้นหา User ด้วย `providerId`; หากไม่พบ จะสร้าง User ใหม่ (รหัสผู้ใช้ `pid_{providerId}`,
 >   `userRole = clinician`, `approvalStatus = pending_approval`) แล้วปฏิเสธการเข้าสู่ระบบจนกว่า admin จะอนุมัติ
 >   ผ่าน [[#OP-18 พิจารณาบัญชีที่สมัครใหม่|OP-18]] (สอดคล้อง FR-19 — ไม่มีทางลัดเข้าได้ทันที);
 >   `rejected`/`suspended` → ปฏิเสธ
@@ -264,10 +283,11 @@
 > **ตั้งค่าระบบ (เฉพาะ admin, ไม่มีรหัส OP แยก — เหมือน `GET /ncd-groups`)**: `GET /admin/settings` /
 > `PUT /admin/settings` (ต้อง `requireAuth` + `requireAdmin`) ตั้งค่า `pid_enabled`, `pid_env` (uat/prd),
 > `base_url`, `pid_redirect_uri` (เว้นว่าง = `{base_url}/auth/providerid/callback`), `hid_client_id`,
-> `hid_client_secret`, `pid_client_id`, `pid_secret_key` — เก็บใน Firestore เอกสาร `settings/app`;
-> ค่าลับเข้ารหัส AES-256-GCM (กุญแจ `APP_KEY` หรือ `backend/storage/app.key`) และ**ไม่ส่งกลับ** (ส่งแค่
+> `hid_client_secret`, `pid_client_id`, `pid_secret_key` — เก็บเป็นคู่ key/value ใน
+> [[db-spec#2.10 AppSetting (ตั้งค่าระบบ)|AppSetting]] (ตาราง `app_settings`; *ประวัติ: เดิมเก็บใน Firestore เอกสาร `settings/app`*);
+> ค่าลับเข้ารหัส AES-256-GCM ที่ระดับแอป (กุญแจ `APP_KEY` หรือ `backend/storage/app.key`) ก่อนเก็บ และ**ไม่ส่งกลับ** (ส่งแค่
 > `secretSet` บอกว่าตั้งไว้แล้ว; เว้นว่าง = ไม่เปลี่ยนค่าเดิม) ค่าที่บันทึกมีผลทันทีโดยไม่ต้องรีสตาร์ท
-> collection `settings` และ `oauthStates` ถูกปิดไม่ให้ client เข้าถึงโดยตรงใน `firestore.rules`
+> การเข้าถึง AppSetting และ OAuthState ทำได้เฉพาะ backend เท่านั้น ไม่มี operation ใดเปิดให้ Client เข้าถึงตารางโดยตรง
 > ส่วน OP-03 (HOSXP) ดูหมายเหตุการ implement ใต้ OP-03
 
 #### OP-03 เข้าสู่ระบบด้วยบัญชี HOSXP
@@ -282,11 +302,11 @@
   | username | ข้อความ | ใช่ |
   | password | ข้อความ | ใช่ |
 - **Output**: LoginSession ([[db-spec#2.2 LoginSession (เซสชันการเข้าสู่ระบบ)|db-spec.md § LoginSession]])
-  — "วิธีที่ใช้เข้าสู่ระบบ" = "HOSXP" (ออก session ผ่าน Firebase Authentication พร้อม custom provider
-  สำหรับ HOSXP ที่ไม่ใช่ built-in provider — [[technology-stack]] § 2.7)
-  — *เพิ่มเมื่อ 2026-12-12*: เมื่อสำเร็จ ต้องคืน **"โทเคนต่ออายุ session" (refreshToken)** ประกอบกับ session
-  token เดิมด้วย (ข้อความ, ไม่บังคับ) เพื่อให้ Client ใช้กับ [[#OP-19 ต่ออายุ session|OP-19]] — ไม่ persist ลง
-  entity ใดๆ ([[db-spec#2.2 LoginSession (เซสชันการเข้าสู่ระบบ)|db-spec.md § LoginSession]] ไม่เปลี่ยน)
+  — "วิธีที่ใช้เข้าสู่ระบบ" = "HOSXP" (*แก้ 2026-12-14 รอบที่ 2*: backend ออก session token เอง (JWT อายุ 1 ชั่วโมง) ชุดเดียวกับ OP-02/OP-16
+  หลังตรวจ credential กับ HOSXP แล้ว — [[technology-stack]] § 2.7; เดิมออกผ่าน Firebase Authentication custom provider — เป็นประวัติ เลิกใช้แล้ว)
+  — เมื่อสำเร็จ ต้องคืน **"โทเคนต่ออายุ session" (refreshToken)** ประกอบกับ session token ด้วย (ข้อความ; *เพิ่มเมื่อ 2026-12-12,
+  แก้ 2026-12-14 รอบที่ 2*) เพื่อให้ Client ใช้กับ [[#OP-19 ต่ออายุ session|OP-19]] — ระบบเก็บเฉพาะค่า hash ใน
+  [[db-spec#2.8 RefreshToken (โทเคนต่ออายุ session)|RefreshToken]] ([[db-spec#2.2 LoginSession (เซสชันการเข้าสู่ระบบ)|LoginSession]] ไม่เปลี่ยน)
 - **กฎทางธุรกิจ**:
   - ตรวจสอบ credential ด้วยการอ่าน (read-only) จากฐานข้อมูล HOSXP **โดยตรงเท่านั้น** ผ่าน driver
     `mysql2` พร้อม timeout 5 วินาที/retry 2 ครั้ง ([[technology-stack]] § 2.5, § 2.10)
@@ -310,13 +330,13 @@
 >   MD5 ของรหัสผ่านที่ส่งมา ด้วย `timingSafeEqual`; `account_disable = 'Y'` → ปฏิเสธ; ไม่เก็บ password
 > - **timeout/retry**: 5 วินาที/retry 2 ครั้ง ([[technology-stack]] § 2.10) ต่อไม่ได้ → error 500 พร้อมคำแนะนำให้ใช้
 >   Provider ID แทน (NFR-08); username/password ผิด → 401 ข้อความทั่วไป
-> - **การสร้าง/ผูกบัญชี**: ค้นหา User ด้วย `hosxpUsername`; ไม่พบ → สร้าง (document ID `hosxp_{loginname}`)
+> - **การสร้าง/ผูกบัญชี**: ค้นหา User ด้วย `hosxpUsername`; ไม่พบ → สร้าง (รหัสผู้ใช้ `hosxp_{loginname}`)
 >   เป็น `approvalStatus = approved` ทันที (HOSXP ยืนยันตัวตนโดยโรงพยาบาลแล้ว จึงไม่ผ่านขั้นอนุมัติ FR-19
 >   ซึ่งใช้เฉพาะ email/password และ Provider ID); `opduser.groupname = ADMIN` → `userRole = admin`
 >   นอกนั้น `clinician`; ซิงก์ชื่อ/บทบาทจาก HOSXP ทุกครั้งที่เข้าสู่ระบบ; บัญชีถูกระงับ/ปฏิเสธ → ปฏิเสธ
-> - **session**: Firebase custom token แลกเป็น `idToken` เหมือน OP-02; LoginSession วิธี = `hosxp`
+> - **session**: backend ออก JWT + โทเคนต่ออายุเองเหมือน OP-02 (*แก้ 2026-12-14 รอบที่ 2; เดิมใช้ Firebase custom token — ประวัติ*); LoginSession วิธี = `hosxp`
 > - **lockout (เพิ่มเมื่อ 2026-12-10)**: ใช้นโยบายเดียวกับ OP-16 — login ผิดครบ 5 ครั้งล็อก 15 นาที ตรวจล็อกก่อนเรียก
->   ฐานข้อมูล HOSXP ตัวนับแยกตาม username (ตัวพิมพ์เล็ก) เก็บใน collection `hosxpLoginAttempts` นับ/ล็อก username ที่ไม่มี
+>   ฐานข้อมูล HOSXP ตัวนับแยกตาม username (ตัวพิมพ์เล็ก) เก็บในตาราง `hosxp_login_attempts` (*ประวัติ: เดิม collection `hosxpLoginAttempts` ใน Firestore*) นับ/ล็อก username ที่ไม่มี
 >   อยู่จริงเหมือนกัน (ข้อความผิดพลาดเหมือนกัน ไม่เปิดเผยว่ามี username นี้หรือไม่) login สำเร็จ → ล้างตัวนับ
 > - **ข้อจำกัดที่รู้**: ตาราง `opduser`/`doctor` ใน `trackncd`
 >   ตอนนี้เป็นข้อมูลทดลองที่เลียนโครงสร้าง HOSXP (คอลัมน์ย่อ) ไม่ใช่ฐาน HOSXP จริง
@@ -348,8 +368,8 @@ operation นี้จาก "ต้องมี PatientAccessGrant ที่ม
     [[#OP-08 ดึงรายการเกณฑ์ทางคลินิกเพื่อทบทวน|OP-08]]/
     [[#OP-09 กำหนด/ปรับปรุงเกณฑ์ทางคลินิก|OP-09]]/[[#OP-10 รับรองเกณฑ์ทางคลินิก|OP-10]] เสมอ
     ([[../architecture#Data Flow Diagrams|architecture.md § Journey 1, Journey 2]])
-  - "ผู้ใช้ปัจจุบัน" ระบุจาก session token ที่ออกโดย Firebase Authentication (LoginSession —
-    [[technology-stack]] § 2.7) ต้องตรวจสอบว่า token ยังใช้งานได้ (สถานะ "ใช้งานอยู่") ก่อน
+  - "ผู้ใช้ปัจจุบัน" ระบุจาก session token (JWT HS256) ที่ backend ออกเอง (LoginSession —
+    [[technology-stack]] § 2.7; *แก้ 2026-12-14 รอบที่ 2, เดิมออกโดย Firebase Authentication*) ต้องตรวจสอบลายเซ็นและอายุของ token ว่ายังใช้งานได้ก่อน
   - ตรวจสอบว่า "บทบาทผู้ใช้ (สิทธิ์การใช้งานระบบ)" ของ User
     ([[db-spec#2.1 User (ผู้ใช้ระบบ)|db-spec.md § User]]) เป็น "แพทย์/พยาบาลคลินิก NCD" หรือ
     "ผู้ดูแลระบบ" อย่างใดอย่างหนึ่ง — ทั้งสองบทบาทผ่านเงื่อนไขนี้เท่าเทียมกัน ไม่มีเงื่อนไขเพิ่มเติม
@@ -941,13 +961,14 @@ operation นี้จาก "ต้องมี PatientAccessGrant ที่ม
   | email | ข้อความ | ใช่ |
   | password | ข้อความ | ใช่ |
 - **Output**: LoginSession ([[db-spec#2.2 LoginSession (เซสชันการเข้าสู่ระบบ)|db-spec.md § LoginSession]])
-  — "วิธีที่ใช้เข้าสู่ระบบ" = "email-password" (ออก session ผ่าน Firebase Authentication built-in
-  provider สำหรับ email/password — [[../architecture#Component Diagram|architecture.md § Component Diagram]])
+  — "วิธีที่ใช้เข้าสู่ระบบ" = "email-password" (*แก้ 2026-12-14 รอบที่ 2*: backend ตรวจรหัสผ่านกับ hash ของ User เอง แล้วออก session token
+  (JWT อายุ 1 ชั่วโมง) + โทเคนต่ออายุเอง — [[../architecture#Component Diagram|architecture.md § Component Diagram]]; เดิมออกผ่าน Firebase
+  Authentication built-in provider — เป็นประวัติ เลิกใช้แล้ว)
   — เมื่อสำเร็จ ต้องปรับปรุง User ([[db-spec#2.1 User (ผู้ใช้ระบบ)|db-spec.md § User]]) ด้วย: "จำนวนครั้ง
   ที่พยายาม login ผิดสะสม" = 0 และ "เวลาที่ถูกล็อกจนถึง" = null (reset ทั้งคู่เสมอเมื่อ login สำเร็จ)
-  — *เพิ่มเมื่อ 2026-12-12*: เมื่อสำเร็จ ต้องคืน **"โทเคนต่ออายุ session" (refreshToken)** ประกอบกับ session
-  token เดิมด้วย (ข้อความ, ไม่บังคับ) เพื่อให้ Client ใช้กับ [[#OP-19 ต่ออายุ session|OP-19]] — ไม่ persist ลง
-  entity ใดๆ ([[db-spec#2.2 LoginSession (เซสชันการเข้าสู่ระบบ)|db-spec.md § LoginSession]] ไม่เปลี่ยน)
+  — เมื่อสำเร็จ ต้องคืน **"โทเคนต่ออายุ session" (refreshToken)** ประกอบกับ session token ด้วย (ข้อความ; *เพิ่มเมื่อ
+  2026-12-12, แก้ 2026-12-14 รอบที่ 2*) เพื่อให้ Client ใช้กับ [[#OP-19 ต่ออายุ session|OP-19]] — ระบบเก็บเฉพาะค่า hash ใน
+  [[db-spec#2.8 RefreshToken (โทเคนต่ออายุ session)|RefreshToken]] ([[db-spec#2.2 LoginSession (เซสชันการเข้าสู่ระบบ)|LoginSession]] ไม่เปลี่ยน)
 - **กฎทางธุรกิจ**:
   - ต้องตรวจสอบ "สถานะการอนุมัติบัญชี" ของ User ที่มี email ตรงกันก่อนตรวจสอบ password เสมอ (ตามลำดับที่
     [[../architecture#Journey 4: ผู้ใช้เข้าสู่ระบบและสมัครสมาชิกด้วย Email/Password (ช่องทางเสริม)|architecture.md § Journey 4]]
@@ -962,7 +983,9 @@ operation นี้จาก "ต้องมี PatientAccessGrant ที่ม
     ต้องปฏิเสธการเข้าสู่ระบบทันที **โดยไม่ตรวจสอบ password และไม่เพิ่มค่า "จำนวนครั้งที่พยายาม login
     ผิดสะสม" ซ้ำ** (ดูกรณี error ด้านล่าง) — ถ้า "เวลาที่ถูกล็อกจนถึง" เป็น null หรือพ้นเวลาแล้ว ให้
     ดำเนินการตรวจสอบ email/password ต่อตามปกติ
-  - ตรวจสอบ email/password ที่ฝั่งเซิร์ฟเวอร์ผ่าน Firebase Authentication (built-in provider) เท่านั้น
+  - ตรวจสอบ email/password ที่ฝั่งเซิร์ฟเวอร์เท่านั้น โดยเทียบรหัสผ่านที่ส่งมากับค่า hash ของรหัสผ่านที่เก็บไว้กับ User
+    (hash แบบ scrypt พร้อม salt — ค่า hash เป็นข้อมูลภายในที่**ไม่ส่งออกทาง operation ใดเลย** และไม่อยู่ใน logical model ของ
+    [[db-spec#2.1 User (ผู้ใช้ระบบ)|db-spec § User]]) — *แก้ 2026-12-14 รอบที่ 2; เดิมตรวจผ่าน Firebase Authentication — ประวัติ*
     ([[../../01-requirements/backlog|FR-16]])
   - ต้องนับจำนวนครั้งที่พยายาม login ผิดในช่วงเวลาหนึ่ง และล็อกการพยายาม login ชั่วคราวเมื่อครบจำนวนที่
     กำหนดเพื่อป้องกัน brute-force **ที่ฝั่งเซิร์ฟเวอร์ทั้งหมด** ([[../../01-requirements/backlog|NFR-09]])
@@ -1092,26 +1115,31 @@ operation นี้จาก "ต้องมี PatientAccessGrant ที่ม
   | Field | ชนิดข้อมูล | จำเป็น |
   |---|---|---|
   | โทเคนต่ออายุ session (refreshToken) | ข้อความ | ใช่ (ค่าที่ Client เก็บไว้ล่าสุดเสมอ) |
-- **Output**: (ก) **session token ใหม่** และ (ข) **โทเคนต่ออายุ session ล่าสุด** — Client **ต้องเก็บค่าล่าสุดที่ได้รับกลับมาเสมอ**
-  แทนค่าเดิมทุกครั้ง (ค่าที่ส่งเข้ามาอาจใช้ซ้ำไม่ได้อีก) ทั้งสองค่าเป็นค่าที่ส่งต่อให้ Client เท่านั้น ระบบนี้
-  **ไม่ persist** ลง entity ใดๆ ใน [[db-spec]]
+- **Output**: (ก) **session token ใหม่** (JWT อายุ 1 ชั่วโมง) และ (ข) **โทเคนต่ออายุ session ตัวใหม่** — Client **ต้องเก็บค่าล่าสุดที่ได้รับกลับมาเสมอ**
+  แทนค่าเดิมทุกครั้ง (*แก้ 2026-12-14 รอบที่ 2*: โทเคนต่ออายุ**ใช้ได้ครั้งเดียว** — เมื่อแลกสำเร็จ ระบบทำให้ตัวเดิมใช้ไม่ได้อีกแล้วออกตัวใหม่ (หมุน)
+  อายุ 30 วันนับจากเวลาที่ออก) ระบบเก็บเฉพาะค่า hash ของโทเคนต่ออายุใน
+  [[db-spec#2.8 RefreshToken (โทเคนต่ออายุ session)|RefreshToken]] (ลบ/ทำให้ใช้ไม่ได้เมื่อแลก; ค่าจริงส่งให้ Client เท่านั้น); session token ไม่ถูกเก็บ
+  (ตรวจจากลายเซ็นและอายุ) — *ประวัติ ณ 2026-12-12: เดิมระบุว่า "ไม่ persist ลง entity ใดๆ" เพราะแลกกับ Firebase — ไม่เป็นจริงอีกต่อไป*
 - **กฎทางธุรกิจ**:
-  - **ไม่ตรวจบทบาท/สถานะบัญชีซ้ำใน operation นี้** — การตรวจสิทธิ์/สถานะบัญชี (NFR-02) ยังเกิดที่
+  - *แก้ 2026-12-14 รอบที่ 2*: ระบบแลกโทเคนต่ออายุกับ [[db-spec#2.8 RefreshToken (โทเคนต่ออายุ session)|RefreshToken]]
+    ของตนเอง (ค้นด้วย hash, ต้องยังไม่หมดอายุ, ใช้ครั้งเดียวแล้วหมุน) **ไม่เรียกบริการภายนอกใดๆ**
+  - **ตรวจสถานะบัญชีเบาๆ ใน operation นี้** (ปรับให้ตรงโค้ดจริง): หลังแลกโทเคนสำเร็จ ต้องตรวจว่าบัญชีเจ้าของโทเคนยังอยู่ และ "สถานะบัญชี" = "ใช้งานได้"
+    และ "สถานะการอนุมัติบัญชี" ไม่ใช่ "ถูกปฏิเสธ" — ถ้าไม่ผ่าน ถือเป็น "session หมดอายุ ต้อง login ใหม่" (ดูกรณี error) *(เดิมเอกสารระบุว่าไม่ตรวจซ้ำใน
+    operation นี้ — เปลี่ยนเพื่อไม่ให้บัญชีที่ถูกระงับ/ปฏิเสธต่ออายุ session ต่อได้)*; การตรวจบทบาท/สถานะบัญชีตาม NFR-02 ยังเกิดที่
     [[#OP-04 ตรวจสอบสิทธิ์การเข้าถึงข้อมูลผู้ป่วย|OP-04]] ของ operation ที่ต้อง login ถัดไปตามเดิมทุกครั้ง
-    บัญชีที่ถูกระงับ/ปฏิเสธภายหลังจึงถูกกั้นที่ operation เหล่านั้น ไม่ใช่ที่ operation นี้
   - **ไม่สร้าง audit log** ([[#OP-11 บันทึก audit log การเข้าถึงข้อมูลผู้ป่วย|OP-11]] ไม่ถูกเรียก) เพราะการต่ออายุ
     session ไม่ใช่การเข้าถึงข้อมูลผู้ป่วย ([[../../01-requirements/backlog|NFR-05]] ไม่เปลี่ยน)
-  - กุญแจ (API key) สำหรับเรียกบริการยืนยันตัวตนภายนอกที่ใช้แลกโทเคนอยู่**ฝั่ง Backend เท่านั้น** ไม่ส่งให้ Client
-    ไม่ว่ากรณีใด
+  - กุญแจที่ใช้ลงลายเซ็น session token (secret ของ backend) อยู่**ฝั่ง Backend เท่านั้น** ไม่ส่งให้ Client
+    ไม่ว่ากรณีใด (*แก้ 2026-12-14 รอบที่ 2; เดิมเป็น API key ของบริการยืนยันตัวตนภายนอก*)
   - ฝั่ง Client: หลาย request ที่ถูกปฏิเสธพร้อมกันต้องรอผลการต่ออายุครั้งเดียวร่วมกัน (single-flight) และลอง
     request เดิมซ้ำ**เพียงหนึ่งครั้ง**หลังต่ออายุสำเร็จ เพื่อกันวนลูป (รายละเอียดเชิง Client ดู
     [[../architecture#Journey 6: ต่ออายุ session อัตโนมัติเมื่อ session token หมดอายุ (technical flow)|architecture.md § Journey 6]])
 - **กรณี error**:
-  - ไม่ส่งโทเคนต่ออายุมา / โทเคนต่ออายุใช้ไม่ได้ / หมดอายุ / ถูกเพิกถอน → ปฏิเสธว่า **session หมดอายุ ต้อง login
+  - ไม่ส่งโทเคนต่ออายุมา / โทเคนต่ออายุไม่พบในระบบ / หมดอายุ / **ถูกใช้ไปแล้ว (ใช้ซ้ำ)** / บัญชีถูกระงับหรือถูกปฏิเสธ → ปฏิเสธว่า **session หมดอายุ ต้อง login
     ใหม่** (Client ล้าง session ฝั่งไคลเอนต์แล้วพาผู้ใช้ออกจากระบบ)
-  - เชื่อมต่อบริการยืนยันตัวตนภายนอกไม่ได้ (ไม่ใช่การปฏิเสธโทเคน) → แจ้งว่าต่ออายุไม่สำเร็จเพราะเชื่อมต่อไม่ได้
-    ให้ Client **คง session เดิมไว้ ไม่ออกจากระบบ** (ต่างจากกรณีข้างต้นที่ต้อง login ใหม่) *(ข้อนี้มาจาก architecture.md
-    § Journey 6 — ไม่ได้อยู่ในรายการ error ที่ผู้ใช้ระบุ แต่ต้องบันทึกให้ตรงกับ architecture)*
+  - *ประวัติ (2026-12-12, ไม่ใช้แล้วตั้งแต่ 2026-12-14 รอบที่ 2)*: กรณี "เชื่อมต่อบริการยืนยันตัวตนภายนอกไม่ได้ → ให้ Client คง session เดิมไว้" เคยมาจาก
+    การพึ่ง Firebase เมื่อแลกโทเคนต่ออายุ ตอนนี้ไม่มีบริการภายนอกในขั้นนี้แล้ว — หากที่เก็บข้อมูลของระบบใช้ไม่ได้ ถือเป็นข้อผิดพลาดของระบบทั่วไป (ไม่มีพฤติกรรมเฉพาะของ
+    operation นี้; รายละเอียด Journey 6 ฝั่ง Client ใน [[../architecture]] เป็นกรอบอ้างอิง)
 
 ## 4. ประเด็นรอตัดสินใจ
 
@@ -1124,7 +1152,8 @@ operation นี้จาก "ต้องมี PatientAccessGrant ที่ม
 |---|---|
 | รูปแบบการเรียก operation จริง (REST/GraphQL/gRPC/รูปแบบอื่น) | REST + JSON ([[technology-stack]] § 2.8) |
 | ค่า timeout/retry policy เจาะจงเป็นตัวเลขสำหรับ [[../../01-requirements/backlog\|NFR-08]] | timeout 5 วินาที, retry 2 ครั้ง ต่อการเรียก HOSXP ทุกจุด ([[technology-stack]] § 2.10) |
-| กลไก session/token ที่ใช้แทน LoginSession จริง | Firebase Authentication + custom provider สำหรับ Provider ID/HOSXP ([[technology-stack]] § 2.7) |
+| กลไก session/token ที่ใช้แทน LoginSession จริง | *(แก้ 2026-12-14 รอบที่ 2)* backend ออก JWT (HS256 อายุ 1 ชั่วโมง) + โทเคนต่ออายุ (opaque, hash ใน RefreshToken, อายุ 30 วัน, ใช้ครั้งเดียวแล้วหมุน) เอง; รหัสผ่านบัญชี email/password เก็บเป็น hash แบบ scrypt ([[technology-stack]] § 2.7) — *ประวัติ ณ 2026-09-07: Firebase Authentication + custom provider สำหรับ Provider ID/HOSXP — เลิกใช้แล้ว* |
+| ที่เก็บข้อมูลของระบบ (Application Data Store) | *(เพิ่ม 2026-12-14 รอบที่ 2)* MySQL `trackncd` (localhost) เก็บทุก entity รวม User ([[technology-stack]] § 2.4, [[db-spec#7. ประเด็นรอตัดสินใจ|db-spec § 7]]) — *ประวัติ: เดิม Cloud Firestore — เลิกใช้แล้ว* |
 | ช่องทางที่ระบบรับค่า HN จาก HOSXP จริงเข้าสู่ [[#OP-05 ดึงข้อมูลผู้ป่วยตาม HN\|OP-05]] | **ไม่มีช่องทางรับค่าอัตโนมัติจาก HOSXP** — ผู้ใช้กรอก/ค้นหา HN เองในระบบนี้โดยตรงเสมอ ([[technology-stack]] § 2.11) — สะท้อนแล้วใน [[#OP-05 ดึงข้อมูลผู้ป่วยตาม HN\|OP-05]] ด้านบน |
 
 ยังไม่ตัดสินใจ (**ไม่ใช่ประเด็นเชิง tech stack** — เป็นรายละเอียดโมเดลสิทธิ์ที่สเปกยังไม่ระบุ):
@@ -1140,7 +1169,9 @@ operation นี้จาก "ต้องมี PatientAccessGrant ที่ม
   ใช้บังคับ** (ความยาว/ความซับซ้อนของ password, จำนวนครั้ง/ช่วงเวลาที่ล็อก) —
   [[../../01-requirements/01-spec/20260911-01-email-password-self-registration-login#ความต้องการที่ไม่ใช่เชิงฟังก์ชัน (Non-Functional Requirements)|NFR-09 ต้นทาง]]
   และ [[../architecture#NFR Mapping|architecture.md § NFR Mapping]] ระบุตรงกันว่ายังไม่กำหนดตัวเลข
-  เจาะจงในระดับ requirement นี้ ขึ้นกับความสามารถที่ Firebase Authentication รองรับได้จริง — ไม่ใช่
+  เจาะจงในระดับ requirement นี้ — *(แก้ 2026-12-14 รอบที่ 2: เดิมเขียนว่า "ขึ้นกับความสามารถที่ Firebase Authentication รองรับได้จริง" ซึ่งเลิกใช้แล้ว; ตอนนี้
+  backend ตรวจรหัสผ่านและบังคับ brute-force lock เองทั้งหมดผ่าน attribute ของ User — ค่าที่ใช้จริงในระดับ implementation: ล็อกหลัง login ผิดครบ 5 ครั้ง
+  เป็นเวลา 15 นาที ตามที่ระบุไว้ใน OP-03 สำหรับ HOSXP; ค่าตัวเลขของนโยบายรหัสผ่านขั้นต่ำยังไม่กำหนดในระดับ requirement)* — ไม่ใช่
   ช่องว่างที่การรันนี้สร้างขึ้นใหม่ (เป็นช่องว่างที่ยอมรับไว้แล้วตั้งแต่ระดับ spec ต้นทาง) ให้ตัดสินใจใน
   ชั้นออกแบบเชิงเทคนิคที่ละเอียดกว่านี้ต่อไป
 - *เพิ่มเมื่อ 2026-09-11*: **ช่องทางแจ้งผลการพิจารณาบัญชี (FR-19) ให้ผู้สมัครทราบที่แน่นอน** (อีเมล/
@@ -1247,11 +1278,11 @@ HTTP status code) ยังคงเป็นรายละเอียดร�
 - [[nfr-review]] — รายงานตรวจสอบ NFR ที่ตรวจพบช่องว่าง NFR-02 ซึ่งเป็นที่มาของ OP-12–OP-14 (ถอดถาวร 2026-12-10)
 - [[detailed-design/access-control-audit-log]] — บันทึกช่องว่างเดียวกันไว้ก่อนหน้าใน § 3 State Diagram
 - [[technology-stack]] — ผลการตัดสินใจ technology stack เต็มรูปแบบ ที่เอกสารนี้อ้างอิงชื่อ stack จริง
-  มาจากที่นี่ทั้งหมด (REST + JSON, driver `mysql2`, Firebase Authentication, timeout/retry, ช่องทาง
-  รับค่า HN)
-- [[detailed-design/firestore-data-model]] — โครงสร้าง collection/document จริงของ Cloud Firestore
-  สำหรับ entity ที่ operation ในเอกสารนี้ใช้เป็น Output พร้อม composite index ที่ query pattern ของ
-  OP-04/OP-11/OP-12/OP-14 ต้องใช้
+  มาจากที่นี่ทั้งหมด (REST + JSON, driver `mysql2`, MySQL `trackncd`, JWT/refresh token ที่ backend ออกเอง,
+  timeout/retry, ช่องทางรับค่า HN) — *แก้ 2026-12-14 รอบที่ 2: ตัด Firebase Authentication ออกจากรายการ*
+- [[detailed-design/firestore-data-model]] — *(ประวัติ — เลิกใช้ Cloud Firestore แล้วเมื่อ 2026-12-14)* โครงสร้าง collection/document
+  เดิมของ entity ที่ operation ในเอกสารนี้ใช้เป็น Output พร้อม composite index ที่ query pattern ของ
+  OP-04/OP-11/OP-12/OP-14 เคยใช้; โครงสร้างปัจจุบันดู `backend/sql/app-data-schema.sql`
 - [[../architecture#Journey 6: ต่ออายุ session อัตโนมัติเมื่อ session token หมดอายุ (technical flow)|architecture.md § Journey 6]]
   — ที่มาของ [[#OP-19 ต่ออายุ session|OP-19]] และ refreshToken ใน output ของ OP-02/OP-03/OP-16 (เพิ่มเมื่อ 2026-12-12)
 - `docs/05-log/20261212-log.md` — บันทึกการปรับเอกสารนี้ให้ตรงกับความสามารถต่ออายุ session

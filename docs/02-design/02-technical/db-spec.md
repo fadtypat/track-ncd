@@ -9,11 +9,12 @@
 เขียนคู่กับ [[api-spec|api-spec.md]] เสมอ เพื่อให้ field ที่ operation ใช้ตรงกับ attribute ที่นี่
 
 > **หมายเหตุสำคัญเรื่องขอบเขตเอกสาร (อัปเดตเมื่อ 2026-09-08)**: [[technology-stack]] ถูกตัดสินใจ
-> ครบทุกแกนแล้วเมื่อ 2026-09-07 (Cloud Firestore เป็น Application Data Store, driver `mysql2`
-> เชื่อมต่อ HOSXP, Firebase Authentication เป็นกลไก session) เอกสารนี้ยังคงเขียนโมเดลข้อมูลใน
+> ครบทุกแกนแล้วเมื่อ 2026-09-07 (driver `mysql2` เชื่อมต่อ HOSXP; *ประวัติ ณ ตอนนั้น: Cloud Firestore เป็น Application Data Store และ Firebase
+> Authentication เป็นกลไก session — **ทั้งสองเลิกใช้แล้วเมื่อ 2026-12-14** ปัจจุบัน Application Data Store คือ MySQL `trackncd` และ backend ออก
+> session token เอง ดู [[technology-stack]] § 2.4/2.7*) เอกสารนี้ยังคงเขียนโมเดลข้อมูลใน
 > ระดับ **logical** เป็นหลัก — ชนิดข้อมูลของทุก attribute ยังคงใช้คำอธิบายเชิงตรรกะเท่านั้น ("ข้อความ",
 > "ตัวเลข", "วันที่-เวลา", "จริง/เท็จ", "อ้างอิงถึง Entity อื่น", "ข้อความคงที่ (enum)") **ไม่ระบุ SQL
-> type ใดๆ** (Cloud Firestore เป็น NoSQL document store อยู่แล้ว จึงไม่มี SQL type ให้ระบุ) แต่ได้
+> type ใดๆ** (ชนิดคอลัมน์จริงอยู่ที่ `backend/sql/app-data-schema.sql` ซึ่งเป็นระดับ implementation ไม่ใช่ขอบเขตเอกสารนี้) แต่ได้
 > เพิ่มการอ้างอิงชื่อ technology จริงในจุดที่เกี่ยวข้องโดยตรง (เช่น กลไก session ของ LoginSession,
 > ที่เก็บข้อมูลของแต่ละ entity) ดูตารางสรุปประเด็นที่ตอบครบแล้วที่ [[#7. ประเด็นรอตัดสินใจ]] ท้ายเอกสาร
 >
@@ -30,7 +31,7 @@
 > ในกลุ่ม A (§ 2 ด้านล่าง) ให้เป็นโครงสร้าง collection/document จริงของ Cloud Firestore (composite
 > index, denormalization strategy, document ID) — เอกสารนี้ (db-spec.md) ยังคงเป็น**แหล่งอ้างอิง
 > logical model หลัก**เหมือนเดิม ไม่เปลี่ยนแนวทาง ส่วนรายละเอียดที่ผูกกับ Firestore โดยเฉพาะให้ดูที่
-> เอกสารนั้นแทน
+> เอกสารนั้นแทน (*ประวัติ — แก้ 2026-12-14: เลิกใช้ Firestore แล้ว เอกสารนั้นเป็นประวัติ*)
 >
 > **อัปเดตเมื่อ 2026-09-11 (ฟีเจอร์ 8)**: เพิ่ม attribute ใหม่ใน [[#2.1 User (ผู้ใช้ระบบ)|§ 2.1 User]]
 > เพื่อรองรับ [[../feature-list#8. เข้าสู่ระบบด้วย Email/Password (Self-Registration) และการอนุมัติบัญชีโดยผู้ดูแลระบบ|ฟีเจอร์ 8]]
@@ -83,8 +84,8 @@
 > ([[#5. ER Diagram]]) เหลือเพียงหมายเหตุประวัติ; เนื้อหา § 2.3, § 6 และ § 7 ที่เกี่ยวข้อง**คงไว้เป็นประวัติ
 > การตัดสินใจ ไม่ลบ** พร้อมหมายเหตุ "แก้ไขเมื่อ 2026-12-10" กำกับ — **ไม่กระทบ** AuditLogEntry
 > ([[#2.6 AuditLogEntry (บันทึกการเข้าถึงข้อมูลผู้ป่วย)|§ 2.6]], NFR-05) ซึ่งยังคงอยู่ครบ
-> (หมายเหตุ: ข้อมูลเดิมใน collection ของ PatientAccessGrant ถ้ามีอยู่จริงใน Firestore ไม่ได้ถูกลบโดยเอกสารนี้ —
-> การจัดการข้อมูลค้าง/index/rules เป็นเรื่องของ implementation)
+> (หมายเหตุ: ข้อมูลเดิมของ PatientAccessGrant ถ้ามีค้างอยู่ในที่เก็บข้อมูลเดิม (ในอดีตคือ Firestore — เลิกใช้แล้ว 2026-12-14) ไม่ได้ถูกลบโดยเอกสารนี้ —
+> การจัดการข้อมูลค้างเป็นเรื่องของ implementation)
 >
 > **อัปเดตเมื่อ 2026-12-13 (หน้าผู้ป่วยใช้ชุดเกณฑ์ ncd_* ชุดเดียว ประเมินระดับผู้ป่วย — ไม่มี FR/NFR ใหม่)**:
 > ตาม [[../architecture]] / [[../feature-list]] / [[../user-journey]] ที่ sync แล้ว และคำตอบของผู้ใช้ผ่าน
@@ -119,9 +120,13 @@
 
 | กลุ่ม | เจ้าของข้อมูลจริง | Entity ในกลุ่มนี้ |
 |---|---|---|
-| A. ข้อมูลที่ระบบนี้เป็นเจ้าของ (Application Data Store — Cloud Firestore, [[technology-stack]] § 2.4, โครงสร้าง collection จริงดู [[detailed-design/firestore-data-model|firestore-data-model.md]]) | ระบบนี้ | User, LoginSession, ~~PatientAccessGrant~~ (ถอดถาวร 2026-12-10), ClinicalCriteria (ไม่ใช้ในหน้าผู้ป่วยตั้งแต่ 2026-12-13), **NcdCriteriaSet (เพิ่ม 2026-12-13)**, NCDGroup, AuditLogEntry |
+| A. ข้อมูลที่ระบบนี้เป็นเจ้าของ (Application Data Store — MySQL `trackncd` บน localhost, [[technology-stack]] § 2.4; โครงสร้างตารางจริงดู `backend/sql/app-data-schema.sql`; *ประวัติ: เดิม Cloud Firestore ดู [[detailed-design/firestore-data-model|firestore-data-model.md]] — เลิกใช้แล้ว 2026-12-14*) | ระบบนี้ | User, LoginSession, ~~PatientAccessGrant~~ (ถอดถาวร 2026-12-10), ClinicalCriteria (ไม่ใช้ในหน้าผู้ป่วยตั้งแต่ 2026-12-13), **NcdCriteriaSet (เพิ่ม 2026-12-13)**, NCDGroup, AuditLogEntry, **RefreshToken, OAuthState, AppSetting (เพิ่ม 2026-12-14 รอบที่ 2)** |
 | B. ข้อมูลอ้างอิงจากภายนอก (HOSXP, read-only ผ่าน driver `mysql2`, [[technology-stack]] § 2.5) | HOSXP (ระบบเดิมของโรงพยาบาล — ระบบนี้**ไม่มีสิทธิ์เขียน/แก้ไข**) | Patient, Visit, LabResult, **MedicationDispense, Appointment, ScreeningResult (เพิ่ม 2026-12-14)** |
 | C. ผลลัพธ์คำนวณชั่วคราว (ไม่ persist ถาวรโดยไม่จำเป็น) | คำนวณสดโดย Risk Analysis Engine | RiskAssessmentResult (ระดับผู้ป่วย ไม่ผูกกับ Visit — ปรับเมื่อ 2026-12-13) |
+
+> **ปรับเมื่อ 2026-12-14 (รอบแรก — ประวัติ; ถูกแทนที่โดยรอบที่ 2 ด้านล่าง):** กลุ่ม A เก็บที่ **MySQL `trackncd` (localhost)** ยกเว้น entity **User** ที่ในรอบนั้นยังอยู่ใน Cloud Firestore (collection `users`, คู่กับ Firebase Authentication) — Entity ที่ย้ายแล้ว: LoginSession → ตาราง `login_sessions`, AuditLogEntry → `audit_log_entries` (append-only, ระดับแอปทำแค่ INSERT), NCDGroup → `ncd_groups`, ตัวนับล็อกอิน HOSXP ผิด → `hosxp_login_attempts`; ClinicalCriteria และ NcdCriteriaSet (+ตารางลูก `ncd_*`) อยู่ใน MySQL อยู่แล้ว สคริปต์สร้างตาราง `backend/sql/app-data-schema.sql` (`npm run setup:app-data`) และคัดลอกข้อมูลเดิม `npm run migrate:app-data-from-firestore` — logical model (attribute/ความสัมพันธ์/business rule) ไม่เปลี่ยน มีผลเฉพาะรูปแบบการจัดเก็บ; รายละเอียด collection ใน [[detailed-design/firestore-data-model]] ของ entity ที่ย้ายแล้วเป็นประวัติ
+
+> **ปรับเมื่อ 2026-12-14 (รอบที่ 2 — เป็นสถานะปัจจุบัน):** ผู้ใช้ตัดสินใจเลิกใช้ Firebase Authentication และ Cloud Firestore ทั้งหมด — entity **User** ย้ายเข้า MySQL แล้วเช่นกัน (ตาราง `users` — รหัสผ่านเก็บเป็น `password_hash` แบบ scrypt ที่ไม่อยู่ในโมเดล logical และไม่ส่งออกทาง API) พร้อมเพิ่ม entity สนับสนุน 3 ตัวในโมเดล logical: [[#2.8 RefreshToken (โทเคนต่ออายุ session)|RefreshToken]] (ตาราง `refresh_tokens`), [[#2.9 OAuthState (state ของ OAuth กัน CSRF)|OAuthState]] (`oauth_states`), [[#2.10 AppSetting (ตั้งค่าระบบ)|AppSetting]] (`app_settings`) — **ไม่มีข้อมูลของระบบเหลือใน Firestore** (`backend/sql/app-data-schema.sql`) กลุ่ม A ทั้งหมดจึงเก็บใน MySQL `trackncd` ที่เดียว
 
 Entity ในกลุ่ม B **ไม่ใช่ entity ที่ระบบนี้ออกแบบ schema เอง** — เป็นรูปร่างข้อมูลเชิง logical
 เท่าที่ระบบนี้จำเป็นต้อง**อ่าน**จาก HOSXP เพื่อใช้งาน (ตาม NFR-01 ห้ามเขียน/แก้ไข/ลบกลับเข้า HOSXP
@@ -130,9 +135,9 @@ Entity ในกลุ่ม B **ไม่ใช่ entity ที่ระบบ
 
 ## 2. Entity ที่ระบบนี้เป็นเจ้าของ (Application Data Store)
 
-> โครงสร้าง collection/document จริงของ Cloud Firestore สำหรับ entity ในหัวข้อนี้ทั้งหมด (composite
-> index, denormalization strategy, document ID) ดูที่
-> [[detailed-design/firestore-data-model|detailed-design/firestore-data-model.md]]
+> โครงสร้างตารางจริงใน MySQL `trackncd` ของ entity ในหัวข้อนี้ทั้งหมดดูที่ `backend/sql/app-data-schema.sql`
+> (*แก้ 2026-12-14 รอบที่ 2; ประวัติ: โครงสร้าง collection/document เดิมของ Cloud Firestore ดู
+> [[detailed-design/firestore-data-model|detailed-design/firestore-data-model.md]] — เลิกใช้แล้ว*)
 
 ### 2.1 User (ผู้ใช้ระบบ)
 
@@ -155,7 +160,7 @@ email/password ยังคงเป็น entity User เดียวกัน 
 | Provider ID ที่ผูกบัญชี | ข้อความ | ไม่ใช่ (nullable) | มีเฉพาะบัญชีที่เคยยืนยันตัวตนผ่าน Provider ID สำเร็จแล้วเท่านั้น ([[../../01-requirements/backlog|FR-11]]) — ถ้าเป็นค่าว่างหมายถึงบัญชีนี้ยังไม่เคยผูก Provider ID (กรณี "ไม่พบ Provider ID" ตาม [[../user-journey#Journey 3: ผู้ใช้เข้าสู่ระบบก่อนใช้งาน (Provider ID กระทรวงสาธารณสุข หรือ HOSXP)|Journey 3]] node G2) |
 | ชื่อผู้ใช้ HOSXP ที่อ้างอิง | ข้อความ | ไม่ใช่ (nullable) | อ้างอิง username ของ HOSXP เท่านั้น **ห้ามเก็บ password ของ HOSXP ไว้ในระบบนี้เด็ดขาด** (สอดคล้อง [[../../01-requirements/backlog|NFR-06]] เจตนารมณ์เดียวกัน แม้ NFR-06 จะระบุเจาะจงถึงฝั่ง Provider ID) |
 | email | ข้อความ | ไม่ใช่ (nullable) | *เพิ่มเมื่อ 2026-09-11* — มีเฉพาะบัญชีที่สมัครผ่านช่องทาง email/password ([[../../01-requirements/backlog|FR-16, FR-17]]) เท่านั้น เป็นค่าที่ต้องไม่ซ้ำกันระหว่างบัญชีประเภทนี้ทุกบัญชี (natural key ที่ [[api-spec#OP-16 เข้าสู่ระบบด้วย Email/Password|OP-16]] ใช้ค้นหาบัญชี) |
-| รหัสผ่านที่ผ่านการ hash แล้ว (credential hash) | ข้อความ (**sensitive** — ค่าที่ hash แล้วเท่านั้น) | ไม่ใช่ (nullable) | *เพิ่มเมื่อ 2026-09-11* — มีเฉพาะบัญชี email/password เท่านั้น **ห้ามเก็บ password แบบ plaintext เด็ดขาด** ยืนยันแล้วว่าเก็บเป็นอีก attribute ของ User เดิม (ไม่แยก Credential Store ต่างหาก) แต่เป็นข้อมูลที่ต้องคุมสิทธิ์เข้าถึงพิเศษกว่า attribute อื่นของ entity นี้ ([[../architecture#ประเด็นสถาปัตยกรรมที่ตัดสินใจแล้วสำหรับฟีเจอร์ 8 (self-registration email/password) — อัปเดตเมื่อ 2026-09-11|architecture.md]]) |
+| รหัสผ่านที่ผ่านการ hash แล้ว (credential hash) | ข้อความ (**sensitive** — ค่าที่ hash แล้วเท่านั้น) | ไม่ใช่ (nullable) | *เพิ่มเมื่อ 2026-09-11* — มีเฉพาะบัญชี email/password เท่านั้น **ห้ามเก็บ password แบบ plaintext เด็ดขาด** ยืนยันแล้วว่าเก็บเป็นอีก attribute ของ User เดิม (ไม่แยก Credential Store ต่างหาก) แต่เป็นข้อมูลที่ต้องคุมสิทธิ์เข้าถึงพิเศษกว่า attribute อื่นของ entity นี้ ([[../architecture#ประเด็นสถาปัตยกรรมที่ตัดสินใจแล้วสำหรับฟีเจอร์ 8 (self-registration email/password) — อัปเดตเมื่อ 2026-09-11|architecture.md]]) — *แก้ 2026-12-14 รอบที่ 2*: ค่านี้คือ hash แบบ scrypt (พร้อม salt) ที่ backend ตรวจรหัสผ่านเอง (เลิกพึ่ง Firebase Authentication) เป็น**ข้อมูลภายในของการจัดเก็บ (ตาราง `users` คอลัมน์ `password_hash`) ที่ไม่ส่งออกทาง operation ใดเลย** — ไม่ปรากฏใน input/output ของ [[api-spec]] ใดๆ และถือเป็นรายละเอียดการจัดเก็บมากกว่า attribute ที่ operation ใช้งาน |
 | สถานะการอนุมัติบัญชี | ข้อความคงที่ (enum: pending-approval / อนุมัติแล้ว / ถูกปฏิเสธ) | ไม่ใช่ (nullable) | *เพิ่มเมื่อ 2026-09-11 (ฟีเจอร์ 8)* — มีเฉพาะบัญชี email/password เท่านั้น (บัญชี Provider ID/HOSXP ไม่ต้องผ่านขั้นตอนอนุมัตินี้ เป็นค่าว่างเสมอ) แยกต่างหากจาก "สถานะบัญชี" ด้านล่างโดยเจตนา (ยืนยันแล้วผ่าน `AskUserQuestion`) เพื่อไม่ให้ปนกับสถานะ ใช้งานได้/ระงับใช้งาน ที่ใช้กับทุกบัญชี ค่าเริ่มต้นเมื่อสร้างผ่าน [[api-spec#OP-15 สมัครสมาชิกด้วย Email/Password|OP-15]] คือ "pending-approval" เสมอ ([[../../01-requirements/backlog|FR-18]]) เปลี่ยนเป็น "อนุมัติแล้ว"/"ถูกปฏิเสธ" ได้ทาง [[api-spec#OP-18 พิจารณาบัญชีที่สมัครใหม่|OP-18]] เท่านั้น |
 | เหตุผลการปฏิเสธ | ข้อความ | ไม่ใช่ (nullable) | *เพิ่มเมื่อ 2026-09-11* — **จำเป็นต้องมีค่าเสมอเมื่อ "สถานะการอนุมัติบัญชี" = "ถูกปฏิเสธ"** (ยืนยันแล้วผ่าน `AskUserQuestion`) เป็น null ในทุกกรณีอื่น บันทึกผ่าน [[api-spec#OP-18 พิจารณาบัญชีที่สมัครใหม่|OP-18]] |
 | ผู้พิจารณา | อ้างอิงถึง Entity อื่น (User, ในฐานะ "ผู้ดูแลระบบ") | ไม่ใช่ (nullable) | *เพิ่มเมื่อ 2026-09-11* — มีค่าเฉพาะเมื่อ "สถานะการอนุมัติบัญชี" ถูกเปลี่ยนเป็น "อนุมัติแล้ว" หรือ "ถูกปฏิเสธ" แล้วเท่านั้น (บันทึกเมื่อเรียก [[api-spec#OP-18 พิจารณาบัญชีที่สมัครใหม่|OP-18]]) |
@@ -183,12 +188,11 @@ email/password ยังคงเป็น entity User เดียวกัน 
 
 **ความสัมพันธ์**: User 1 — N LoginSession (ผู้ใช้หนึ่งคนมีได้หลายเซสชันตามช่วงเวลา)
 
-หมายเหตุ (อัปเดตเมื่อ 2026-09-08): กลไก token/อายุ session/การจัดเก็บ session ตัดสินใจแล้วว่าใช้
-**Firebase Authentication** เป็นผู้ออก/จัดการ session token ให้อัตโนมัติ ([[technology-stack]] § 2.7)
-— ยังคงต้องเขียน custom provider เพิ่มเติมสำหรับเส้นทาง Provider ID กระทรวงสาธารณสุขและ HOSXP เพราะ
-ทั้งสองไม่ใช่ built-in provider ของ Firebase Authentication entity นี้จึงยังคงระบุเฉพาะ "แนวคิด"
-เชิง logical (attribute ที่ต้องมี) โดยไม่ลงรายละเอียดโครงสร้าง token จริงของ Firebase ซึ่งเป็นงานของ
-ชั้น `detailed-design/` ต่อไป
+หมายเหตุ (แก้ไขเมื่อ 2026-12-14 รอบที่ 2): backend **ออกและตรวจ session token เอง** — access token เป็น JWT (HS256) อายุ 1 ชั่วโมง
+ที่ตรวจจากลายเซ็น/อายุ (ไม่ถูกเก็บเป็น entity) และใช้ [[#2.8 RefreshToken (โทเคนต่ออายุ session)|RefreshToken]] ต่ออายุ ([[technology-stack]] § 2.7)
+LoginSession เป็นบันทึกว่า "ผู้ใช้เข้าสู่ระบบสำเร็จเมื่อใดด้วยวิธีใด" (ตาราง `login_sessions`) ไม่ใช่ตัว token —
+*ประวัติ (2026-09-08, เลิกใช้แล้ว)*: เดิมตัดสินใจใช้ Firebase Authentication เป็นผู้ออก/จัดการ session token พร้อม custom provider สำหรับ
+Provider ID และ HOSXP
 
 ### 2.3 PatientAccessGrant (สิทธิ์การเข้าถึงข้อมูลผู้ป่วย)
 
@@ -370,6 +374,57 @@ nullable)
 "บทบาทผู้ใช้" ของผู้เรียก ([[#2.1 User (ผู้ใช้ระบบ)|§ 2.1]]) **ไม่ใช่ attribute ของ NcdCriteriaSet** และไม่ persist
 **กฎเลือกชุดเมื่อมีหลายชุด certified**: ใช้ชุดที่ "เวลาที่รับรอง" ล่าสุดเสมอ (ดู [[#6. Business Rules ที่กระทบโครงสร้างข้อมูล|§ 6]])
 
+### 2.8 RefreshToken (โทเคนต่ออายุ session)
+
+*เพิ่มเมื่อ 2026-12-14 รอบที่ 2* (เลิกใช้ Firebase Authentication — backend ออก/ตรวจโทเคนเอง) — entity สนับสนุนของ
+[[api-spec#OP-19 ต่ออายุ session|OP-19]] และเป็นผลพลอยได้ของ [[api-spec#OP-02 ยืนยันผลการเข้าสู่ระบบด้วย Provider ID|OP-02]]/
+[[api-spec#OP-03 เข้าสู่ระบบด้วยบัญชี HOSXP|OP-03]]/[[api-spec#OP-16 เข้าสู่ระบบด้วย Email/Password|OP-16]]
+(ไม่มี FR/NFR รองรับโดยตรง — เป็นกลไกเชิงเทคนิคระดับ session ตาม [[../architecture]] § Journey 6) ตาราง `refresh_tokens`
+
+| Attribute | ชนิดข้อมูล | จำเป็นต้องมีค่า | คำอธิบาย |
+|---|---|---|---|
+| ค่า hash ของโทเคนต่ออายุ | ข้อความ (identifier, **sensitive**) | ใช่ | เก็บ**เฉพาะค่า hash** ของโทเคน ไม่เก็บค่าโทเคนจริง (ค่าจริงอยู่กับ Client เท่านั้น); ค่าไม่ซ้ำกัน ใช้ค้นหาเมื่อแลกโทเคน |
+| ผู้ใช้ | อ้างอิงถึง Entity อื่น (User) | ใช่ | เจ้าของโทเคน |
+| เวลาที่หมดอายุ | วันที่-เวลา | ใช่ | = เวลาที่ออก + 30 วัน |
+| เวลาที่ออก | วันที่-เวลา | ใช่ | |
+
+**ความสัมพันธ์**: User 1 — N RefreshToken (ผู้ใช้หนึ่งคนมีได้หลายโทเคนที่ยังไม่หมดอายุพร้อมกัน เช่น หลายอุปกรณ์)
+
+**กฎ**: **ใช้ได้ครั้งเดียวแล้วหมุน** — เมื่อแลกสำเร็จ รายการเดิมต้องใช้ไม่ได้อีก (ถูกลบ/ทำให้ใช้ไม่ได้) แล้วออกรายการใหม่แทนเสมอ; โทเคนที่หมดอายุ
+หรือถูกใช้ไปแล้วแลกไม่ได้ → ผู้ใช้ต้อง login ใหม่; ไม่มี operation ใดส่งค่า hash นี้ออกทางผลลัพธ์
+
+### 2.9 OAuthState (state ของ OAuth กัน CSRF)
+
+*เพิ่มเมื่อ 2026-12-14 รอบที่ 2* (ย้ายจาก Firestore `oauthStates`) — สนับสนุน
+[[api-spec#OP-01 เริ่มกระบวนการเข้าสู่ระบบด้วย Provider ID|OP-01]] (สร้าง) และ
+[[api-spec#OP-02 ยืนยันผลการเข้าสู่ระบบด้วย Provider ID|OP-02]] (ตรวจและใช้) ตาม [[../../01-requirements/backlog|NFR-06]] (ช่องทางปลอดภัย)
+— ตาราง `oauth_states`
+
+| Attribute | ชนิดข้อมูล | จำเป็นต้องมีค่า | คำอธิบาย |
+|---|---|---|---|
+| state | ข้อความ (identifier) | ใช่ | ค่าสุ่มที่สร้างตอนเริ่ม login ด้วย Provider ID ใช้เทียบกับ state ที่ Health ID ส่งกลับมาเพื่อกัน CSRF |
+| เวลาที่สร้าง | วันที่-เวลา | ใช่ | ใช้ตัดสินว่าหมดอายุ |
+
+**ความสัมพันธ์**: ไม่มีความสัมพันธ์กับ entity อื่น (เป็นข้อมูลชั่วคราวก่อนรู้ตัวผู้ใช้)
+
+**กฎ**: **ใช้ได้ครั้งเดียว** (ใช้แล้วต้องใช้ไม่ได้อีก) และ**อายุ 10 นาที**นับจาก "เวลาที่สร้าง" — เกินอายุหรือไม่พบ → OP-02 ปฏิเสธเป็น
+"ยืนยันตัวตนไม่สำเร็จ"; ไม่ใช่ข้อมูลผู้ป่วย ไม่เกี่ยวข้อง NFR-05
+
+### 2.10 AppSetting (ตั้งค่าระบบ)
+
+*เพิ่มเมื่อ 2026-12-14 รอบที่ 2* (ย้ายจาก Firestore เอกสาร `settings/app`) — เก็บค่าตั้งค่าระบบที่ผู้ดูแลระบบปรับจากหน้าเว็บ (เปิด/ปิด Provider ID,
+สภาพแวดล้อม, base URL, redirect URI, client id/secret ของ Health ID/Provider ID) ตามที่ระบุไว้ใน "ตั้งค่าระบบ (เฉพาะ admin)" ของ
+[[api-spec#OP-02 ยืนยันผลการเข้าสู่ระบบด้วย Provider ID|api-spec § OP-01/OP-02]] — ตาราง `app_settings`
+
+| Attribute | ชนิดข้อมูล | จำเป็นต้องมีค่า | คำอธิบาย |
+|---|---|---|---|
+| ชื่อการตั้งค่า (key) | ข้อความ (identifier) | ใช่ | เช่น `pid_enabled`, `pid_env`, `base_url`, `pid_redirect_uri`, `hid_client_id`, `hid_client_secret`, `pid_client_id`, `pid_secret_key`; ไม่ซ้ำกัน |
+| ค่าการตั้งค่า (value) | ข้อความ (**ค่าลับถูกเข้ารหัสระดับแอปก่อนเก็บ**) | ใช่ | ค่าลับ (secret) เข้ารหัส AES-256-GCM ที่ระดับแอปก่อนเก็บ และ**ไม่ส่งกลับ**ทาง operation ใดเลย (ส่งเพียงสัญญาณ "ตั้งค่าแล้วหรือยัง") |
+
+**ความสัมพันธ์**: ไม่มี (ตาราง key/value แบบแบนที่ไม่เชื่อมกับ entity อื่น)
+
+**กฎ**: อ่าน/แก้ไขได้เฉพาะผู้ดูแลระบบ (บังคับที่ฝั่งเซิร์ฟเวอร์) และเฉพาะผ่านหน้าตั้งค่าระบบ; ค่าที่บันทึกมีผลทันที; ไม่ใช่ข้อมูลผู้ป่วย ไม่เกี่ยวข้อง NFR-05
+
 ## 3. Entity อ้างอิงจาก HOSXP (ภายนอก, read-only)
 
 Entity ในหมวดนี้ระบบนี้**อ่านได้อย่างเดียว** ([[../../01-requirements/backlog|NFR-01]]) ไม่มี
@@ -386,7 +441,7 @@ operation ใดใน [[api-spec]] ที่สร้าง/แก้ไข/ล
 | HN | ข้อความ | ใช่ | Hospital Number — ค่าเฉพาะตัวของผู้ป่วยในฐานข้อมูล HOSXP ใช้เป็นจุดเริ่มต้นของทุก flow ([[../../01-requirements/backlog|FR-01]]) |
 | ชื่อ-สกุล | ข้อความ | ใช่ | แสดงตาม [[../../01-requirements/backlog|FR-10]] |
 | อายุ | ตัวเลข | ใช่ | แสดงตาม FR-10 |
-| กลุ่มโรค NCDs ที่วินิจฉัย | อ้างอิงถึง Entity อื่น (NCDGroup, หลายรายการได้) | ไม่ใช่ (อาจไม่มีเลยถ้าผู้ป่วยไม่ได้อยู่ในกลุ่ม NCDs ทั้ง 6 กลุ่ม) | ได้จากการจับคู่รหัสวินิจฉัย (ICD-10) ของผู้ป่วยใน HOSXP กับช่วงรหัสใน NCDGroup — *เพิ่มคำอธิบายเมื่อ 2026-12-14 (ตรวจเทียบ [[../../01-requirements/01-spec/20261214-01-care-gap-display-patient-detail\|FR-22 (ก)]])*: กลุ่ม "โรคเบาหวาน" (E10-E14) แยกเบาหวานได้ตรงกับ FR-22 (ก); กลุ่ม "โรคความดันโลหิตสูง" ตามช่วงรหัสใน [[#2.4 NCDGroup (กลุ่มโรค NCDs)\|NCDGroup]] คือ I10-I15 (ขยายจาก I10-I14 เมื่อ 2026-12-14) ตรงกับ FR-22 (ก) ที่นิยามประชากรเป็น I10-I15 — **เดิมต่างกันที่ I15** (ผู้ป่วยที่มีเฉพาะรหัส I15 จะไม่อยู่ในกลุ่มความดันโลหิตสูงของ attribute นี้) — **ตัดสินแล้วเมื่อ 2026-12-14 (รอบที่ 2)**: care gap ([[api-spec#OP-22 ดูผล care gap ของผู้ป่วย\|OP-22]]) **อ่านรหัสวินิจฉัยดิบ E10–E14 / I10–I15 ของผู้ป่วยจาก HOSXP โดยตรง ไม่ผ่าน attribute นี้/NCDGroup**; NCDGroup ขยายเป็น I10-I15 แล้วเมื่อ 2026-12-14 จึงสอดคล้องกับการประเมินความเสี่ยง ดู [[#7. ประเด็นรอตัดสินใจ\|§ 7]] |
+| กลุ่มโรค NCDs ที่วินิจฉัย | อ้างอิงถึง Entity อื่น (NCDGroup, หลายรายการได้) | ไม่ใช่ (อาจไม่มีเลยถ้าผู้ป่วยไม่ได้อยู่ในกลุ่ม NCDs ทั้ง 6 กลุ่ม) | ได้จากการจับคู่รหัสวินิจฉัย (ICD-10) ของผู้ป่วยใน HOSXP กับช่วงรหัสใน NCDGroup — *เพิ่มคำอธิบายเมื่อ 2026-12-14 (ตรวจเทียบ [[../../01-requirements/01-spec/20261214-01-care-gap-display-patient-detail\|FR-22 (ก)]])*: กลุ่ม "โรคเบาหวาน" (E10-E14) แยกเบาหวานได้ตรงกับ FR-22 (ก); กลุ่ม "โรคความดันโลหิตสูง" ตามช่วงรหัสใน [[#2.4 NCDGroup (กลุ่มโรค NCDs)\|NCDGroup]] คือ I10-I15 (ขยายจาก I10-I14 เมื่อ 2026-12-14) ตรงกับ FR-22 (ก) ที่นิยามประชากรเป็น I10-I15 — **เดิมต่างกันที่ I15** (ผู้ป่วยที่มีเฉพาะรหัส I15 จะไม่อยู่ในกลุ่มความดันโลหิตสูงของ attribute นี้) — **ตัดสินแล้วเมื่อ 2026-12-14 (รอบที่ 2)**: care gap ([[api-spec#OP-22 ดูผล care gap ของผู้ป่วย\|OP-22]]) **อ่านรหัสวินิจฉัยดิบ E10–E14 / I10–I15 ของผู้ป่วยจาก HOSXP โดยตรง ไม่ผ่าน attribute นี้/NCDGroup**; NCDGroup ขยายเป็น I10-I15 แล้วเมื่อ 2026-12-14 (ในโค้ดจริง NCDGroup ถูกใช้เฉพาะเส้นทางตรวจเกณฑ์รายครั้งแบบเก่า ไม่ใช่ OP-07 — ตรวจ 2026-12-14) ดู [[#7. ประเด็นรอตัดสินใจ\|§ 7]] |
 
 ### 3.2 Visit (การเข้ารับบริการ)
 
@@ -504,6 +559,10 @@ Patient 1 — N RiskAssessmentResult (เชิง logical ผ่าน HN, ไ�
 
 ## 5. ER Diagram
 
+*แก้ไขเมื่อ 2026-12-14 รอบที่ 2*: เพิ่ม REFRESH_TOKEN (+เส้น USER→REFRESH_TOKEN), OAUTH_STATE และ APP_SETTING (สอง entity หลังไม่มีเส้นความสัมพันธ์
+กับ entity อื่น — เป็นข้อมูลสนับสนุน session/ตั้งค่าระบบ); ไม่เปลี่ยนความสัมพันธ์ของ entity เดิม (LOGIN_SESSION ยังเชื่อมกับ USER เหมือนเดิม);
+attribute "รหัสผ่านHash" ของ USER ในแผนภาพเป็นข้อมูลภายในของการจัดเก็บ ไม่ส่งออกทาง operation ใด
+
 *แก้ไขเมื่อ 2026-12-13*: เพิ่ม NCD_CRITERIA_SET (+เส้น USER→NCD_CRITERIA_SET ผู้รับรอง), ปรับ
 RISK_ASSESSMENT_RESULT เป็นผลระดับผู้ป่วย (เชื่อมกับ NCD_CRITERIA_SET และ PATIENT ผ่าน HN) และ**ตัดเส้น
 VISIT→RISK_ASSESSMENT_RESULT กับ CLINICAL_CRITERIA→RISK_ASSESSMENT_RESULT ออก** (CLINICAL_CRITERIA ยังอยู่ใน
@@ -519,6 +578,7 @@ erDiagram
     USER ||--o{ CLINICAL_CRITERIA : "รับรองเกณฑ์ (nullable)"
     USER ||--o{ AUDIT_LOG_ENTRY : "เป็นผู้เข้าถึง/พยายามเข้าถึง"
     USER ||--o{ USER : "พิจารณาบัญชีสมัครใหม่ (ผู้พิจารณา, nullable, เพิ่มเมื่อ 2026-09-11)"
+    USER ||--o{ REFRESH_TOKEN : "ถือโทเคนต่ออายุ session (เพิ่มเมื่อ 2026-12-14 รอบที่ 2)"
 
     NCD_GROUP ||--o{ CLINICAL_CRITERIA : "มีเกณฑ์"
     NCD_GROUP }o--o{ PATIENT : "ผู้ป่วยถูกวินิจฉัยอยู่ในกลุ่ม (0..N)"
@@ -557,6 +617,20 @@ erDiagram
         string วิธีที่ใช้เข้าสู่ระบบ
         datetime เวลาเข้าสู่ระบบสำเร็จ
         string สถานะ
+    }
+    REFRESH_TOKEN {
+        string ค่าhashของโทเคนต่ออายุ PK "sensitive, เก็บเฉพาะ hash, ใช้ครั้งเดียวแล้วหมุน, เพิ่มเมื่อ 2026-12-14 รอบที่ 2"
+        string ผู้ใช้ FK
+        datetime เวลาที่หมดอายุ "ออก + 30 วัน"
+        datetime เวลาที่ออก
+    }
+    OAUTH_STATE {
+        string state PK "ใช้ครั้งเดียว อายุ 10 นาที, ไม่มีความสัมพันธ์กับ entity อื่น, เพิ่มเมื่อ 2026-12-14 รอบที่ 2"
+        datetime เวลาที่สร้าง
+    }
+    APP_SETTING {
+        string ชื่อการตั้งค่า PK "key, เพิ่มเมื่อ 2026-12-14 รอบที่ 2, ไม่มีความสัมพันธ์กับ entity อื่น"
+        string ค่าการตั้งค่า "ค่าลับเข้ารหัสระดับแอป ไม่ส่งออก"
     }
     NCD_GROUP {
         string รหัสกลุ่มโรค PK
@@ -748,6 +822,14 @@ RISK_ASSESSMENT_RESULT ตัดสถานะ "ไม่มีชุดเก�
   แล้ว counter ต้อง reset) และปลอดภัยที่สุดต่อการโจมตีแบบ "รอพ้นเวลาล็อกแล้วลองใหม่เรื่อยๆ" เพราะ
   ผู้โจมตีไม่มีทางได้โควตาลองใหม่แบบเต็มจำนวนฟรีโดยไม่เดา password ถูกสักครั้ง — ไม่ใช่ประเด็นรอ
   ตัดสินใจอีกต่อไป (ดู [[#7. ประเด็นรอตัดสินใจ|§ 7]] ที่ปิดหัวข้อนี้แล้ว)
+- **RefreshToken: เก็บเฉพาะ hash, ใช้ครั้งเดียวแล้วหมุน, อายุ 30 วัน** (*เพิ่มเมื่อ 2026-12-14 รอบที่ 2*): ห้ามเก็บค่าโทเคนจริง; เมื่อแลกสำเร็จต้องทำให้
+  รายการเดิมใช้ไม่ได้และออกรายการใหม่เสมอ; หมดอายุ/ถูกใช้แล้ว → แลกไม่ได้ ต้อง login ใหม่ ([[api-spec#OP-19 ต่ออายุ session|OP-19]]); ข้อมูลทุกส่วนของ
+  entity นี้ไม่ถูกส่งออกทาง operation ใด
+- **OAuthState: ใช้ครั้งเดียว อายุ 10 นาที** (*เพิ่มเมื่อ 2026-12-14 รอบที่ 2*): สร้างที่ [[api-spec#OP-01 เริ่มกระบวนการเข้าสู่ระบบด้วย Provider ID|OP-01]]
+  ตรวจและใช้ที่ [[api-spec#OP-02 ยืนยันผลการเข้าสู่ระบบด้วย Provider ID|OP-02]] เท่านั้น
+- **AppSetting: ค่าลับต้องเข้ารหัสระดับแอปก่อนเก็บและไม่ส่งออก** (*เพิ่มเมื่อ 2026-12-14 รอบที่ 2*): แก้ไขได้เฉพาะผู้ดูแลระบบ บังคับที่ฝั่งเซิร์ฟเวอร์
+- **รหัสผ่านของ User เก็บเป็น hash แบบ scrypt เท่านั้น และไม่ส่งออกทาง operation ใด** (*แก้ 2026-12-14 รอบที่ 2; เดิมพึ่ง Firebase Authentication*):
+  ห้ามเก็บ plaintext ([[#2.1 User (ผู้ใช้ระบบ)|§ 2.1]])
 
 ## 7. ประเด็นรอตัดสินใจ
 
@@ -756,8 +838,8 @@ RISK_ASSESSMENT_RESULT ตัดสถานะ "ไม่มีชุดเก�
 
 | รายการเดิม | คำตอบที่ได้ |
 |---|---|
-| Database engine / รูปแบบการจัดเก็บของ Application Data Store และวิธีเชื่อมต่อ/ไดรเวอร์เชื่อมต่อฐานข้อมูล HOSXP แบบ read-only | **Cloud Firestore** (NoSQL document store, managed) สำหรับ Application Data Store + driver **`mysql2`** (รองรับทั้ง MySQL/MariaDB) สำหรับเชื่อมต่อ HOSXP ([[technology-stack]] § 2.4, § 2.5) |
-| กลไก session/token ของ LoginSession (รูปแบบ session, อายุ session, การจัดเก็บ) | **Firebase Authentication** + custom provider สำหรับ Provider ID/HOSXP ที่ไม่ใช่ built-in provider ([[technology-stack]] § 2.7) |
+| Database engine / รูปแบบการจัดเก็บของ Application Data Store และวิธีเชื่อมต่อ/ไดรเวอร์เชื่อมต่อฐานข้อมูล HOSXP แบบ read-only | *(แก้ 2026-12-14 รอบที่ 2)* **MySQL `trackncd` (localhost)** สำหรับ Application Data Store ทุก entity รวม User + driver **`mysql2`** สำหรับเชื่อมต่อ HOSXP แบบ read-only ([[technology-stack]] § 2.4, § 2.5) — *ประวัติ ณ 2026-09-07: Cloud Firestore (NoSQL document store, managed) — เลิกใช้แล้ว; ช่วง 2026-12-14 รอบแรกย้ายเป็น MySQL ยกเว้น User ที่ยังอยู่ Firestore ก่อนย้ายครบในรอบที่ 2* |
+| กลไก session/token ของ LoginSession (รูปแบบ session, อายุ session, การจัดเก็บ) | *(แก้ 2026-12-14 รอบที่ 2)* backend ออกเอง: session token = JWT HS256 อายุ 1 ชั่วโมง (ไม่เก็บ), โทเคนต่ออายุ = opaque เก็บเฉพาะ hash ใน [[#2.8 RefreshToken (โทเคนต่ออายุ session)|RefreshToken]] อายุ 30 วัน ใช้ครั้งเดียวแล้วหมุน, รหัสผ่านเก็บเป็น hash แบบ scrypt, state ของ OAuth ใน [[#2.9 OAuthState (state ของ OAuth กัน CSRF)|OAuthState]]; Provider ID/HOSXP ตรวจกับ Health ID/HOSXP แล้วออก token ชุดเดียวกัน ([[technology-stack]] § 2.7) — *ประวัติ ณ 2026-09-07: Firebase Authentication + custom provider — เลิกใช้แล้ว* |
 
 รายการต่อไปนี้**ยังไม่ตัดสินใจ** และ**ไม่ใช่ประเด็นที่ขึ้นกับ [[technology-stack]]** (ยืนยันแล้วที่
 [[technology-stack]] § 3 — เป็นการตัดสินใจเชิงข้อมูล/requirement ที่ต้องผ่าน `detailed-design`/
@@ -859,8 +941,8 @@ RISK_ASSESSMENT_RESULT ตัดสถานะ "ไม่มีชุดเก�
 - [[nfr-review]] — รายงานตรวจสอบ NFR ที่ตรวจพบช่องว่าง NFR-02 ซึ่งเป็นที่มาของ attribute ผู้มอบสิทธิ์/ผู้เพิกถอนสิทธิ์
 - [[detailed-design/access-control-audit-log]] — บันทึกช่องว่างเดียวกันไว้ก่อนหน้าใน § 3 State Diagram
 - [[technology-stack]] — จุดที่จะกำหนดรายละเอียดเชิงเทคนิคที่ระบุไว้ใน [[#ประเด็นรอตัดสินใจ]]
-- [[detailed-design/firestore-data-model]] — โครงสร้าง collection/document จริงของ Cloud Firestore
-  ที่แปลงมาจาก entity กลุ่ม A ในเอกสารนี้ (composite index, denormalization strategy, document ID)
+- [[detailed-design/firestore-data-model]] — *(ประวัติ — เลิกใช้ Cloud Firestore แล้วเมื่อ 2026-12-14)* โครงสร้าง collection/document เดิมที่แปลงมาจาก
+  entity กลุ่ม A ในเอกสารนี้; โครงสร้างปัจจุบันดู `backend/sql/app-data-schema.sql`
 - `docs/05-log/20260913-log.md` — บันทึกรายละเอียดการปรับปรุงเอกสารนี้ให้ตรงกับ NFR-02 ฉบับผ่อนคลาย
   (ระดับรายบทบาทผู้ใช้แทนระดับรายบุคคลผู้ป่วย) และ FR-20 (สิทธิ์ superuser ของผู้ดูแลระบบ)
 - `docs/05-log/20261213-log.md` — บันทึกการเพิ่ม NcdCriteriaSet และปรับ RiskAssessmentResult เป็นระดับผู้ป่วย

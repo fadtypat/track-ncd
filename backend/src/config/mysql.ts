@@ -5,14 +5,15 @@ import * as mysql from "mysql2/promise";
  * Connection pool ไปยัง MySQL/MariaDB — แยกเป็น 2 pool ตามหน้าที่:
  *
  * 1) `mysqlPool` — ฐานข้อมูลของระบบเอง (ค่าเริ่มต้น localhost, ฐาน trackncd): เก็บตารางที่ระบบนี้เป็นเจ้าของและ
- *    เขียนได้ คือ ClinicalCriteria (`clinical_criteria`) และชุดเกณฑ์ความเสี่ยง `ncd_*`
+ *    เขียนได้ คือ ClinicalCriteria (`clinical_criteria`), ชุดเกณฑ์ความเสี่ยง `ncd_*` และ (ตั้งแต่ 2026-12-14) ข้อมูลของระบบ:
+ *    `audit_log_entries`, `login_sessions`, `hosxp_login_attempts`, `ncd_groups` (backend/sql/app-data-schema.sql)
  *    ค่าอ่านจาก MYSQL_HOST, MYSQL_PORT, MYSQL_USER, MYSQL_PASSWORD, MYSQL_DATABASE
  * 2) `hosxpPool` — ฐานข้อมูล HOSXP (ตาราง patient, opdscreen, vn_stat, lab, oapp, clinic, opduser ฯลฯ): ระบบนี้ **อ่านอย่างเดียว**
  *    ค่าอ่านจาก HOSXP_MYSQL_HOST, HOSXP_MYSQL_PORT, HOSXP_MYSQL_USER, HOSXP_MYSQL_PASSWORD, HOSXP_MYSQL_DATABASE
  *    ถ้าไม่ได้ตั้ง HOSXP_MYSQL_HOST จะใช้ pool เดียวกับ `mysqlPool` (ฐานเดียวเหมือนเดิม) — ตั้งเมื่อต้องการชี้ไปฐาน
  *    HOSXP จริง/ฐานสำรอง โดยให้ user ของ pool นี้มีสิทธิ์ SELECT อย่างเดียว
  *
- * บัญชีผู้ใช้/สิทธิ์/audit log ยังอยู่ที่ Firestore/Firebase Auth ตามเดิม
+ * บัญชีผู้ใช้ (ตาราง `users`) และการเข้าสู่ระบบก็อยู่ในฐานนี้ — ระบบเลิกใช้ Firebase/Firestore แล้ว (2026-12-14)
  *
  * - charset utf8mb4: คอลัมน์ในฐานข้อมูลเป็น tis620 แต่ MySQL แปลงเป็น utf8mb4 ให้ตอนส่งออก
  * - timezone "Z": DATETIME เก็บ/อ่านเป็นเวลา UTC

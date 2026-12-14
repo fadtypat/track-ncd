@@ -1,13 +1,13 @@
 import * as crypto from "crypto";
 import * as fs from "fs";
 import * as path from "path";
-import * as admin from "firebase-admin";
-import { db } from "../config/firebase";
+import type { RowDataPacket } from "mysql2";
+import { mysqlPool } from "../config/mysql";
 
 /**
- * ค่าตั้งค่าระบบที่แก้ได้จากหน้าเว็บ (เฉพาะ admin) — เก็บใน Firestore เอกสารเดียว `settings/app`
+ * ค่าตั้งค่าระบบที่แก้ได้จากหน้าเว็บ (เฉพาะ admin) — เก็บในตาราง MySQL `app_settings` (key/value)
  * ค่าลับ (client_secret/secret_key) เข้ารหัส AES-256-GCM ก่อนเก็บและไม่ส่งกลับไปแสดงที่หน้าจอ
- * ลำดับความสำคัญ: ค่าใน Firestore > ตัวแปรใน .env (เฉพาะบางค่า) > ค่าเริ่มต้น
+ * ลำดับความสำคัญ: ค่าในฐานข้อมูล > ตัวแปรใน .env (เฉพาะบางค่า) > ค่าเริ่มต้น
  *
  * กุญแจเข้ารหัส: ตัวแปร APP_KEY หรือไฟล์ backend/storage/app.key (สร้างให้อัตโนมัติ ห้ามทำหาย/ห้าม commit)
  */
@@ -30,7 +30,6 @@ export const FIELDS = {
 
 export type SettingKey = keyof typeof FIELDS;
 
-const settingsDoc = () => db.collection("settings").doc("app");
 const KEY_FILE = path.join(__dirname, "..", "..", "storage", "app.key");
 
 let keyBuf: Buffer | null = null;
@@ -67,12 +66,12 @@ function decrypt(stored: string): string {
   }
 }
 
-/** ค่าที่ผู้ดูแลตั้งไว้เองใน Firestore (ถอดรหัสแล้ว ไม่รวมค่าเริ่มต้น/.env) */
+/** ค่าที่ผู้ดูแลตั้งไว้เองในฐานข้อมูล (ถอดรหัสแล้ว ไม่รวมค่าเริ่มต้น/.env) */
 export type StoredSettings = Partial<Record<SettingKey, string>>;
 
 export async function loadStored(): Promise<StoredSettings> {
-  const snap = await settingsDoc().get();
-  const data = (snap.data() ?? {}) as Record<string, unknown>;
+  const [rows] = await mysqlPool.query<RowDataPacket[]>("SELECT setting_key, setting_value FROM app_settings");
+  const data: Record<string, unknown> = Object.fromEntries(rows.map((r) => [r.setting_key, r.setting_value]));
   const out: StoredSettings = {};
   for (const key of Object.keys(FIELDS) as SettingKey[]) {
     const raw = data[key];
@@ -97,14 +96,16 @@ export async function getSetting(key: SettingKey): Promise<string> {
 
 /** value = null/"" -> ล้างค่า (ใช้ค่าเริ่มต้นแทน) */
 export async function saveSettings(updates: Partial<Record<SettingKey, string | null>>): Promise<void> {
-  const payload: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(updates) as [SettingKey, string | null][]) {
     if (!(key in FIELDS)) throw new Error(`unknown setting ${key}`);
     if (value === null || value === "") {
-      payload[key] = admin.firestore.FieldValue.delete();
+      await mysqlPool.query("DELETE FROM app_settings WHERE setting_key = ?", [key]);
     } else {
-      payload[key] = (FIELDS[key] as SettingField).secret ? encrypt(value) : value;
+      const stored = (FIELDS[key] as SettingField).secret ? encrypt(value) : value;
+      await mysqlPool.query(
+        "INSERT INTO app_settings (setting_key, setting_value) VALUES (?, ?) ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value)",
+        [key, stored]
+      );
     }
   }
-  await settingsDoc().set(payload, { merge: true });
 }
