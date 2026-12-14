@@ -1,0 +1,68 @@
+# Track NCD — stack สำหรับ Portainer (Stacks → Add stack → Repository หรือ Web editor)
+# ตั้งค่าผ่าน Environment variables ของ stack (ดูรายการใน docker/README.md และ .env.docker.example)
+services:
+  db:
+    image: mariadb:11
+    restart: unless-stopped
+    environment:
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?ตั้ง DB_ROOT_PASSWORD}
+      MARIADB_DATABASE: trackncd
+      MARIADB_USER: ${DB_USER:-trackncd}
+      MARIADB_PASSWORD: ${DB_PASSWORD:?ตั้ง DB_PASSWORD}
+    volumes:
+      - db_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment: &backend-env
+      PORT: "8080"
+      # ฐานของระบบเอง (ใช้ db ใน stack นี้ หรือเปลี่ยนเป็น MySQL ภายนอกก็ได้)
+      MYSQL_HOST: ${MYSQL_HOST:-db}
+      MYSQL_PORT: ${MYSQL_PORT:-3306}
+      MYSQL_USER: ${DB_USER:-trackncd}
+      MYSQL_PASSWORD: ${DB_PASSWORD}
+      MYSQL_DATABASE: trackncd
+      # ฐาน HOSXP (อ่านอย่างเดียว) — เว้นว่างทั้งหมด = ใช้ฐานเดียวกับด้านบน
+      HOSXP_MYSQL_HOST: ${HOSXP_MYSQL_HOST:-}
+      HOSXP_MYSQL_PORT: ${HOSXP_MYSQL_PORT:-3306}
+      HOSXP_MYSQL_USER: ${HOSXP_MYSQL_USER:-}
+      HOSXP_MYSQL_PASSWORD: ${HOSXP_MYSQL_PASSWORD:-}
+      HOSXP_MYSQL_DATABASE: ${HOSXP_MYSQL_DATABASE:-hosxp}
+      # กุญแจลับ — ตั้งเป็นสตริงสุ่มยาว ห้ามทำหาย (เปลี่ยน JWT_SECRET = ทุกคนต้อง login ใหม่ / เปลี่ยน APP_KEY = ต้องกรอกค่าลับใน "ตั้งค่าระบบ" ใหม่)
+      JWT_SECRET: ${JWT_SECRET:?ตั้ง JWT_SECRET}
+      APP_KEY: ${APP_KEY:?ตั้ง APP_KEY}
+      FRONTEND_URL: ${FRONTEND_URL:-http://192.168.10.241:8090}
+      NCD_ALLOW_DRAFT_CRITERIA: ${NCD_ALLOW_DRAFT_CRITERIA:-false}
+
+  # เตรียมฐานข้อมูลครั้งแรก (สร้างตาราง + กลุ่มโรค + ชุดเกณฑ์ ncd_* แบบ draft) — รันจบแล้วหยุดเอง รันซ้ำได้
+  init:
+    build: ./backend
+    restart: "no"
+    depends_on:
+      db:
+        condition: service_healthy
+    environment: *backend-env
+    command: >
+      sh -c "node dist/scripts/setup-app-data.js &&
+             node dist/scripts/seed-ncd-groups.js &&
+             (node dist/scripts/load-ncd-risk-criteria.js || echo 'ข้ามการโหลดชุดเกณฑ์ (อาจมีอยู่แล้ว)')"
+
+  frontend:
+    build: ./frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "${WEB_PORT:-8090}:80"
+
+volumes:
+  db_data:
