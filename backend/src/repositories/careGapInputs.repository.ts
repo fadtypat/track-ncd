@@ -2,7 +2,6 @@ import type { RowDataPacket } from "mysql2";
 import { hosxpPool } from "../config/mysql";
 import { getPatientRiskInputs, UPCR_ITEM_NAME_PATTERN } from "./hosxpPatients.repository";
 import {
-  APPOINTMENT_GRACE_DAYS,
   CareGapInput,
   DrugClass,
   classifyDrug,
@@ -11,7 +10,6 @@ import {
 
 /** รหัสแล็บ Urine Microalbumin (lab_items_code 199, หน่วย mg/L) — ไม่ใช่ UACR (mg/g) ใช้เป็นตัวสำรองเมื่อไม่มี uPCR */
 const URINE_MICROALBUMIN_CODE = "199";
-const DAY = 86400000;
 
 const dateOnly = (v: unknown): string | null => {
   if (v === null || v === undefined) return null;
@@ -23,9 +21,14 @@ const dateOnly = (v: unknown): string | null => {
 /**
  * รวมข้อมูลที่ใช้ประเมิน care gap ของผู้ป่วย 1 คน (อ่านอย่างเดียว) — ใช้ข้อมูลเดิมจาก getPatientRiskInputs
  * (แล็บ/วินิจฉัย/ผลคัดกรอง/วันที่ visit) แล้วเพิ่มส่วนที่ต้องดึงต่างหาก: Urine Microalbumin, ยา, นัดหมาย
+ * @param upcrEquivalentMgPerG ค่าเทียบ uPCR จากชุดเกณฑ์ที่ใช้ (null = ชุดไม่มีค่านี้) ใช้ตัดสินผลรูป "<x" ตอนแปลงหน่วยเท่านั้น
  * @returns null เมื่อไม่พบผู้ป่วย
  */
-export async function getCareGapInputs(hn: string, asOf: string): Promise<CareGapInput | null> {
+export async function getCareGapInputs(
+  hn: string,
+  asOf: string,
+  upcrEquivalentMgPerG: number | null
+): Promise<CareGapInput | null> {
   const base = await getPatientRiskInputs(hn);
   if (!base) return null;
 
@@ -47,7 +50,7 @@ export async function getCareGapInputs(hn: string, asOf: string): Promise<CareGa
   );
   const upcrTests = upcrRows
     .filter((r) => r.lab_order_result !== null && String(r.lab_order_result).trim() !== "")
-    .map((r) => ({ date: dateOnly(r.order_date), mgPerG: upcrToMgPerG(r.lab_order_result, r.lab_items_unit) }))
+    .map((r) => ({ date: dateOnly(r.order_date), mgPerG: upcrToMgPerG(r.lab_order_result, r.lab_items_unit, upcrEquivalentMgPerG) }))
     .filter((t): t is { date: string; mgPerG: number | null } => t.date !== null);
 
   const urineMicroalbuminDates = microRows
@@ -71,14 +74,12 @@ export async function getCareGapInputs(hn: string, asOf: string): Promise<CareGa
   }
 
   const [apptRows] = await hosxpPool.query<RowDataPacket[]>("SELECT nextdate FROM oapp WHERE hn = ?", [hn]);
-  const visitTimes = base.bpReadings.map((b) => Date.parse(`${b.date}T00:00:00Z`));
+  // การมาตามนัด (เทียบวันนัดกับวัน visit ภายใน ± grace) ตัดสินใน assessCareGaps ด้วยค่า grace จากชุดเกณฑ์ ไม่ตัดสินที่นี่
+  const visitDates = base.bpReadings.map((b) => b.date);
   const appointments = apptRows
     .map((r) => dateOnly(r.nextdate))
     .filter((d): d is string => d !== null)
-    .map((date) => {
-      const t = Date.parse(`${date}T00:00:00Z`);
-      return { date, attended: visitTimes.some((v) => Math.abs(v - t) <= APPOINTMENT_GRACE_DAYS * DAY) };
-    });
+    .map((date) => ({ date }));
 
   return {
     hn,
@@ -98,5 +99,6 @@ export async function getCareGapInputs(hn: string, asOf: string): Promise<CareGa
     footScreenDate: dateOnly(base.footScreening?.screenDate),
     lastDispensed,
     appointments,
+    visitDates,
   };
 }

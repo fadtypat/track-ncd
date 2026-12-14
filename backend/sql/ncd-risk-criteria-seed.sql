@@ -263,6 +263,13 @@ INSERT INTO ncd_care_gaps (set_id, code, name_th, missing_condition_th, applies_
   (@set_id, 'SGLT2I',         'SGLT2i',               'eGFR 20–59 หรือ UACR ≥ 30 หรือหัวใจล้มเหลว และไม่ได้รับ SGLT2i', 'diabetes', NULL, NULL, 1),
   (@set_id, 'APPT_ADHERENCE', 'การมาตามนัด',          'ขาด 2 นัดล่าสุดติดกัน (ไม่มาภายใน ±7 วันจากวันนัด)',          'all',      NULL, NULL, 1);
 
+-- ค่านิยามตัวเลขของ care gap ที่ระบบใช้ประเมิน (แพทย์ตรวจและรับรองไปพร้อมชุด — ไม่ฝังในโค้ด)
+-- ยังไม่มีบันทึกการยืนยันค่าเทียบ uPCR ≥ 150 mg/g แทน UACR ≥ 30 จากแพทย์ (upcr_confirmed_* เป็น NULL) ระบบจึงแสดงป้ายเตือน
+INSERT INTO ncd_care_gap_params
+  (set_id, lookback_months, med_window_days, appt_grace_days, statin_age_min, upcr_equivalent_mg_per_g,
+   upcr_confirmed_by, upcr_confirmed_at, upcr_confirmed_value)
+VALUES (@set_id, 12, 180, 7, 40, 150, NULL, NULL, NULL);
+
 -- ---------------------------------------------------------------------------------------------
 -- ระดับความเสี่ยงรวม (ตรวจจากบนลงล่าง เข้าเงื่อนไขแรกที่ตรง)
 -- ---------------------------------------------------------------------------------------------
