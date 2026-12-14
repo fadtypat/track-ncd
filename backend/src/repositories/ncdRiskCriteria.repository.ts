@@ -24,11 +24,22 @@ export interface OverallLevel {
   proposedActionTh: string;
 }
 
+/** นิยาม care gap 1 รายการ (ncd_care_gaps) — ตัวเงื่อนไขเชิงตรรกะอยู่ใน careGapAssessment.service.ts ตามรหัส */
+export interface CareGapDefinition {
+  code: string;
+  nameTh: string;
+  missingConditionTh: string;
+  appliesTo: "all" | "diabetes";
+  lookbackMonths: number | null;
+  ageMin: number | null;
+}
+
 export interface NcdCriteriaSet {
   id: number;
   code: string;
   name: string;
   status: "draft" | "certified";
+  careGaps: CareGapDefinition[];
   bands: TrafficLightBand[];
   complications: ComplicationDefinition[];
   overallLevels: OverallLevel[];
@@ -74,6 +85,10 @@ export async function loadActiveCriteriaSet(): Promise<NcdCriteriaSet | null> {
       WHERE r.set_id = ? AND c.metric IS NOT NULL AND c.threshold IS NOT NULL`,
     [set.id]
   );
+  const [gapRows] = await mysqlPool.query<RowDataPacket[]>(
+    "SELECT code, name_th, missing_condition_th, applies_to, lookback_months, age_min FROM ncd_care_gaps WHERE set_id = ? ORDER BY id",
+    [set.id]
+  );
   const thresholds = new Map<string, { threshold: number; durationDays: number | null }>();
   thRows.forEach((r) =>
     thresholds.set(`${r.organ}:${r.risk_level}:${r.metric}`, {
@@ -100,6 +115,14 @@ export async function loadActiveCriteriaSet(): Promise<NcdCriteriaSet | null> {
     code: set.code,
     name: set.name,
     status: set.status,
+    careGaps: gapRows.map((g) => ({
+      code: g.code,
+      nameTh: g.name_th,
+      missingConditionTh: g.missing_condition_th,
+      appliesTo: g.applies_to,
+      lookbackMonths: n(g.lookback_months),
+      ageMin: n(g.age_min),
+    })),
     bands: bandRows.map((b) => ({
       bandCode: b.band_code, nameTh: b.name_th, severityRank: b.severity_rank,
       sysFrom: n(b.sys_from), sysTo: n(b.sys_to), diaFrom: n(b.dia_from), diaTo: n(b.dia_to),
