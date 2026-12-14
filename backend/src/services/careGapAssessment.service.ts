@@ -187,8 +187,8 @@ export function assessCareGaps(input: CareGapInput, defs: CareGapDefinition[], p
     const upcrHigh = (u: { mgPerG: number }) => u.mgPerG >= equiv;
     const noUpcr = "ไม่มีผล uPCR (mg/g) ที่แปลงหน่วยได้ จึงตัดสินเงื่อนไข UACR ≥ 30 ไม่ได้";
 
-    const lacked = (what: string) => mk("gap", `ไม่พบ${what}ใน ${months} เดือน`);
-    const found = (what: string) => mk("ok", `พบ${what}ใน ${months} เดือน`);
+    const lacked = (what: string) => mk("gap", `ไม่พบ${what} ใน ${months} เดือน`);
+    const found = (what: string) => mk("ok", `พบ${what} ใน ${months} เดือน`);
 
     switch (def.code) {
       case "HBA1C":

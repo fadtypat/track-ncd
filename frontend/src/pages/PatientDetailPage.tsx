@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { api, ApiError } from "../api/client";
-import type { AppointmentStatus, NcdGroup, NcdRiskAssessment, PatientAppointment, PatientDetail, LabHistoryVisit, VisitDetail, VisitMedication } from "../api/types";
+import type { AppointmentStatus, PatientCareGaps, NcdGroup, NcdRiskAssessment, PatientAppointment, PatientDetail, LabHistoryVisit, VisitDetail, VisitMedication } from "../api/types";
 import { useAuth } from "../auth/AuthContext";
 import { HnLookup } from "../components/HnLookup";
+import { CareGapPanel } from "../components/CareGapPanel";
 import { ScreeningPanel } from "../components/ScreeningPanel";
 import { LEVEL_BG, LEVEL_LABEL, NcdRiskPanel } from "../components/NcdRiskPanel";
 import { Sparkline } from "../components/Sparkline";
@@ -324,6 +325,13 @@ export function PatientDetailPage() {
   const [riskLoading, setRiskLoading] = useState(false);
   const [riskError, setRiskError] = useState<string | null>(null);
 
+  // care gap (OP-22) — เรียกแยกหลังผลประเมินความเสี่ยงเสร็จ มีสถานะของตัวเอง ล้มเหลวได้โดยไม่กระทบแผงความเสี่ยง
+  const [careGaps, setCareGaps] = useState<PatientCareGaps | null>(null);
+  const [careGapLoading, setCareGapLoading] = useState(false);
+  const [careGapError, setCareGapError] = useState<string | null>(null);
+  // true เมื่อผลประเมินความเสี่ยงของ HN ปัจจุบันเสร็จแล้ว (สำเร็จหรือล้มเหลว) — ใช้เป็นตัวสั่งให้เรียก care gap หลังจากนั้นเท่านั้น
+  const [riskSettled, setRiskSettled] = useState(false);
+
   async function loadPatient() {
     if (!auth) return;
     setLoading(true);
@@ -366,13 +374,35 @@ export function PatientDetailPage() {
     setRisk(null);
     setRiskError(null);
     setRiskLoading(true);
+    setRiskSettled(false);
     api
       .getNcdRiskAssessment(hn, auth.idToken)
       .then(setRisk)
       .catch((err) => setRiskError(err instanceof ApiError ? err.message : "วิเคราะห์ความเสี่ยงไม่สำเร็จ"))
-      .finally(() => setRiskLoading(false));
+      .finally(() => {
+        setRiskLoading(false);
+        setRiskSettled(true);
+      });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hn, auth]);
+
+  // care gap: เรียกหลัง OP-07 เสร็จ (riskLoading=false) เพื่อให้แผงความเสี่ยงแสดงก่อน; audit 1 รายการต่อ 1 การเรียก (NFR-05)
+  useEffect(() => {
+    if (!auth || !riskSettled) return;
+    let cancelled = false;
+    setCareGaps(null);
+    setCareGapError(null);
+    setCareGapLoading(true);
+    api
+      .getPatientCareGaps(hn, auth.idToken)
+      .then((r) => !cancelled && setCareGaps(r))
+      .catch((err) => !cancelled && setCareGapError(err instanceof ApiError ? err.message : "ประเมิน care gap ไม่สำเร็จ"))
+      .finally(() => !cancelled && setCareGapLoading(false));
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hn, riskSettled]);
 
   if (loading) {
     return (
@@ -496,6 +526,8 @@ export function PatientDetailPage() {
       <ScreeningPanel screenings={patient.screenings} isDiabetic={allDiagnosisCodes.some((c) => /^E1[0-4]/i.test(c))} />
 
       <NcdRiskPanel assessment={risk} loading={riskLoading} error={riskError} />
+
+      <CareGapPanel data={careGaps} loading={careGapLoading} error={careGapError} />
 
       <div className="grid-2" style={{ marginBottom: "var(--sp-5)" }}>
         <div className="card">
