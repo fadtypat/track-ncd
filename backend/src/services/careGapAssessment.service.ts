@@ -16,7 +16,7 @@ import type { DatedValue } from "../repositories/hosxpPatients.repository";
  *    และชุดที่ใช้ยังไม่มีบันทึกการยืนยันจากแพทย์ครบ ผล uPCR ต้องมีหน่วยที่แปลงเป็น mg/g ได้ ถ้าแปลงไม่ได้จะนับเป็น
  *    "เคยตรวจ" แต่ตัดสินเงื่อนไขตัวเลขไม่ได้
  *  - ถ้าไม่มี uPCR จึงถอยไปใช้ Urine Microalbumin (mg/L, ผลกึ่งปริมาณ) ซึ่งตอบได้แค่ว่า "เคยตรวจหรือไม่"
- *  - ประชากร: อ่านรหัสวินิจฉัยดิบ E10–E14 / I10–I15 ของผู้ป่วยโดยตรง ไม่ผ่านการจัดกลุ่มโรคของผลประเมินความเสี่ยง (I10–I14)
+ *  - ประชากร: อ่านรหัสวินิจฉัยดิบ E10–E14 / I10–I15 ของผู้ป่วยโดยตรง ไม่ผ่านการจัดกลุ่มโรคของผลประเมินความเสี่ยง (NCDGroup ซึ่งขยายเป็น I10–I15 แล้ว 2026-12-14)
  */
 
 /**
@@ -151,7 +151,7 @@ export function isUpcrEquivalenceConfirmed(params: CareGapParams): boolean {
 
 export function assessCareGaps(input: CareGapInput, defs: CareGapDefinition[], params: CareGapParams | null): CareGapResult {
   const { asOf, labs } = input;
-  // ประชากรอ่านจากรหัสวินิจฉัยดิบ (ไม่ผ่าน NCDGroup ที่กลุ่มความดันคือ I10–I14) — ตามคำตัดสิน 2026-12-14
+  // ประชากรอ่านจากรหัสวินิจฉัยดิบ (ไม่ผ่าน NCDGroup ที่กลุ่มความดันคือ I10–I15 เช่นกัน) — ตามคำตัดสิน 2026-12-14
   const has = (prefixes: string[]) => input.diagnosisCodes.some((c) => prefixes.some((p) => c.startsWith(p)));
   const isDiabetes = has(["E10", "E11", "E12", "E13", "E14"]);
   const isHt = has(["I10", "I11", "I12", "I13", "I14", "I15"]);

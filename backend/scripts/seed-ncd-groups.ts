@@ -10,7 +10,7 @@ import { upsertNcdGroup } from "../src/repositories/ncdGroups.repository";
  */
 const NCD_GROUPS: Array<{ id: string; name: string; icd10Range: string }> = [
   { id: "diabetes", name: "โรคเบาหวาน", icd10Range: "E10-E14" },
-  { id: "hypertension", name: "โรคความดันโลหิตสูง", icd10Range: "I10-I14" },
+  { id: "hypertension", name: "โรคความดันโลหิตสูง", icd10Range: "I10-I15" },
   { id: "ckd", name: "โรคไตวายเรื้อรัง", icd10Range: "N18.3-N18.9" },
   { id: "heart-disease", name: "โรคหัวใจ", icd10Range: "I20-I25" },
   { id: "stroke", name: "โรคหลอดเลือดสมอง", icd10Range: "I60-I69" },
