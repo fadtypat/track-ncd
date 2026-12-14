@@ -1,28 +1,40 @@
-import type { CareGapDefinition } from "../repositories/ncdRiskCriteria.repository";
+import type { CareGapDefinition, CareGapParams } from "../repositories/ncdRiskCriteria.repository";
 import type { DatedValue } from "../repositories/hosxpPatients.repository";
 
 /**
- * ประเมิน care gap (ช่องว่างการดูแล) ของผู้ป่วยตามนิยามในชุดเกณฑ์ ncd_* (ตาราง ncd_care_gaps)
+ * ประเมิน care gap (ช่องว่างการดูแล) ของผู้ป่วยตามนิยามในชุดเกณฑ์ ncd_* (ตาราง ncd_care_gaps + ncd_care_gap_params)
  *
  * ฟังก์ชันหลัก assessCareGaps เป็น pure function (ไม่แตะฐานข้อมูล) เพื่อทดสอบได้ — ส่วนดึงข้อมูลอยู่ที่
- * careGapInputs.repository.ts รอบการทำงานนี้เป็นการทดลองบนข้อมูลตัวอย่าง (ยังไม่มี endpoint/หน้าจอ
- * และยังไม่ได้ผ่านกระบวนการ requirement — ดู docs 05-log)
+ * careGapInputs.repository.ts (ยังไม่มี endpoint/หน้าจอ — ดู spec FR-21–FR-23 และ detailed-design/care-gap-patient-detail.md)
+ *
+ * ค่านิยามตัวเลขทุกตัว (ช่วงย้อนหลังตรวจ, ช่วงยา, ช่วงนัด, อายุขั้นต่ำ statin, ค่าเทียบ uPCR) อ่านจากชุดเกณฑ์ที่แพทย์รับรอง
+ * (CareGapParams) — ห้ามกำหนดตายตัวในโค้ด: ชุดที่ไม่มีค่านั้นให้รายการที่ต้องใช้เป็น "unknown" พร้อมเหตุผล ไม่ fallback
  *
  * หลักการ: ไม่เดาว่า "ไม่ขาด" เมื่อข้อมูลไม่พอ — คืนสถานะ "unknown" พร้อมเหตุผลแทน
- *  - UACR: HOSXP ไม่มี UACR (mg/g) — ใช้ uPCR (Urine Protein/Creatinine Ratio) แทน โดยถือว่า uPCR ≥ 150 mg/g
- *    เทียบเท่า UACR ≥ 30 mg/g (ค่าเทียบตามแนวทาง KDIGO — ยังไม่ผ่านการยืนยันจากแพทย์) ผล uPCR ต้องมีหน่วยที่
- *    แปลงเป็น mg/g ได้ ถ้าแปลงไม่ได้จะนับเป็น "เคยตรวจ" แต่ตัดสินเงื่อนไขตัวเลขไม่ได้
+ *  - UACR: HOSXP ไม่มี UACR (mg/g) — ใช้ uPCR (Urine Protein/Creatinine Ratio) แทน โดยใช้ค่าเทียบจากชุดเกณฑ์
+ *    (ปัจจุบัน uPCR ≥ 150 mg/g ≈ UACR ≥ 30 ตามแนวทาง KDIGO) ระบบแสดงป้ายเตือน (upcrWarning) เมื่อนำค่าเทียบมาตัดสิน
+ *    และชุดที่ใช้ยังไม่มีบันทึกการยืนยันจากแพทย์ครบ ผล uPCR ต้องมีหน่วยที่แปลงเป็น mg/g ได้ ถ้าแปลงไม่ได้จะนับเป็น
+ *    "เคยตรวจ" แต่ตัดสินเงื่อนไขตัวเลขไม่ได้
  *  - ถ้าไม่มี uPCR จึงถอยไปใช้ Urine Microalbumin (mg/L, ผลกึ่งปริมาณ) ซึ่งตอบได้แค่ว่า "เคยตรวจหรือไม่"
+ *  - ประชากร: อ่านรหัสวินิจฉัยดิบ E10–E14 / I10–I15 ของผู้ป่วยโดยตรง ไม่ผ่านการจัดกลุ่มโรคของผลประเมินความเสี่ยง (I10–I14)
  */
 
-/** uPCR (mg/g) ที่ถือว่าเทียบเท่า UACR ≥ 30 mg/g */
+/**
+ * ค่าเทียบ uPCR ที่ใช้เฉพาะ **ผลประเมินความเสี่ยงหลัก** (ncdRiskAssessment.service.ts) — ไม่ใช่เส้นทาง care gap
+ * (care gap อ่านค่าเทียบจากชุดเกณฑ์ CareGapParams.upcrEquivalentMgPerG) เส้นทางความเสี่ยงหลักยังไม่ได้ย้ายไปอ่านจากชุดเกณฑ์
+ */
 export const UPCR_EQUIVALENT_TO_UACR_30_MG_PER_G = 150;
 
 /**
  * แปลงผล uPCR เป็น mg/g จากข้อความผลแล็บและหน่วย — คืน null เมื่อแปลงไม่ได้ (ไม่ใช่ตัวเลข / หน่วยไม่รู้จัก)
  * รองรับ "mg/g", "mg/gCr", "g/g" และ "mg/mg" (×1000) และผลรูป "<150" (ต่ำกว่าเกณฑ์) / ">500"
+ * @param equivalentMgPerG ค่าเทียบที่ใช้ตัดสินผลรูป "<x" (null = ไม่ทราบค่าเทียบ จึงตัดสิน "<x" ไม่ได้) ค่าเริ่มต้น = ค่าของเส้นทางความเสี่ยงหลัก
  */
-export function upcrToMgPerG(result: unknown, unit: unknown): number | null {
+export function upcrToMgPerG(
+  result: unknown,
+  unit: unknown,
+  equivalentMgPerG: number | null = UPCR_EQUIVALENT_TO_UACR_30_MG_PER_G
+): number | null {
   const text = String(result ?? "").trim();
   const m = /^([<>]?)\s*(\d+(?:\.\d+)?)$/.exec(text.replace(/,/g, ""));
   if (!m) return null;
@@ -32,7 +44,7 @@ export function upcrToMgPerG(result: unknown, unit: unknown): number | null {
   else if (/^(g\/g(m|cr|creat\w*)?|mg\/mg)$/.test(u)) factor = 1000;
   else return null;
   const value = Number(m[2]) * factor;
-  if (m[1] === "<") return value <= UPCR_EQUIVALENT_TO_UACR_30_MG_PER_G ? 0 : null; // "<x" ตัดสินได้เฉพาะเมื่อ x ไม่เกินเกณฑ์
+  if (m[1] === "<") return equivalentMgPerG !== null && value <= equivalentMgPerG ? 0 : null; // "<x" ตัดสินได้เฉพาะเมื่อ x ไม่เกินเกณฑ์
   return value;
 }
 
@@ -54,6 +66,11 @@ export interface CareGapResult {
   items: CareGapItem[];
   gapCount: number;
   unknownCount: number;
+  /**
+   * ต้องแสดงป้ายเตือน "ใช้ uPCR แทน UACR ซึ่งยังไม่ผ่านการยืนยันจากแพทย์" (FR-23) — true เมื่อมีรายการที่ใช้ค่าเทียบ uPCR ตัดสิน
+   * และชุดที่ใช้ไม่มีบันทึกการยืนยันครบ/ค่าที่ยืนยันไม่ตรงกับค่าเทียบที่ใช้ (ไม่มีค่าตั้งระบบแยกเพื่อปิดป้าย)
+   */
+  upcrWarning: boolean;
 }
 
 export type DrugClass = "statin" | "acei_arb" | "sglt2i";
@@ -79,15 +96,11 @@ export interface CareGapInput {
   footScreenDate: string | null;
   /** วันที่จ่ายยาล่าสุดของแต่ละกลุ่มยา (null = ไม่เคยจ่าย) */
   lastDispensed: Record<DrugClass, string | null>;
-  /** นัดหมายพร้อมสถานะว่ามาตามนัดหรือไม่ (มี visit ภายใน ±7 วันจากวันนัด) */
-  appointments: { date: string; attended: boolean }[];
+  /** วันนัดหมาย (YYYY-MM-DD) — การมาตามนัดตัดสินในฟังก์ชันประเมินด้วยช่วง grace จากชุดเกณฑ์ */
+  appointments: { date: string }[];
+  /** วันที่มา visit (YYYY-MM-DD) ใช้เทียบกับวันนัด */
+  visitDates: string[];
 }
-
-/** ยาที่ยังใช้อยู่ = จ่ายภายใน 180 วัน (ncd_data_windows) */
-export const ACTIVE_MED_WINDOW_DAYS = 180;
-/** ช่วงที่ถือว่า "มาตามนัด" = ±7 วันจากวันนัด (นิยาม care gap APPT_ADHERENCE) */
-export const APPOINTMENT_GRACE_DAYS = 7;
-const DEFAULT_LOOKBACK_MONTHS = 12;
 
 const DRUG_PATTERNS: [DrugClass, RegExp][] = [
   ["statin", /(simva|atorva|rosuva|prava|pitava|lova|fluva)statin/i],
@@ -124,41 +137,55 @@ const withinDays = (date: string, asOf: string, days: number): boolean =>
 const anyWithin = (dates: string[], asOf: string, months: number): boolean =>
   dates.some((d) => withinMonths(d, asOf, months));
 
-export function assessCareGaps(input: CareGapInput, defs: CareGapDefinition[]): CareGapResult {
+/** บันทึกยืนยันค่าเทียบของชุด "ครบและตรงกับค่าเทียบที่ใช้ตัดสิน" หรือไม่ — ถ้าไม่ครบ/ไม่ตรง ถือว่ายังไม่ยืนยัน (ป้ายเตือนยังแสดง) */
+export function isUpcrEquivalenceConfirmed(params: CareGapParams): boolean {
+  const c = params.upcrConfirmation;
+  return (
+    c !== null &&
+    c.confirmedBy.trim() !== "" &&
+    c.confirmedAt.trim() !== "" &&
+    Number.isFinite(c.confirmedValue) &&
+    c.confirmedValue === params.upcrEquivalentMgPerG
+  );
+}
+
+export function assessCareGaps(input: CareGapInput, defs: CareGapDefinition[], params: CareGapParams | null): CareGapResult {
   const { asOf, labs } = input;
+  // ประชากรอ่านจากรหัสวินิจฉัยดิบ (ไม่ผ่าน NCDGroup ที่กลุ่มความดันคือ I10–I14) — ตามคำตัดสิน 2026-12-14
   const has = (prefixes: string[]) => input.diagnosisCodes.some((c) => prefixes.some((p) => c.startsWith(p)));
   const isDiabetes = has(["E10", "E11", "E12", "E13", "E14"]);
   const isHt = has(["I10", "I11", "I12", "I13", "I14", "I15"]);
   const inPopulation = isDiabetes || isHt;
 
   const heart = has(["I50"]);
-  const onDrug = (cls: DrugClass): boolean => {
-    const last = input.lastDispensed[cls];
-    return last !== null && withinDays(last, asOf, ACTIVE_MED_WINDOW_DAYS);
-  };
-
-  const latestEgfr = (months: number): number | undefined =>
-    [...labs.egfr].filter((p) => withinMonths(p.date, asOf, months)).sort((a, b) => a.date.localeCompare(b.date)).pop()?.value;
-
-  /** uPCR ล่าสุดที่แปลงเป็น mg/g ได้ภายในช่วง — ใช้ตัดสินเงื่อนไข "UACR ≥ 30" แทน UACR */
-  const latestUpcr = (months: number): { date: string; mgPerG: number } | undefined =>
-    input.upcrTests
-      .filter((t): t is { date: string; mgPerG: number } => t.mgPerG !== null && withinMonths(t.date, asOf, months))
-      .sort((a, b) => a.date.localeCompare(b.date))
-      .pop();
-  const upcrHigh = (u: { mgPerG: number }) => u.mgPerG >= UPCR_EQUIVALENT_TO_UACR_30_MG_PER_G;
-  const noUpcr = "ไม่มีผล uPCR (mg/g) ที่แปลงหน่วยได้ จึงตัดสินเงื่อนไข UACR ≥ 30 ไม่ได้";
+  let usedUpcrEquivalence = false;
 
   const items: CareGapItem[] = defs.map((def) => {
-    const months = def.lookbackMonths ?? DEFAULT_LOOKBACK_MONTHS;
     const mk = (status: GapStatus, reason: string): CareGapItem => ({ code: def.code, nameTh: def.nameTh, status, reason });
 
     if (!inPopulation) return mk("not_applicable", "ไม่มีรหัสเบาหวาน/ความดัน (อยู่นอกประชากรของเกณฑ์)");
     if (def.appliesTo === "diabetes" && !isDiabetes) return mk("not_applicable", "ใช้กับผู้ป่วยเบาหวานเท่านั้น");
-    if (def.ageMin !== null) {
-      if (input.age === null) return mk("unknown", "ไม่ทราบอายุ");
-      if (input.age < def.ageMin) return mk("not_applicable", `อายุต่ำกว่า ${def.ageMin} ปี`);
-    }
+    // ห้าม fallback เป็นค่าตายตัว: ชุดที่ไม่มีค่านิยาม care gap → ตัดสินไม่ได้
+    if (!params) return mk("unknown", "ชุดเกณฑ์ที่ใช้ไม่มีค่านิยาม care gap (ช่วงย้อนหลัง/ช่วงยา/ช่วงนัด/อายุ statin/ค่าเทียบ uPCR) จึงตัดสินไม่ได้");
+
+    const months = params.lookbackMonths;
+    const medDays = params.medWindowDays;
+    const equiv = params.upcrEquivalentMgPerG;
+
+    const onDrug = (cls: DrugClass): boolean => {
+      const last = input.lastDispensed[cls];
+      return last !== null && withinDays(last, asOf, medDays);
+    };
+    const latestEgfr = (): number | undefined =>
+      [...labs.egfr].filter((p) => withinMonths(p.date, asOf, months)).sort((a, b) => a.date.localeCompare(b.date)).pop()?.value;
+    /** uPCR ล่าสุดที่แปลงเป็น mg/g ได้ภายในช่วง — ใช้ตัดสินเงื่อนไข "UACR ≥ 30" แทน UACR */
+    const latestUpcr = (): { date: string; mgPerG: number } | undefined =>
+      input.upcrTests
+        .filter((t): t is { date: string; mgPerG: number } => t.mgPerG !== null && withinMonths(t.date, asOf, months))
+        .sort((a, b) => a.date.localeCompare(b.date))
+        .pop();
+    const upcrHigh = (u: { mgPerG: number }) => u.mgPerG >= equiv;
+    const noUpcr = "ไม่มีผล uPCR (mg/g) ที่แปลงหน่วยได้ จึงตัดสินเงื่อนไข UACR ≥ 30 ไม่ได้";
 
     const lacked = (what: string) => mk("gap", `ไม่พบ${what}ใน ${months} เดือน`);
     const found = (what: string) => mk("ok", `พบ${what}ใน ${months} เดือน`);
@@ -185,33 +212,44 @@ export function assessCareGaps(input: CareGapInput, defs: CareGapDefinition[]): 
       case "FOOT_SCREEN":
         return input.footScreenDate && withinMonths(input.footScreenDate, asOf, months) ? found("การคัดกรองเท้า") : lacked("การคัดกรองเท้า");
       case "STATIN":
+        if (input.age === null) return mk("unknown", "ไม่ทราบอายุ");
+        if (input.age < params.statinAgeMin) return mk("not_applicable", `อายุต่ำกว่า ${params.statinAgeMin} ปี`);
         return onDrug("statin")
-          ? mk("ok", `มีการจ่าย statin ภายใน ${ACTIVE_MED_WINDOW_DAYS} วัน`)
-          : mk("gap", `ไม่พบการจ่าย statin ภายใน ${ACTIVE_MED_WINDOW_DAYS} วัน (ร่างเกณฑ์ยังไม่ยกเว้นผู้มีข้อห้ามใช้ยา)`);
-      case "ACEI_ARB":
-        // เงื่อนไข: UACR ≥ 30 (ใช้ uPCR ≥ 150 mg/g แทน) และไม่ได้รับยา — ถ้าได้รับยาอยู่แล้วไม่ขาดแน่นอน
+          ? mk("ok", `มีการจ่าย statin ภายใน ${medDays} วัน`)
+          : mk("gap", `ไม่พบการจ่าย statin ภายใน ${medDays} วัน (ร่างเกณฑ์ยังไม่ยกเว้นผู้มีข้อห้ามใช้ยา)`);
+      case "ACEI_ARB": {
+        // เงื่อนไข: UACR ≥ 30 (ใช้ uPCR ≥ ค่าเทียบของชุดแทน) และไม่ได้รับยา — ถ้าได้รับยาอยู่แล้วไม่ขาดแน่นอน
         if (onDrug("acei_arb")) return mk("ok", "ได้รับ ACEi/ARB อยู่แล้ว");
-        {
-          const u = latestUpcr(months);
-          if (!u) return mk("unknown", `ไม่ได้รับ ACEi/ARB แต่${noUpcr}`);
-          return upcrHigh(u)
-            ? mk("gap", `uPCR ${u.mgPerG} mg/g (≥ ${UPCR_EQUIVALENT_TO_UACR_30_MG_PER_G} ใช้แทน UACR ≥ 30) และไม่ได้รับ ACEi/ARB`)
-            : mk("ok", `uPCR ${u.mgPerG} mg/g (< ${UPCR_EQUIVALENT_TO_UACR_30_MG_PER_G}) ไม่เข้าเงื่อนไข UACR ≥ 30`);
-        }
+        const u = latestUpcr();
+        if (!u) return mk("unknown", `ไม่ได้รับ ACEi/ARB แต่${noUpcr}`);
+        usedUpcrEquivalence = true;
+        return upcrHigh(u)
+          ? mk("gap", `uPCR ${u.mgPerG} mg/g (≥ ${equiv} ใช้แทน UACR ≥ 30) และไม่ได้รับ ACEi/ARB`)
+          : mk("ok", `uPCR ${u.mgPerG} mg/g (< ${equiv}) ไม่เข้าเงื่อนไข UACR ≥ 30`);
+      }
       case "SGLT2I": {
         if (onDrug("sglt2i")) return mk("ok", "ได้รับ SGLT2i อยู่แล้ว");
-        const egfr = latestEgfr(months);
+        const egfr = latestEgfr();
         if (heart) return mk("gap", "มีรหัสหัวใจล้มเหลว (I50) และไม่ได้รับ SGLT2i");
         if (egfr !== undefined && egfr >= 20 && egfr < 60) return mk("gap", `eGFR ${egfr} (20–59) และไม่ได้รับ SGLT2i`);
-        const u = latestUpcr(months);
-        if (u && upcrHigh(u)) return mk("gap", `uPCR ${u.mgPerG} mg/g (≥ ${UPCR_EQUIVALENT_TO_UACR_30_MG_PER_G} ใช้แทน UACR ≥ 30) และไม่ได้รับ SGLT2i`);
-        if (u && egfr !== undefined) return mk("ok", `eGFR ${egfr} และ uPCR ${u.mgPerG} mg/g ไม่เข้าเงื่อนไข`);
-        return mk("unknown", `${egfr === undefined ? "ไม่มี eGFR ใน 12 เดือน และ" : "eGFR ไม่เข้าเงื่อนไข แต่"}${noUpcr}`);
+        const u = latestUpcr();
+        if (u && upcrHigh(u)) {
+          usedUpcrEquivalence = true;
+          return mk("gap", `uPCR ${u.mgPerG} mg/g (≥ ${equiv} ใช้แทน UACR ≥ 30) และไม่ได้รับ SGLT2i`);
+        }
+        if (u && egfr !== undefined) {
+          usedUpcrEquivalence = true;
+          return mk("ok", `eGFR ${egfr} และ uPCR ${u.mgPerG} mg/g ไม่เข้าเงื่อนไข`);
+        }
+        return mk("unknown", `${egfr === undefined ? `ไม่มี eGFR ใน ${months} เดือน และ` : "eGFR ไม่เข้าเงื่อนไข แต่"}${noUpcr}`);
       }
       case "APPT_ADHERENCE": {
-        // เฉพาะนัดที่ช่วง ±7 วันปิดแล้ว (ยังไม่ถึงวันตัดสินจะยังไม่นับว่าขาด) ดู 2 นัดล่าสุด
+        // เฉพาะนัดที่ช่วง ± grace ปิดแล้ว (ยังไม่ถึงวันตัดสินจะยังไม่นับว่าขาด) ดู 2 นัดล่าสุด
+        const grace = params.apptGraceDays;
+        const visitTimes = input.visitDates.map(toUtc);
         const closed = input.appointments
-          .filter((a) => toUtc(asOf) - toUtc(a.date) > APPOINTMENT_GRACE_DAYS * DAY)
+          .filter((a) => toUtc(asOf) - toUtc(a.date) > grace * DAY)
+          .map((a) => ({ date: a.date, attended: visitTimes.some((v) => Math.abs(v - toUtc(a.date)) <= grace * DAY) }))
           .sort((a, b) => a.date.localeCompare(b.date));
         if (closed.length < 2) return mk("not_applicable", "มีนัดที่ครบกำหนดแล้วน้อยกว่า 2 ครั้ง");
         const [a, b] = closed.slice(-2);
@@ -232,5 +270,6 @@ export function assessCareGaps(input: CareGapInput, defs: CareGapDefinition[]): 
     items,
     gapCount: items.filter((i) => i.status === "gap").length,
     unknownCount: items.filter((i) => i.status === "unknown").length,
+    upcrWarning: usedUpcrEquivalence && params !== null && !isUpcrEquivalenceConfirmed(params),
   };
 }

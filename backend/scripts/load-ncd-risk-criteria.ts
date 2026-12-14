@@ -11,7 +11,10 @@ import * as mysql from "mysql2/promise";
  * - ถ้าชุดเกณฑ์ draft-2026-12-09 มีอยู่แล้วและสถานะเป็น certified จะ "ไม่เขียนทับ" (ออกด้วย error)
  *   เพราะแปลว่าทีมแพทย์รับรองไปแล้ว; ถ้ายังเป็น draft จะลบและโหลดชุดนี้ใหม่ทั้งชุด
  */
-const SET_CODE = "draft-2026-12-09";
+// รหัสชุดเริ่มต้นในไฟล์ seed; ส่งรหัสใหม่เป็นอาร์กิวเมนต์ได้ (npm run ... -- draft-2026-12-14) เพื่อโหลดเป็นชุดใหม่
+// โดยไม่แตะชุดเดิมที่ certified แล้ว (ชุดที่ certified ห้ามแก้ — เปลี่ยนค่า = ชุดใหม่ที่ต้องรับรองใหม่)
+const SEED_CODE = "draft-2026-12-09";
+const SET_CODE = process.argv[2] && /^[A-Za-z0-9._-]+$/.test(process.argv[2]) ? process.argv[2] : SEED_CODE;
 const SQL_DIR = path.resolve(__dirname, "../sql");
 
 async function main() {
@@ -37,7 +40,7 @@ async function main() {
 
     await conn.query("START TRANSACTION");
     try {
-      await conn.query(fs.readFileSync(path.join(SQL_DIR, "ncd-risk-criteria-seed.sql"), "utf8"));
+      await conn.query(fs.readFileSync(path.join(SQL_DIR, "ncd-risk-criteria-seed.sql"), "utf8").split(`'${SEED_CODE}'`).join(`'${SET_CODE}'`));
       await conn.query("COMMIT");
     } catch (error) {
       await conn.query("ROLLBACK");
@@ -53,6 +56,7 @@ async function main() {
       "ncd_complication_definitions",
       "ncd_complication_icd10_codes",
       "ncd_care_gaps",
+      "ncd_care_gap_params",
       "ncd_overall_risk_levels",
       "ncd_overall_risk_conditions",
       "ncd_data_windows",

@@ -121,6 +121,22 @@ CREATE TABLE IF NOT EXISTS ncd_care_gaps (
   CONSTRAINT fk_gap_set FOREIGN KEY (set_id) REFERENCES ncd_criteria_sets(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
+-- ค่านิยามตัวเลขของ care gap ต่อชุดเกณฑ์ (1 แถวต่อชุด) + บันทึกการยืนยันค่าเทียบ uPCR โดยแพทย์ (db-spec § 2.7)
+-- เป็นส่วนหนึ่งของชุดที่แพทย์รับรอง ไม่ฝังค่าในโค้ด; ชุดที่ certified แล้วห้ามแก้ — เปลี่ยนค่า/เพิ่มบันทึกยืนยัน = ชุดใหม่ที่รับรองใหม่
+-- upcr_confirmed_* เป็น NULL ทั้งก้อน = ยังไม่ยืนยัน (ระบบแสดงป้ายเตือน); ผู้ยืนยันเป็นข้อความ ไม่ผูกกับบัญชีผู้ใช้
+CREATE TABLE IF NOT EXISTS ncd_care_gap_params (
+  set_id                   INT PRIMARY KEY,
+  lookback_months          SMALLINT NOT NULL,
+  med_window_days          SMALLINT NOT NULL,
+  appt_grace_days          SMALLINT NOT NULL,
+  statin_age_min           TINYINT NOT NULL,
+  upcr_equivalent_mg_per_g DECIMAL(7,1) NOT NULL,
+  upcr_confirmed_by        VARCHAR(150) NULL,
+  upcr_confirmed_at        DATETIME NULL,
+  upcr_confirmed_value     DECIMAL(7,1) NULL,
+  CONSTRAINT fk_gap_params_set FOREIGN KEY (set_id) REFERENCES ncd_criteria_sets(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
 CREATE TABLE IF NOT EXISTS ncd_overall_risk_levels (
   id                 INT AUTO_INCREMENT PRIMARY KEY,
   set_id             INT NOT NULL,

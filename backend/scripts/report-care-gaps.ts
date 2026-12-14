@@ -1,7 +1,7 @@
 import "dotenv/config";
 import type { RowDataPacket } from "mysql2";
 import { hosxpPool, mysqlPool } from "../src/config/mysql";
-import { loadActiveCriteriaSet } from "../src/repositories/ncdRiskCriteria.repository";
+import { loadActiveCriteriaSet, loadCriteriaSetByCodeUnchecked } from "../src/repositories/ncdRiskCriteria.repository";
 import { getCareGapInputs } from "../src/repositories/careGapInputs.repository";
 import { assessCareGaps, CareGapResult } from "../src/services/careGapAssessment.service";
 
@@ -22,15 +22,22 @@ async function main(): Promise<void> {
   const asOf =
     dateArg ?? `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
 
-  const set = await loadActiveCriteriaSet();
-  if (!set) throw new Error("ยังไม่มีชุดเกณฑ์ ncd_* ที่ผ่านการรับรอง — ไม่ประเมิน (NFR-04)");
-  console.log(`ชุดเกณฑ์: ${set.code} (${set.status}) · วันที่ประเมิน ${asOf} · นิยาม care gap ${set.careGaps.length} รายการ\n`);
+  const setIdx = args.indexOf("--set");
+  const setCode = setIdx >= 0 ? args[setIdx + 1] : undefined;
+  const set = setCode ? await loadCriteriaSetByCodeUnchecked(setCode) : await loadActiveCriteriaSet();
+  if (!set) throw new Error(setCode ? `ไม่พบชุดเกณฑ์รหัส ${setCode}` : "ยังไม่มีชุดเกณฑ์ ncd_* ที่ผ่านการรับรอง — ไม่ประเมิน (NFR-04)");
+  if (set.status !== "certified") console.log(`*** DRAFT: ชุด ${set.code} ยังไม่ผ่านการรับรองจากแพทย์ — ผลนี้เป็นการทดลอง ไม่ใช่ผลที่ใช้จริง (NFR-04) ***`);
+  console.log(`ชุดเกณฑ์: ${set.code} (${set.status}) · วันที่ประเมิน ${asOf} · นิยาม care gap ${set.careGaps.length} รายการ`);
+  if (!set.careGapParams) {
+    console.log("⚠ ชุดเกณฑ์นี้ไม่มีค่านิยาม care gap (ตาราง ncd_care_gap_params) — รายการที่ต้องใช้ค่านั้นจะเป็น 'ไม่ทราบ' (ไม่ fallback เป็นค่าตายตัว)");
+  }
+  console.log("");
 
   const [patients] = await hosxpPool.query<RowDataPacket[]>("SELECT hn FROM patient ORDER BY hn");
   const results: CareGapResult[] = [];
   for (const p of patients) {
-    const input = await getCareGapInputs(String(p.hn), asOf);
-    if (input) results.push(assessCareGaps(input, set.careGaps));
+    const input = await getCareGapInputs(String(p.hn), asOf, set.careGapParams?.upcrEquivalentMgPerG ?? null);
+    if (input) results.push(assessCareGaps(input, set.careGaps, set.careGapParams));
   }
 
   const inPop = results.filter((r) => r.inPopulation);
@@ -48,6 +55,7 @@ async function main(): Promise<void> {
   console.log("\nจำนวน care gap ที่ยืนยันได้ต่อผู้ป่วย (ไม่นับ 'ไม่ทราบ'):");
   [...dist.entries()].sort((a, b) => a[0] - b[0]).forEach(([n, c]) => console.log(`  ${n} รายการ: ${c} ราย`));
   console.log(`  เข้าเกณฑ์ระดับรวม 'ปานกลาง' จาก care gap ≥ 2: ${inPop.filter((r) => r.gapCount >= 2).length} ราย`);
+  console.log(`  ต้องแสดงป้ายเตือนค่าเทียบ uPCR (ยังไม่ยืนยันโดยแพทย์): ${inPop.filter((r) => r.upcrWarning).length} ราย`);
 
   if (showPatients) {
     console.log("\nรายผู้ป่วย (HN: ขาด | ไม่ทราบ)");
