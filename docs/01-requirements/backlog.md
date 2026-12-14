@@ -20,6 +20,7 @@ Backlog รวมรายการความต้องการเชิง
 | FR-17 / FR-18 / FR-19 / FR-20 | มีโค้ดและหน้าจอ แต่ยังไม่ได้ทดสอบสมัคร/อนุมัติ/สิทธิ์ admin กับระบบจริงในรอบนี้ |
 | NFR-05 | บันทึก audit ครบทุก route แล้ว (route ผูก HN รายตัว + รายชื่อผู้ป่วย/dashboard เป็น 1 รายการต่อการเรียก โดย HN เป็นค่าว่าง ตามที่ผู้ใช้ตัดสินใจ 2026-12-13) เอกสาร (spec/api-spec/db-spec/detailed-design) ปรับตามโค้ดแล้ว แต่ฝั่งถูกปฏิเสธยังไม่ได้ทดสอบกับบัญชีจริง และยังไม่บันทึกกรณีปฏิเสธของรายชื่อผู้ป่วย/dashboard หรือปฏิเสธเพราะบทบาท |
 | FR-21 / FR-22 / FR-23 | implement และ merge เข้า main แล้ว (PR #37, #38: endpoint ดู care gap รายผู้ป่วย + แผง care gap ในหน้ารายละเอียดผู้ป่วย + prototype) มีเทสต์อัตโนมัติฝั่ง backend แต่ยังไม่ผ่านการรับรองโดยแพทย์ และยังไม่ได้ตรวจกับ HOSXP จริง (ค่าเทียบ uPCR↔UACR ยังรอแพทย์ยืนยัน) |
+| FR-24 / FR-25 / FR-26 / NFR-10 | implement ฝั่ง backend แล้ว (2026-12-14: `patientSummary.service.ts` แนบ `summary` ในผล `GET /patients/:hn/ncd-risk-assessment` — audit 1 รายการต่อการเรียกตามเดิม) มีเทสต์อัตโนมัติ แต่ถ้อยคำแม่แบบยังเป็นร่างที่ทีมแพทย์ยังไม่ตรวจ ยังไม่มีหน้าจอแสดงผล (frontend) และยังไม่ได้ทดสอบกับ HOSXP จริง |
 | NFR-06 / NFR-07 / NFR-09 | มีโค้ดรองรับ (การยืนยันตัวตนกับระบบภายนอก, login HOSXP เมื่อ Provider ID ล่ม, นโยบายรหัสผ่านและล็อกบัญชี) แต่ยังไม่ได้ทดสอบสถานการณ์ล้มเหลวกับระบบจริง |
 
 ## ระดับความสำคัญ: สูง (MVP)
@@ -51,10 +52,10 @@ Backlog รวมรายการความต้องการเชิง
 | FR-21 | แสดงแผง care gap รายผู้ป่วยในหน้ารายละเอียดผู้ป่วย (ทุกรายการ 4 สถานะ พร้อมเหตุผล) | [[20261214-01-care-gap-display-patient-detail#ความต้องการเชิงฟังก์ชัน (Functional Requirements)\|FR-21]] | In Progress |
 | FR-22 | กฎการประเมิน care gap (ประชากร ช่วงย้อนหลัง ยา นัดหมาย และไม่เดาเมื่อข้อมูลไม่พอ) | [[20261214-01-care-gap-display-patient-detail#ความต้องการเชิงฟังก์ชัน (Functional Requirements)\|FR-22]] | In Progress |
 | FR-23 | ใช้ uPCR แทน UACR และแสดงป้ายเตือนจนกว่าแพทย์ยืนยันค่าเทียบ | [[20261214-01-care-gap-display-patient-detail#ความต้องการเชิงฟังก์ชัน (Functional Requirements)\|FR-23]] | In Progress |
-| FR-24 | ประกอบข้อความสรุประดับผู้ป่วยจากแม่แบบข้อความคงที่ (ไม่ใช้ AI/โมเดล) สำหรับเบาหวานและความดัน | [[20261214-02-template-based-patient-summary#ความต้องการเชิงฟังก์ชัน (Functional Requirements)\|FR-24]] | Backlog |
-| FR-25 | ข้อความสรุปใช้เฉพาะผลจากเกณฑ์ที่รับรอง ไม่เดาเมื่อข้อมูลไม่พอ (ห้ามสรุปว่าไม่เสี่ยง) | [[20261214-02-template-based-patient-summary#ความต้องการเชิงฟังก์ชัน (Functional Requirements)\|FR-25]] | Backlog |
-| FR-26 | แสดงคำเตือนว่าเป็นตัวช่วย พยาบาล/แพทย์เป็นผู้ตัดสินใจ และไม่ระบุการคัดแยก | [[20261214-02-template-based-patient-summary#ความต้องการเชิงฟังก์ชัน (Functional Requirements)\|FR-26]] | Backlog |
-| NFR-10 | Security/Privacy/Auditability: สรุปผลทำงานในระบบเดียวกัน ไม่ส่งข้อมูลออกนอกเครือข่าย และบันทึก audit log 1 รายการต่อการเรียก | [[20261214-02-template-based-patient-summary#ความต้องการที่ไม่ใช่เชิงฟังก์ชัน (Non-Functional Requirements)\|NFR-10]] | Backlog |
+| FR-24 | ประกอบข้อความสรุประดับผู้ป่วยจากแม่แบบข้อความคงที่ (ไม่ใช้ AI/โมเดล) สำหรับเบาหวานและความดัน | [[20261214-02-template-based-patient-summary#ความต้องการเชิงฟังก์ชัน (Functional Requirements)\|FR-24]] | In Progress |
+| FR-25 | ข้อความสรุปใช้เฉพาะผลจากเกณฑ์ที่รับรอง ไม่เดาเมื่อข้อมูลไม่พอ (ห้ามสรุปว่าไม่เสี่ยง) | [[20261214-02-template-based-patient-summary#ความต้องการเชิงฟังก์ชัน (Functional Requirements)\|FR-25]] | In Progress |
+| FR-26 | แสดงคำเตือนว่าเป็นตัวช่วย พยาบาล/แพทย์เป็นผู้ตัดสินใจ และไม่ระบุการคัดแยก | [[20261214-02-template-based-patient-summary#ความต้องการเชิงฟังก์ชัน (Functional Requirements)\|FR-26]] | In Progress |
+| NFR-10 | Security/Privacy/Auditability: สรุปผลทำงานในระบบเดียวกัน ไม่ส่งข้อมูลออกนอกเครือข่าย และบันทึก audit log 1 รายการต่อการเรียก | [[20261214-02-template-based-patient-summary#ความต้องการที่ไม่ใช่เชิงฟังก์ชัน (Non-Functional Requirements)\|NFR-10]] | In Progress |
 
 ## ระดับความสำคัญ: กลาง
 
