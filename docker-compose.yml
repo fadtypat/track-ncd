@@ -42,6 +42,9 @@ services:
       APP_KEY: ${APP_KEY:?ตั้ง APP_KEY}
       FRONTEND_URL: ${FRONTEND_URL:-http://192.168.10.241:8090}
       NCD_ALLOW_DRAFT_CRITERIA: ${NCD_ALLOW_DRAFT_CRITERIA:-false}
+      # (ไม่บังคับ) admin คนแรก — init สร้างให้เฉพาะเมื่อยังไม่มี admin เลย (มีแล้วข้าม) สร้างเสร็จลบสองตัวแปรนี้ออกได้
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
 
   # เตรียมฐานข้อมูลครั้งแรก (สร้างตาราง + กลุ่มโรค + ชุดเกณฑ์ ncd_* แบบ draft) — รันจบแล้วหยุดเอง รันซ้ำได้
   init:
@@ -54,7 +57,8 @@ services:
     command: >
       sh -c "node dist/scripts/setup-app-data.js &&
              node dist/scripts/seed-ncd-groups.js &&
-             (node dist/scripts/load-ncd-risk-criteria.js || echo 'ข้ามการโหลดชุดเกณฑ์ (อาจมีอยู่แล้ว)')"
+             (node dist/scripts/load-ncd-risk-criteria.js || echo 'ข้ามการโหลดชุดเกณฑ์ (อาจมีอยู่แล้ว)') &&
+             node dist/scripts/create-initial-admin.js"
 
   frontend:
     build: ./frontend
