@@ -237,6 +237,8 @@ export interface SettingsView {
     pid_redirect_uri: string;
     hid_client_id: string;
     pid_client_id: string;
+    show_patient_summary: boolean;
+    show_care_gaps: boolean;
   };
   secretSet: Record<string, boolean>;
   defaults: { redirectUri: string };
@@ -251,6 +253,14 @@ export interface SettingsInput {
   pid_client_id: string;
   hid_client_secret?: string;
   pid_secret_key?: string;
+  show_patient_summary?: boolean;
+  show_care_gaps?: boolean;
+}
+
+/** สวิตช์แสดงผลบนหน้าผู้ป่วยที่ admin ตั้งไว้ (GET /settings/features) */
+export interface FeatureFlags {
+  showPatientSummary: boolean;
+  showCareGaps: boolean;
 }
 
 export interface PendingAccount {

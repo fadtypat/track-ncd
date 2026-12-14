@@ -24,6 +24,8 @@ export function SettingsPage() {
   const [hidClientSecret, setHidClientSecret] = useState("");
   const [pidClientId, setPidClientId] = useState("");
   const [pidSecretKey, setPidSecretKey] = useState("");
+  const [showSummary, setShowSummary] = useState(true);
+  const [showCareGaps, setShowCareGaps] = useState(true);
 
   function apply(v: SettingsView) {
     setView(v);
@@ -33,6 +35,8 @@ export function SettingsPage() {
     setRedirectUri(v.values.pid_redirect_uri);
     setHidClientId(v.values.hid_client_id);
     setPidClientId(v.values.pid_client_id);
+    setShowSummary(v.values.show_patient_summary);
+    setShowCareGaps(v.values.show_care_gaps);
     setHidClientSecret("");
     setPidSecretKey("");
   }
@@ -68,6 +72,8 @@ export function SettingsPage() {
           pid_client_id: pidClientId,
           hid_client_secret: hidClientSecret,
           pid_secret_key: pidSecretKey,
+          show_patient_summary: showSummary,
+          show_care_gaps: showCareGaps,
         })
       );
       setOk("บันทึกการตั้งค่าแล้ว มีผลทันที");
@@ -110,6 +116,19 @@ export function SettingsPage() {
           onChange={(e) => setBaseUrl(e.target.value)}
           placeholder="http://localhost:5173"
         />
+      </div>
+
+      <h2>การแสดงผลในหน้าผู้ป่วย</h2>
+      <p className="section-desc">เปิด/ปิดส่วนที่แสดงในหน้ารายละเอียดผู้ป่วยของผู้ใช้ทุกคน มีผลทันทีหลังบันทึก</p>
+      <div className="field">
+        <label>
+          <input type="checkbox" checked={showSummary} onChange={(e) => setShowSummary(e.target.checked)} /> แสดง “ข้อความสรุป”
+        </label>
+      </div>
+      <div className="field">
+        <label>
+          <input type="checkbox" checked={showCareGaps} onChange={(e) => setShowCareGaps(e.target.checked)} /> แสดง “ช่องว่างการดูแล (Care gap)”
+        </label>
       </div>
 
       <h2 style={{ marginTop: "var(--sp-6)" }}>เข้าสู่ระบบด้วย Provider ID (Health ID OAuth)</h2>

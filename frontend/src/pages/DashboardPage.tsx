@@ -5,12 +5,18 @@ import type { ChronicStatusSummary, DashboardActivity, DashboardSummary, Monthly
 import { useAuth } from "../auth/AuthContext";
 import { ChronicStatusCard } from "../components/ChronicStatusCard";
 import { MonthlyLineChart } from "../components/MonthlyLineChart";
-import { patientCardRiskTone } from "../lib/patientRisk";
+import {
+  CONTROL_STATUS_LABEL,
+  classifyBpControl,
+  classifyFbsControl,
+  classifyHba1cControl,
+  controlTone,
+  patientControlStatus,
+} from "../lib/controlStatus";
 import { StaffBarList } from "../components/StaffBarList";
 import { StatCard } from "../components/StatCard";
 import { ThaiDatePicker } from "../components/ThaiDatePicker";
 import { clinicShortName } from "../lib/clinicShortName";
-import { classifyBp, classifyLabValue } from "../lib/labRange";
 import { formatThaiDate } from "../lib/formatThaiDate";
 import { Icon } from "../components/Icon";
 
@@ -260,7 +266,7 @@ export function DashboardPage() {
               <tbody>
                 {visits.map((v) => {
                   const pt = patientByHn.get(v.hn);
-                  const risk = pt ? patientCardRiskTone(pt) : "neutral";
+                  const control = pt ? patientControlStatus(pt) : null;
                   return (
                   <tr key={v.vn}>
                     <td>
@@ -269,9 +275,13 @@ export function DashboardPage() {
                       </Link>
                       <div className="text-muted">
                         HN {v.hn}
-                        {risk && (
-                          <span className={`badge ${risk === "critical" ? "badge-risk-critical" : "badge-risk-safe"}`} style={{ marginLeft: 8 }}>
-                            เสี่ยง {risk === "critical" ? "สูงมาก" : "ต่ำ"}
+                        {control && (
+                          <span
+                            className={`badge badge-risk-${controlTone(control)}`}
+                            style={{ marginLeft: 8 }}
+                            title="คุณภาพการควบคุมโรค จากค่า FBS/HbA1c/BP ล่าสุด (ค่าที่แย่ที่สุด) — ไม่ใช่ผลประเมินความเสี่ยงโรคแทรกซ้อน"
+                          >
+                            {CONTROL_STATUS_LABEL[control]}
                           </span>
                         )}
                       </div>
@@ -280,13 +290,13 @@ export function DashboardPage() {
                       <div>{v.clinics.length > 0 ? v.clinics.map(clinicShortName).join(", ") : "-"}</div>
                       {pt && (
                         <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 4 }}>
-                          <span className={`val-chip ${pt.hba1c ? classifyLabValue(pt.hba1c.value, pt.hba1c.normalRange) : "neutral"}`}>
+                          <span className={`val-chip ${controlTone(classifyHba1cControl(pt.hba1c?.value))}`}>
                             HbA1c <strong>{pt.hba1c ? `${pt.hba1c.value}%` : "-"}</strong>
                           </span>
-                          <span className={`val-chip ${pt.fbs ? classifyLabValue(pt.fbs.value, pt.fbs.normalRange) : "neutral"}`}>
+                          <span className={`val-chip ${controlTone(classifyFbsControl(pt.fbs?.value))}`}>
                             FBS <strong>{pt.fbs?.value ?? "-"}</strong>
                           </span>
-                          <span className={`val-chip ${classifyBp(pt.bpSystolic, pt.bpDiastolic)}`}>
+                          <span className={`val-chip ${controlTone(classifyBpControl(pt.bpSystolic, pt.bpDiastolic))}`}>
                             BP{" "}
                             <strong>
                               {pt.bpSystolic ?? "-"}/{pt.bpDiastolic ?? "-"}

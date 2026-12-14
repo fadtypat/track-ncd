@@ -40,6 +40,7 @@ import {
   updateSettings,
   ValidationError as SettingsValidationError,
 } from "./services/settingsManagement.service";
+import { getFeatureFlags } from "./services/settings.service";
 import { requireAuth, requireAdmin, AuthenticatedRequest } from "./middleware/auth";
 import { logPatientAccessSuccess, logAggregateAccessSuccess } from "./services/patientAccessControl.service";
 
@@ -328,6 +329,8 @@ app.get("/patients/:hn/ncd-risk-assessment", requireAuth, async (req: Authentica
       return;
     }
     await logPatientAccessSuccess(req.userId!, req.params.hn);
+    // ผู้ดูแลระบบปิดการแสดงข้อความสรุป → ไม่ส่ง summary ไปเลย (ผลประเมินยังส่งตามปกติ)
+    if (!(await getFeatureFlags()).showPatientSummary) delete result.summary;
     res.json(result);
   } catch (error) {
     if (error instanceof CriteriaNotCertifiedError) {
@@ -345,6 +348,10 @@ app.get("/patients/:hn/ncd-risk-assessment", requireAuth, async (req: Authentica
  */
 app.get("/patients/:hn/care-gaps", requireAuth, async (req: AuthenticatedRequest, res) => {
   try {
+    if (!(await getFeatureFlags()).showCareGaps) {
+      res.status(403).json({ status: "error", message: "ผู้ดูแลระบบปิดการแสดงช่องว่างการดูแล (Care gap)" });
+      return;
+    }
     const result = await assessPatientCareGaps(req.params.hn);
     if (!result) {
       res.status(404).json({ status: "error", message: `ไม่พบผู้ป่วย HN ${req.params.hn}` });
@@ -573,6 +580,15 @@ app.post("/auth/hosxp/login", async (req, res) => {
 });
 
 /** ตั้งค่าระบบ (เฉพาะ admin) — ไม่ส่งค่าลับกลับ มีแค่ secretSet บอกว่าตั้งไว้แล้วหรือยัง */
+/** สวิตช์การแสดงผลบนหน้าผู้ป่วย — ผู้ใช้ที่ login แล้วทุกคนอ่านได้ (ตั้งค่าได้เฉพาะ admin ที่ PUT /admin/settings) */
+app.get("/settings/features", requireAuth, async (_req, res) => {
+  try {
+    res.json(await getFeatureFlags());
+  } catch (error) {
+    internalError(res, error);
+  }
+});
+
 app.get("/admin/settings", requireAuth, requireAdmin, async (_req, res) => {
   try {
     res.json(await getSettingsView());

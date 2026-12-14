@@ -337,6 +337,14 @@ h1.text-display, .text-display { font-size: var(--text-display); font-weight: 70
   .trend-table th:first-child, .trend-table td:first-child { position: sticky; left: 0; background: var(--surface); }
 }
 
+/* กล่องคุณภาพการควบคุมโรค (หัวหน้าผู้ป่วย) */
+.control-status-box { margin-left: auto; display: flex; flex-direction: column; gap: var(--sp-2); align-items: flex-end; }
+.control-status-box .cs-head { display: flex; align-items: center; gap: var(--sp-2); }
+.control-status-box .cs-title { font-size: var(--text-label); font-weight: 600; color: var(--text-secondary); }
+.control-status-box.on-dark .cs-title { color: #fff; }
+.control-status-box .cs-chips { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+@media (max-width: 639px) { .control-status-box { margin-left: 0; align-items: flex-start; } .control-status-box .cs-chips { justify-content: flex-start; } }
+
 /* Visit tabs */
 .visit-tabs { display: flex; gap: var(--sp-2); margin-bottom: var(--sp-5); flex-wrap: wrap; }
 .visit-tab {
@@ -691,6 +699,7 @@ h1.text-display, .text-display { font-size: var(--text-display); font-weight: 70
 .val-chip { display: inline-flex; gap: 4px; align-items: baseline; border: 1px solid; border-radius: 999px; padding: 1px 10px; font-size: var(--text-label); white-space: nowrap; }
 .val-chip.safe { background: var(--lab-safe-bg); color: var(--lab-safe); border-color: var(--lab-safe-border); }
 .val-chip.critical { background: var(--lab-critical-bg); color: var(--lab-critical); border-color: var(--lab-critical-border); }
+.val-chip.caution { background: var(--risk-caution-bg); color: var(--risk-caution); border-color: var(--risk-caution-border); }
 .val-chip.neutral { background: var(--surface-subtle); color: var(--text-tertiary); border-color: var(--border); }
 
 /* รายการใน subcard ของ visit (วินิจฉัย/ยา) — ขนาดตัวอักษรและเส้นคั่นเดียวกับ .kv-row */

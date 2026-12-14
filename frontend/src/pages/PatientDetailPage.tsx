@@ -1,15 +1,17 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { api, ApiError } from "../api/client";
-import type { AppointmentStatus, PatientCareGaps, NcdGroup, NcdRiskAssessment, PatientAppointment, PatientDetail, LabHistoryVisit, VisitDetail, VisitMedication } from "../api/types";
+import type { AppointmentStatus, FeatureFlags, PatientCareGaps, NcdGroup, NcdRiskAssessment, PatientAppointment, PatientDetail, LabHistoryVisit, VisitDetail, VisitMedication } from "../api/types";
 import { useAuth } from "../auth/AuthContext";
 import { HnLookup } from "../components/HnLookup";
 import { CareGapPanel } from "../components/CareGapPanel";
 import { ScreeningPanel } from "../components/ScreeningPanel";
-import { LEVEL_BG, LEVEL_LABEL, NcdRiskPanel } from "../components/NcdRiskPanel";
+import { NcdRiskPanel } from "../components/NcdRiskPanel";
 import { Sparkline } from "../components/Sparkline";
 import { matchNcdGroups } from "../lib/icd10";
 import { buildLabTrendRows, trendArrow } from "../lib/labTrend";
+import { ControlStatusSummary } from "../components/ControlStatusSummary";
+import { summarizePatientControl } from "../lib/controlStatus";
 import { formatThaiDate } from "../lib/formatThaiDate";
 import { classifyBmi, classifyBp, classifyHeartRate, classifyRespRate, type LabTone } from "../lib/labRange";
 import { Icon, type IconName } from "../components/Icon";
@@ -175,7 +177,7 @@ function VisitPanel({ visit, previous }: { visit: VisitDetail; previous: VisitDe
             <span>{visit.doctor ?? "-"}</span>
           </div>
           <div className="kv-row">
-            <span>น้ำหนัก/ส่วนสูง</span>
+            <span>น้ำหนัก / ส่วนสูง</span>
             <span>
               {visit.weight ?? "-"} กก. / {visit.height ?? "-"} ซม.
             </span>
@@ -183,10 +185,6 @@ function VisitPanel({ visit, previous }: { visit: VisitDetail; previous: VisitDe
           <div className="kv-row">
             <span>รอบเอว</span>
             <span>{visit.waist ?? "-"} ซม.</span>
-          </div>
-          <div className="kv-row">
-            <span>วันที่</span>
-            <span>{formatThaiDate(visit.date)}</span>
           </div>
         </div>
 
@@ -331,6 +329,17 @@ export function PatientDetailPage() {
   const [careGapError, setCareGapError] = useState<string | null>(null);
   // true เมื่อผลประเมินความเสี่ยงของ HN ปัจจุบันเสร็จแล้ว (สำเร็จหรือล้มเหลว) — ใช้เป็นตัวสั่งให้เรียก care gap หลังจากนั้นเท่านั้น
   const [riskSettled, setRiskSettled] = useState(false);
+  // สวิตช์แสดงผลที่ admin ตั้ง (ข้อความสรุป / care gap) — null = ยังโหลดไม่เสร็จ; โหลดไม่สำเร็จใช้ค่าเริ่มต้น (แสดง)
+  const [features, setFeatures] = useState<FeatureFlags | null>(null);
+
+  useEffect(() => {
+    if (!auth) return;
+    api
+      .getFeatureFlags(auth.idToken)
+      .then(setFeatures)
+      .catch(() => setFeatures({ showPatientSummary: true, showCareGaps: true }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [auth]);
 
   async function loadPatient() {
     if (!auth) return;
@@ -388,7 +397,7 @@ export function PatientDetailPage() {
 
   // care gap: เรียกหลัง OP-07 เสร็จ (riskLoading=false) เพื่อให้แผงความเสี่ยงแสดงก่อน; audit 1 รายการต่อ 1 การเรียก (NFR-05)
   useEffect(() => {
-    if (!auth || !riskSettled) return;
+    if (!auth || !riskSettled || !features?.showCareGaps) return;
     let cancelled = false;
     setCareGaps(null);
     setCareGapError(null);
@@ -402,7 +411,7 @@ export function PatientDetailPage() {
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hn, riskSettled]);
+  }, [hn, riskSettled, features?.showCareGaps]);
 
   if (loading) {
     return (
@@ -452,7 +461,7 @@ export function PatientDetailPage() {
   const allDiagnosisCodes = patient.visits.flatMap((v) => v.diagnosisCodes);
   const matchedGroups = matchNcdGroups(allDiagnosisCodes, ncdGroups);
   const activeVisit = patient.visits.find((v) => v.vn === activeVn) ?? patient.visits[0] ?? null;
-  const overallLevel = risk?.overall.level ?? "unknown";
+  const controlSummary = summarizePatientControl(patient.visits, patient.labHistory);
 
   return (
     <div>
@@ -477,12 +486,7 @@ export function PatientDetailPage() {
             </div>
           </div>
         </div>
-        <div className="risk-score-badge-v4" style={{ background: LEVEL_BG[overallLevel] }}>
-          <div className="rs-value" style={{ fontSize: "1.2rem" }}>
-            {riskLoading ? "..." : LEVEL_LABEL[overallLevel]}
-          </div>
-          <div className="rs-label">ความเสี่ยงรวม</div>
-        </div>
+        <ControlStatusSummary summary={controlSummary} onDark />
       </div>
 
       {patient.drugAllergy && (
@@ -492,21 +496,20 @@ export function PatientDetailPage() {
       )}
 
       <div className="card" style={{ marginBottom: "var(--sp-5)" }}>
-        <h2 className="text-h1">ประวัติการรักษา (5 Visit ล่าสุด)</h2>
+        <h2 className="text-h1">ประวัติการรักษา (5 ครั้งล่าสุดที่มีผลการตรวจทางห้องปฏิบัติการ)</h2>
         {patient.visits.length === 0 ? (
           <p className="empty-state">ไม่มีประวัติ visit ที่มีผล lab</p>
         ) : (
           <>
             <div className="visit-tabs">
-              {patient.visits.map((visit, i) => (
+              {patient.visits.map((visit) => (
                 <button
                   key={visit.vn}
                   type="button"
                   className={`visit-tab ${visit.vn === activeVn ? "active" : ""}`}
                   onClick={() => setActiveVn(visit.vn)}
                 >
-                  <span className="vt-title">{i === 0 ? "Current" : `Visit ${patient.visits.length - i}`}</span>
-                  <span className="vt-date">{formatThaiDate(visit.date)}</span>
+                  <span className="vt-title">{formatThaiDate(visit.date)}</span>
                 </button>
               ))}
             </div>
@@ -527,7 +530,7 @@ export function PatientDetailPage() {
 
       <NcdRiskPanel assessment={risk} loading={riskLoading} error={riskError} />
 
-      <CareGapPanel data={careGaps} loading={careGapLoading} error={careGapError} />
+      {features?.showCareGaps && <CareGapPanel data={careGaps} loading={careGapLoading} error={careGapError} />}
 
       <div className="grid-2" style={{ marginBottom: "var(--sp-5)" }}>
         <div className="card">
