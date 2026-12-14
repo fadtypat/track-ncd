@@ -4,8 +4,8 @@ import * as path from "path";
 import * as mysql from "mysql2/promise";
 
 /**
- * สร้างตารางข้อมูลของระบบใน MySQL trackncd (backend/sql/app-data-schema.sql): audit_log_entries, login_sessions,
- * hosxp_login_attempts, ncd_groups — รันซ้ำได้ปลอดภัย (CREATE TABLE IF NOT EXISTS) ไม่แตะข้อมูลเดิม
+ * สร้างตารางข้อมูลของระบบใน MySQL trackncd (backend/sql/app-data-schema.sql): ncd_groups, audit_log_entries,
+ * login_sessions, hosxp_login_attempts, users, refresh_tokens, oauth_states, app_settings — รันซ้ำได้ปลอดภัย (CREATE TABLE IF NOT EXISTS) ไม่แตะข้อมูลเดิม
  */
 async function main() {
   const conn = await mysql.createConnection({
@@ -19,7 +19,7 @@ async function main() {
   });
   try {
     await conn.query(fs.readFileSync(path.resolve(__dirname, "../sql/app-data-schema.sql"), "utf8"));
-    console.log("สร้างตารางข้อมูลของระบบเรียบร้อย: ncd_groups, audit_log_entries, login_sessions, hosxp_login_attempts");
+    console.log("สร้างตารางข้อมูลของระบบเรียบร้อย: ncd_groups, audit_log_entries, login_sessions, hosxp_login_attempts, users, refresh_tokens, oauth_states, app_settings");
   } finally {
     await conn.end();
   }
