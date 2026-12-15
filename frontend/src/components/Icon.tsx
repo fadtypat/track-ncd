@@ -126,6 +126,8 @@ const PATHS = {
     </>
   ),
   minus: <path d="M5 12h14" />,
+  menu: <path d="M4 6h16M4 12h16M4 18h16" />,
+  close: <path d="M18 6 6 18M6 6l12 12" />,
   skipBack: (
     <>
       <path d="m11 17-5-5 5-5" />

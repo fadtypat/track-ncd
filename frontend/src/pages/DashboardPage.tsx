@@ -12,6 +12,7 @@ import {
   classifyHba1cControl,
   controlTone,
   patientControlStatus,
+  type ControlStatus,
 } from "../lib/controlStatus";
 import { StaffBarList } from "../components/StaffBarList";
 import { StatCard } from "../components/StatCard";
@@ -78,6 +79,8 @@ export function DashboardPage() {
   const [monthly, setMonthly] = useState<MonthlyActivity[]>([]);
   const [chronic, setChronic] = useState<ChronicStatusSummary | null>(null);
   const [filterText, setFilterText] = useState("");
+  const [tableSearch, setTableSearch] = useState(""); // ค้นหา HN/ชื่อ ในตารางรายชื่อผู้ป่วย
+  const [selectedControl, setSelectedControl] = useState<ControlStatus | null>(null);
   const [patients, setPatients] = useState<PatientBasic[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -137,10 +140,31 @@ export function DashboardPage() {
   const patientByHn = useMemo(() => new Map(patients.map((p) => [p.hn, p])), [patients]);
   const visits = useMemo(() => {
     const all = activity?.visits ?? [];
-    const q = filterText.trim().toLowerCase();
-    if (!q) return all;
-    return all.filter((v) => v.hn.toLowerCase().includes(q) || v.fullName.toLowerCase().includes(q));
-  }, [activity, filterText]);
+    const matches = (q: string) => (v: { hn: string; fullName: string }) =>
+      v.hn.toLowerCase().includes(q) || v.fullName.toLowerCase().includes(q);
+    let out = all;
+    const q1 = filterText.trim().toLowerCase();
+    if (q1) out = out.filter(matches(q1));
+    const q2 = tableSearch.trim().toLowerCase();
+    if (q2) out = out.filter(matches(q2));
+    return out;
+  }, [activity, filterText, tableSearch]);
+
+  // ผู้ป่วยไม่ซ้ำ (ตาม HN) ที่มารับบริการในช่วงวันที่เลือก แยกตามสถานะการควบคุมโรค (แดง/เหลือง/เขียว)
+  const { controlGroups, unassessedCount } = useMemo(() => {
+    const groups: Record<ControlStatus, { hn: string; fullName: string }[]> = { good: [], moderate: [], poor: [] };
+    const seen = new Set<string>();
+    let unassessed = 0;
+    for (const v of activity?.visits ?? []) {
+      if (seen.has(v.hn)) continue;
+      seen.add(v.hn);
+      const pt = patientByHn.get(v.hn);
+      const st = pt ? patientControlStatus(pt) : null;
+      if (st) groups[st].push({ hn: v.hn, fullName: v.fullName });
+      else unassessed++;
+    }
+    return { controlGroups: groups, unassessedCount: unassessed };
+  }, [activity, patientByHn]);
   const rangeInvalid = !from || !to || from > to;
 
   return (
@@ -208,6 +232,74 @@ export function DashboardPage() {
         )}
       </div>
 
+      <div className="card" style={{ marginBottom: "var(--sp-5)" }}>
+        <h2 className="text-h2">สถานะการควบคุมโรคของผู้ป่วย</h2>
+        <p className="section-desc">
+          ผู้ป่วยที่มารับบริการช่วง {formatThaiDate(from)} – {formatThaiDate(to)} นับคนไม่ซ้ำ จากค่า FBS/HbA1c/BP ล่าสุด (ใช้ค่าที่แย่ที่สุด) · คลิกการ์ดเพื่อดูรายชื่อ
+          {unassessedCount > 0 && ` · ยังไม่มีค่าให้ประเมิน ${unassessedCount} คน`}
+        </p>
+        <div className="control-card-grid">
+          {(
+            [
+              ["poor", "critical", "ควบคุมได้ไม่ดี", "FBS <70/≥180 · HbA1c ≥8 · BP ≥180/100"],
+              ["moderate", "caution", "ควบคุมได้ปานกลาง", "FBS 131–179 · HbA1c 7–7.9 · BP >140/90"],
+              ["good", "safe", "ควบคุมได้ดี", "FBS 70–130 · HbA1c <7 · BP ≤140/90"],
+            ] as [ControlStatus, string, string, string][]
+          ).map(([status, tone, label, hint]) => (
+            <button
+              key={status}
+              type="button"
+              className={`control-card tone-${tone}${selectedControl === status ? " active" : ""}`}
+              aria-pressed={selectedControl === status}
+              onClick={() => setSelectedControl(selectedControl === status ? null : status)}
+            >
+              <span className="cc-value">{activity ? controlGroups[status].length : "-"}</span>
+              <span className="cc-label">{label}</span>
+              <span className="cc-hint">{hint}</span>
+            </button>
+          ))}
+        </div>
+        {selectedControl && (
+          <>
+            <h3 style={{ marginTop: "var(--sp-4)", fontSize: "var(--text-body)" }}>
+              รายชื่อผู้ป่วย: {CONTROL_STATUS_LABEL[selectedControl]} ({controlGroups[selectedControl].length} คน)
+            </h3>
+            {controlGroups[selectedControl].length === 0 ? (
+              <p className="text-muted">ไม่มีผู้ป่วยในกลุ่มนี้</p>
+            ) : (
+              <ul className="control-patient-list">
+                {controlGroups[selectedControl].map((p) => {
+                  const pt = patientByHn.get(p.hn);
+                  return (
+                    <li key={p.hn}>
+                      <span>
+                        <Link className="view-link" to={`/patients/${encodeURIComponent(p.hn)}`}>
+                          {p.fullName || "(ไม่มีชื่อ)"}
+                        </Link>{" "}
+                        <span className="text-muted">HN {p.hn}</span>
+                      </span>
+                      {pt && (
+                        <span style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                          <span className={`val-chip ${controlTone(classifyHba1cControl(pt.hba1c?.value))}`}>
+                            HbA1c <strong>{pt.hba1c ? `${pt.hba1c.value}%` : "-"}</strong>
+                          </span>
+                          <span className={`val-chip ${controlTone(classifyFbsControl(pt.fbs?.value))}`}>
+                            FBS <strong>{pt.fbs?.value ?? "-"}</strong>
+                          </span>
+                          <span className={`val-chip ${controlTone(classifyBpControl(pt.bpSystolic, pt.bpDiastolic))}`}>
+                            BP <strong>{pt.bpSystolic ?? "-"}/{pt.bpDiastolic ?? "-"}</strong>
+                          </span>
+                        </span>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </>
+        )}
+      </div>
+
       <div className="stat-grid-v4" style={{ marginBottom: "var(--sp-5)" }}>
         <StatCard icon={<Icon name="users" size={20} />} value={summary?.totalPatients ?? "-"} label="ผู้ป่วยทั้งหมด" sublabel="ในระบบขณะนี้" accent="#0F766E" accentTint="#F0FDFA" />
         <StatCard icon={<Icon name="checkCircle" size={20} />} value={summary?.counts.on_time ?? "-"} label="มาตามนัด" sublabel="ตรงวันนัด" accent="#10B981" accentTint="#ECFDF5" />
@@ -256,9 +348,22 @@ export function DashboardPage() {
           </p>
           <span className="text-muted">{visits.length} ครั้ง · ค่า HbA1c/FBS/BP เป็นค่าล่าสุดของผู้ป่วย</span>
         </div>
+        <div style={{ margin: "var(--sp-3) 0" }}>
+          <label className="field-label" htmlFor="table-search">
+            ค้นหา HN / ชื่อ ในรายชื่อนี้
+          </label>
+          <input
+            id="table-search"
+            className="input"
+            type="search"
+            placeholder="พิมพ์ HN เพื่อกรองรายชื่อ"
+            value={tableSearch}
+            onChange={(e) => setTableSearch(e.target.value)}
+          />
+        </div>
 
         {loading && !error && <p className="text-muted">กำลังโหลด...</p>}
-        {!loading && !error && visits.length === 0 && <p className="empty-state">ไม่มีผู้ป่วยมารับบริการในช่วงวันที่เลือก</p>}
+        {!loading && !error && visits.length === 0 && <p className="empty-state">{tableSearch.trim() || filterText.trim() ? "ไม่พบผู้ป่วยที่ตรงกับคำค้นหา" : "ไม่มีผู้ป่วยมารับบริการในช่วงวันที่เลือก"}</p>}
 
         {!loading && visits.length > 0 && (
           <div className="table-scroll" style={{ maxHeight: 480, overflowY: "auto" }}>
