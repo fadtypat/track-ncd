@@ -527,9 +527,43 @@ h1.text-display, .text-display { font-size: var(--text-display); font-weight: 70
   background: transparent; color: var(--nav-text); border: 1px solid var(--nav-search-border);
 }
 .nav-v4 .btn-nav-logout:hover { background: var(--nav-search-bg); }
+.nav-toggle {
+  display: none; background: transparent; border: 1px solid var(--nav-search-border); color: var(--nav-text);
+  border-radius: var(--radius-control); width: 40px; height: 40px; align-items: center; justify-content: center; cursor: pointer;
+}
+.nav-toggle:hover { background: var(--nav-search-bg); }
+/* เมนูด้านข้างขวา — แสดงเฉพาะหน้าจอเล็ก (เดสก์ท็อปใช้เมนูบนแถบด้านบน) */
+.side-backdrop, .side-drawer { display: none; }
 @media (max-width: 900px) {
-  .nav-v4 { padding: var(--sp-3) var(--sp-4); }
-  .nav-v4 .nav-links { display: none; }
+  .nav-v4 { padding: var(--sp-3) var(--sp-4); flex-wrap: nowrap; }
+  .nav-v4 .nav-links, .nav-v4 .nav-desktop-only { display: none; }
+  .nav-toggle { display: inline-flex; }
+  .nav-v4 { gap: var(--sp-3); }
+  .nav-v4 .nav-search { min-width: 0; }
+  .nav-v4 .nav-search kbd { display: none; }
+  .side-backdrop {
+    display: block; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.45); z-index: 90;
+    opacity: 0; pointer-events: none; transition: opacity 0.2s;
+  }
+  .side-backdrop.open { opacity: 1; pointer-events: auto; }
+  .side-drawer {
+    display: flex; flex-direction: column; gap: var(--sp-3);
+    position: fixed; top: 0; left: 0; bottom: 0; width: min(300px, 85vw); z-index: 100;
+    background: var(--nav-bg); color: var(--nav-text); padding: var(--sp-4);
+    transform: translateX(-100%); visibility: hidden; transition: transform 0.2s, visibility 0.2s;
+    overflow-y: auto; box-shadow: 8px 0 24px rgba(0, 0, 0, 0.25);
+  }
+  .side-drawer.open { transform: translateX(0); visibility: visible; }
+  .side-drawer-head { display: flex; align-items: center; justify-content: space-between; font-weight: 700; }
+  .side-drawer-user { color: var(--nav-text-muted); font-size: var(--text-label); word-break: break-all; }
+  .side-drawer .nav-search { max-width: none; min-width: 0; flex: none; }
+  .side-drawer-links { display: flex; flex-direction: column; gap: 2px; }
+  .side-drawer-links a {
+    color: var(--nav-text); padding: var(--sp-3); border-radius: var(--radius-control); font-size: var(--text-body);
+  }
+  .side-drawer-links a:hover { background: var(--nav-search-bg); text-decoration: none; }
+  .side-drawer-links a.active { background: var(--nav-search-bg); font-weight: 700; }
+  .side-drawer-logout { margin-top: auto; background: transparent; color: var(--nav-text); border: 1px solid var(--nav-search-border); }
 }
 
 /* §7.4 Stat card */
@@ -733,3 +767,23 @@ h1.text-display, .text-display { font-size: var(--text-display); font-weight: 70
 
 .grid-2 > * { min-width: 0; }
 .chart-panel { min-width: 0; }
+
+
+/* Dashboard: การ์ดสรุปสถานะการควบคุมโรค (แดง/เหลือง/เขียว) คลิกเพื่อดูรายชื่อ */
+.control-card-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--sp-4); }
+@media (max-width: 639px) { .control-card-grid { grid-template-columns: 1fr; } }
+.control-card {
+  text-align: left; font-family: inherit; cursor: pointer; border-radius: var(--radius-card, 16px);
+  border: 2px solid var(--cc-border); background: var(--cc-bg); color: var(--cc-fg);
+  padding: var(--sp-4) var(--sp-5); display: flex; flex-direction: column; gap: 2px;
+}
+.control-card:hover { filter: brightness(0.98); }
+.control-card.active { box-shadow: 0 0 0 3px var(--cc-fg); }
+.control-card .cc-value { font-size: var(--text-display); font-weight: 700; line-height: 1.1; }
+.control-card .cc-label { font-weight: 600; }
+.control-card .cc-hint { font-size: 0.8125rem; opacity: 0.8; }
+.control-card.tone-safe { --cc-bg: var(--risk-safe-bg); --cc-fg: var(--risk-safe); --cc-border: var(--risk-safe-border); }
+.control-card.tone-caution { --cc-bg: var(--risk-caution-bg); --cc-fg: var(--risk-caution); --cc-border: var(--risk-caution-border); }
+.control-card.tone-critical { --cc-bg: var(--risk-critical-bg); --cc-fg: var(--risk-critical); --cc-border: var(--risk-critical-border); }
+.control-patient-list { list-style: none; margin: var(--sp-3) 0 0; padding: 0; max-height: 360px; overflow-y: auto; }
+.control-patient-list li { display: flex; gap: var(--sp-3); flex-wrap: wrap; align-items: center; justify-content: space-between; padding: var(--sp-2) 0; border-top: 1px solid var(--border, #E5E7EB); }
