@@ -263,7 +263,7 @@
     if (cur === 3) { var pr = clip.play(); if (pr && pr.catch) pr.catch(function () {}); } else { clip.pause(); }
     if (cur === 1) countUp('count');
     if (cur === 4) countUp('count5');
-    if (location.hash !== '#' + (cur + 1)) history.replaceState(null, '', '#' + (cur + 1));
+    try { if (location.hash !== '#' + (cur + 1)) history.replaceState(null, '', '#' + (cur + 1)); } catch (err) { /* กรอบ sandbox (about:srcdoc) ไม่อนุญาต — ข้ามได้ */ }
   }
   function next() { show(cur + 1); }
   function prev() { show(cur - 1); }
