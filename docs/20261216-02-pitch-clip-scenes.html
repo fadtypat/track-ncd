@@ -159,6 +159,7 @@
     else if (e.key === 'r' || e.key === 'R' || e.key === ' ') begin(sceneName);
   });
   window.__begin = begin;
+  window.__play = function (n) { freeze = false; chain = null; begin(n, 0); }; // ใช้โดย record_scenes.js: เริ่มเล่นสดจากวินาที 0
 
   begin(sceneName, parseFloat(q.get('t')) || 0);
 })();

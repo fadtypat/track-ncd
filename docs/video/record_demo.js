@@ -79,7 +79,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     mark("login_page");
     await page.getByRole("heading", { name: "เข้าสู่ระบบ" }).waitFor();
     await shot("login");
-    await sleep(2000);
+    mark("s_login"); // ต้นช่วงเสียง 12–16 วินาที (เข้าระบบ)
+    await sleep(500);
 
     // --- 12–13 กรอกบัญชีทดสอบ (รหัสผ่านแสดงเป็นจุด) แล้วเข้าสู่ระบบ ---
     if (TAB === "email") {
@@ -109,7 +110,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     // --- 13–16 ช่องค้นหา HN ---
     const search = page.getByPlaceholder(/ค้นหาด้วย HN|กรอก\/ค้นหา HN/).first(); // ช่องค้นหาด่วนในแถบบน
     await search.waitFor({ timeout: 30000 });
-    await step();
+    mark("s_hn"); // ต้นช่วงเสียง 16–20 วินาที (กรอก HN)
     await shot("home-after-login");
     await search.click();
     await step();
@@ -122,24 +123,25 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     // --- 16–28 หน้าผู้ป่วย ---
     await page.waitForURL(new RegExp(`/patients/${HN}`), { timeout: 30000 });
     await page.getByText(/ประวัติการรักษา \(5 ครั้งล่าสุด/).waitFor({ timeout: 60000 }); // รอ HOSXP ตอบ ไม่ใช่รอเวลาตายตัว
-    mark("patient_loaded");
+    mark("s_patient"); // ต้นช่วงเสียง 20–28 วินาที (หน้าผู้ป่วย)
     await sleep(PAUSE);
     await shot("patient-header");
-    await sleep(2000);
+    await sleep(1200);
 
     await scrollTo(page.getByText(/ประวัติการรักษา \(5 ครั้งล่าสุด/).first());
     await step();
     await shot("visit-history");
-    await sleep(2500);
+    await sleep(1200);
 
     await scrollTo(page.getByText(/ผลการตรวจทางห้องปฏิบัติการ/).first());
     await step();
     await shot("lab-results");
-    await sleep(2500);
+    await sleep(1200);
 
     // --- 28–40 วิเคราะห์ความเสี่ยง (ช่วง "AI ทำงาน" = การประเมินตามเกณฑ์ ncd_* แบบ rule-based) ---
     const riskHeading = page.getByText("การวิเคราะห์ความเสี่ยงตามเกณฑ์ทางคลินิก").first();
     await riskHeading.waitFor({ timeout: 60000 });
+    mark("s_risk"); // ต้นช่วงเสียง 28–32 วินาที = AI เริ่ม
     await scrollTo(riskHeading);
     mark("risk_analysis_start");
     await page.getByText("ระดับความเสี่ยงรวม").first().waitFor({ timeout: 60000 }); // รอผลประเมินขึ้นจริง
@@ -148,6 +150,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     await sleep(2500);
 
     await page.getByText("ปิงปองจราจร").first().waitFor({ timeout: 30000 });
+    mark("s_traffic"); // ต้นช่วงเสียง 32–36 วินาที
     await scrollTo(page.getByText("ปิงปองจราจร").first(), 200);
     await step();
     await shot("traffic-light");
@@ -155,10 +158,11 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
     const careGap = page.getByText(/ช่องว่างการดูแล/).first();
     await careGap.waitFor({ timeout: 60000 }); // Care gap โหลดหลังแผงความเสี่ยง
+    mark("s_care"); // ต้นช่วงเสียง 36–40 วินาที
     await scrollTo(careGap, 200);
     await step();
     await shot("care-gap");
-    await sleep(1800);
+    await sleep(600);
 
     const summary = page.getByText("ข้อความสรุป").first();
     await summary.waitFor({ timeout: 60000 });
@@ -166,9 +170,10 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     mark("risk_analysis_end");
     await step();
     await shot("summary-text");
-    await sleep(1500);
+    await sleep(600);
 
     // --- 40–44 กลับบนสุด ชี้ "คุณภาพการควบคุมโรค" ---
+    mark("s_control"); // ต้นช่วงเสียง 40–44 วินาที
     await page.evaluate(() => window.scrollTo({ top: 0, behavior: "smooth" }));
     await sleep(1200);
     const control = page.getByText(/คุณภาพการควบคุมโรค/).first();
@@ -177,9 +182,18 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     mark("control_status");
     await step();
     await shot("control-status");
-    await sleep(2000);
+    await sleep(1200);
+
+    // --- 44–48 ส่วนหัวค้างไว้ แล้วเลื่อนลงถึงข้อความสรุป ("ระบบเป็นตัวช่วย ไม่ตัดสินใจแทน") ---
+    mark("s_helper");
+    await sleep(1000);
+    await scrollTo(page.getByText("ข้อความสรุป").first(), 200);
+    await step();
+    await shot("summary-again");
+    await sleep(600);
 
     // --- 44–48 Dashboard ---
+    mark("s_dash"); // ต้นช่วงเสียง 48–52 วินาที
     await page.getByRole("link", { name: "Dashboard" }).first().click();
     await page.waitForURL(/\/dashboard/, { timeout: 30000 });
     await page.getByText(/Dashboard Track NCD/).first().waitFor({ timeout: 60000 });
@@ -190,7 +204,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     if (await status.count()) await scrollTo(status, 160);
     await step();
     await shot("dashboard-status");
-    await sleep(2000);
+    await sleep(500);
     mark("end");
   } catch (err) {
     console.error("ล้มเหลว:", err.message);
