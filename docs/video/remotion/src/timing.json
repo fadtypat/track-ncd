@@ -1,0 +1,25 @@
+{
+  "note": "เวลาเป็นวินาทีนับจากต้นไฟล์ demo.webm ไม่ใช่เวลาในคลิปสุดท้ายที่ตัดต่อแล้ว",
+  "marks": {
+    "login_page": 0.81,
+    "s_login": 0.96,
+    "login_submitted": 4.76,
+    "s_hn": 4.85,
+    "hn_submitted": 7.11,
+    "s_patient": 7.34,
+    "s_risk": 15.66,
+    "risk_analysis_start": 16.74,
+    "s_traffic": 20.07,
+    "s_care": 24.52,
+    "risk_analysis_end": 28.1,
+    "s_control": 29.52,
+    "control_status": 31.68,
+    "s_helper": 33.73,
+    "s_dash": 37.24,
+    "dashboard": 37.31,
+    "end": 40.61
+  },
+  "ai_start_s": 16.74,
+  "ai_end_s": 28.1,
+  "ai_duration_s": 11.36
+}
