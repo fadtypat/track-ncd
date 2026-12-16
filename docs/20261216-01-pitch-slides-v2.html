@@ -97,7 +97,8 @@
   #s4 { background: var(--navy); color: #fff; }
   #s4.active { display: flex; flex-direction: column; align-items: center; justify-content: center; }
   #s4 .big { font-size: 270px; line-height: 1; white-space: nowrap; }
-  #s4 .play { margin-top: 48px; font-size: 56px; color: #5EEAD4; }
+  #s4 .play { margin: 0 0 18px; font-size: 40px; white-space: nowrap; color: #5EEAD4; }
+  #s4 video { display: block; width: 1440px; height: 810px; border-radius: 20px; background: #000; box-shadow: 0 24px 60px rgba(0,0,0,.5); }
 
   /* ---------- 5 AI ---------- */
   #s5 h2 { font-size: 84px; margin: 4px 0 24px; }
@@ -177,8 +178,8 @@
   </section>
 
   <section class="slide" id="s4">
-    <div class="big rv">Track NCD</div>
-    <div class="play rv" style="--d:.15s">▶ คลิป 60 วินาที</div>
+    <div class="play rv">Track NCD — ระบบแสดงประวัติการรักษา &amp; วิเคราะห์โรคแทรกซ้อน NCD (ข้อมูลทดลอง)</div>
+    <video id="clip" controls playsinline preload="metadata" src="video/RAISE2-fadty-trackncd.mp4"></video>
   </section>
 
   <section class="slide" id="s5">
@@ -258,6 +259,8 @@
     stage.style.background = dark ? '#1B1E3C' : '';
     bg.style.setProperty('--px', (-cur * 70) + 'px');
     bg.style.setProperty('--py', (-cur * 25) + 'px');
+    var clip = document.getElementById('clip');
+    if (cur === 3) { var pr = clip.play(); if (pr && pr.catch) pr.catch(function () {}); } else { clip.pause(); }
     if (cur === 1) countUp('count');
     if (cur === 4) countUp('count5');
     if (location.hash !== '#' + (cur + 1)) history.replaceState(null, '', '#' + (cur + 1));
@@ -267,12 +270,13 @@
 
   document.addEventListener('keydown', function (e) {
     var k = e.key;
+    if (e.target && e.target.id === 'clip' && (k === ' ' || k === 'Enter')) return; // Space เล่น/หยุดคลิป
     if (k === 'ArrowRight' || k === 'ArrowDown' || k === 'PageDown' || k === ' ' || k === 'Enter') { e.preventDefault(); next(); }
     else if (k === 'ArrowLeft' || k === 'ArrowUp' || k === 'PageUp' || k === 'Backspace') { e.preventDefault(); prev(); }
     else if (k === 'Home') show(0);
     else if (k === 'End') show(slides.length - 1);
   });
-  document.addEventListener('click', next);
+  document.addEventListener('click', function (e) { if (e.target.id === 'clip') return; next(); });
   window.__show = show;
 
   var start = parseInt((location.hash || '#1').slice(1), 10);
