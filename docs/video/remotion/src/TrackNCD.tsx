@@ -121,7 +121,7 @@ const OnScreenText: React.FC = () => {
   );
 };
 
-/** ป้าย "AI กำลังทำงาน" ช่วง 28–40 วินาที (แผงความเสี่ยง → care gap → ข้อความสรุป) */
+/** ป้าย "ระบบกำลังประเมินตามเกณฑ์" ช่วง 28–40 วินาที (แผงความเสี่ยง → care gap → ข้อความสรุป) */
 const AiBadge: React.FC = () => {
   const f = useCurrentFrame();
   const o = interpolate(f, [0, 10, 12 * FPS - 10, 12 * FPS], [0, 1, 1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
@@ -130,9 +130,9 @@ const AiBadge: React.FC = () => {
     <div style={{ position: "absolute", right: FRAME_X + 24, top: FRAME_Y + BAR + 20, opacity: o, fontFamily: MITR, background: C.accent, color: C.accentText, borderRadius: 20, padding: "12px 28px", boxShadow: "0 10px 30px rgba(0,0,0,.25)" }}>
       <div style={{ display: "flex", alignItems: "center", gap: 14, fontSize: 42, fontWeight: 600 }}>
         <span style={{ display: "flex", gap: 6 }}>{dots.map((d, i) => <span key={i} style={{ width: 14, height: 14, borderRadius: 7, background: C.accentText, opacity: d }} />)}</span>
-        AI กำลังทำงาน
+        ระบบกำลังประเมินตามเกณฑ์
       </div>
-      <div style={{ fontSize: 22, fontWeight: 400 }}>ประเมินตามกฎของเกณฑ์ ไม่ใช่วินิจฉัย</div>
+      <div style={{ fontSize: 22, fontWeight: 400 }}>ตามกฎของเกณฑ์ · ไม่ใช่ AI วินิจฉัย</div>
     </div>
   );
 };
